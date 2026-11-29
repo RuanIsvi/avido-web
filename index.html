@@ -505,7 +505,8 @@ app.addEventListener('click', e => {
     case 'chip': podChip = b.dataset.chip; render(); break;
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
-    case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); cache.news = null; render(); toast('Feed removido'); break;
+    case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
+    case 'feed-cat': feedCat = b.dataset.cat; render(); window.scrollTo({ top: 0 }); break;
     case 'export': exportBackup(); break;
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
@@ -513,7 +514,7 @@ app.addEventListener('click', e => {
     case 'gh-push': ghPush(false); break;
     case 'gh-restore': ghRestore(); break;
     case 'gh-disconnect': GH = { path: GH.path || 'avido-backup.json', auto: true }; ghSave(); render(); toast('GitHub desconectado deste aparelho'); break;
-    case 'reload-news': cache.news = null; render(); break;
+    case 'reload-news': resetFeeds(S.feeds.filter(f => feedCat === 'Todas' || catOf(f) === feedCat)); render(); break;
   }
 });
 
@@ -625,17 +626,25 @@ async function fetchFeedText(f) {
   }
   throw new Error('bloqueado');
 }
-async function loadNews() {
-  const out = [], failed = [];
-  await Promise.all(S.feeds.map(async f => {
-    try {
-      const parsed = parseFeed(await fetchFeedText(f), f);
-      if (parsed.title && parsed.title !== f.title) { f.title = parsed.title; save(); }
-      out.push(...parsed.items.slice(0, 25));
-    } catch (e) { failed.push(f.title || f.url); }
-  }));
-  out.sort((a, b) => b.t - a.t);
-  return { items: out.slice(0, 120), failed };
+// Notícias por feed, carregadas aos poucos (no máximo 4 ao mesmo tempo) e mostradas assim que chegam
+const feedCache = {};   // url -> { ok, items, at }
+const inflight = new Set();
+let feedCat = 'Todas';
+const catOf = f => f.cat || 'Outros';
+function feedCats() { const seen = []; S.feeds.forEach(f => { if (!seen.includes(catOf(f))) seen.push(catOf(f)); }); return seen; }
+async function loadFeeds(list, onProgress) {
+  const queue = list.filter(f => !feedCache[f.url] && !inflight.has(f.url));
+  queue.forEach(f => inflight.add(f.url));
+  const worker = async () => {
+    for (let f; (f = queue.shift());) {
+      try {
+        const parsed = parseFeed(await fetchFeedText(f), f);
+        feedCache[f.url] = { ok: true, items: parsed.items.slice(0, 25).map(x => ({ ...x, source: f.title || parsed.title })), at: Date.now() };
+      } catch (e) { feedCache[f.url] = { ok: false, items: [], at: Date.now() }; }
+      inflight.delete(f.url); onProgress();
+    }
+  };
+  await Promise.all([0, 1, 2, 3].map(worker));
 }
 const ago = t => {
   if (!t) return '';
@@ -645,48 +654,74 @@ const ago = t => {
   if (m < 1440) return `há ${Math.round(m / 60)} h`;
   return new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 };
-const addForm = `<section><h2 class="sec">Adicionar feed</h2><div class="panel glass" style="padding:14px"><div class="form">
+const addForm = () => `<section><h2 class="sec">Adicionar feed</h2><div class="panel glass" style="padding:14px"><div class="form">
   <input id="feedUrl" type="url" inputmode="url" placeholder="https://site.com/feed" aria-label="Endereço do feed">
+  <input id="feedCatIn" list="feedCatList" placeholder="Categoria (opcional)" aria-label="Categoria" value="${feedCat !== 'Todas' ? esc(feedCat) : ''}">
+  <datalist id="feedCatList">${feedCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
   <div class="row"><button class="btn primary" data-act="add-feed">Adicionar</button><button class="btn" data-act="import-opml">Importar OPML</button></div>
 </div></div></section>`;
-async function viewFeed(token) {
+function viewFeed(token) {
   if (!S.feeds.length) {
-    paint(`<h1 class="page">Feed</h1><p class="hint">Junte as notícias dos sites que você acompanha. Cole o endereço RSS de um site ou importe seu arquivo OPML de outro leitor.</p>${addForm}`);
+    paint(`<h1 class="page">Feed</h1><p class="hint">Junte as notícias dos sites que você acompanha. Cole o endereço RSS de um site ou importe seu arquivo OPML de outro leitor, com as categorias que ele já tiver.</p>${addForm()}`);
     return;
   }
-  const head = `<h1 class="page">Feed</h1>`;
-  if (!cache.news) {
-    paint(head + I.spin);
-    cache.news = await loadNews();
+  const cats = feedCats();
+  if (feedCat !== 'Todas' && !cats.includes(feedCat)) feedCat = 'Todas';
+  const chosen = S.feeds.filter(f => feedCat === 'Todas' || catOf(f) === feedCat);
+  let lastPaint = 0, timer = null;
+  const draw = () => {
     if (stale(token)) return;
-  }
-  const q = query.trim().toLowerCase();
-  const list = cache.news.items.filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
-  const rows = list.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></a>`);
-  const warn = cache.news.failed.length ? `<p class="hint">Não consegui ler: ${esc(cache.news.failed.join(', '))}. O endereço pode estar errado ou o site pode estar fora do ar.</p>` : '';
-  paint(head + `<section><h2 class="sec">Últimas notícias <button class="btn link" data-act="reload-news">Atualizar</button></h2>${listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.')}${warn}</section>` + addForm);
+    const done = chosen.filter(f => feedCache[f.url]).length;
+    const q = query.trim().toLowerCase();
+    const items = chosen.flatMap(f => feedCache[f.url]?.items || []).sort((a, b) => b.t - a.t).slice(0, 150)
+      .filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
+    const rows = items.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></a>`);
+    const failed = chosen.filter(f => feedCache[f.url] && !feedCache[f.url].ok).map(f => f.title);
+    const loading = done < chosen.length;
+    const chips = cats.length > 1 ? `<div class="chips">${['Todas', ...cats].map(c => `<button class="chip ${c === feedCat ? 'on' : ''}" data-act="feed-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
+    const status = loading ? `<p class="hint">Carregando ${done} de ${chosen.length} sites…</p>` : '';
+    const body = !rows.length && loading ? I.spin : listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.');
+    const warn = !loading && failed.length ? `<p class="hint">Não consegui ler: ${esc(failed.join(', '))}. Toque em Atualizar para tentar de novo.</p>` : '';
+    const y = window.scrollY;
+    paint(`<h1 class="page">Feed</h1>${chips}<section><h2 class="sec">${feedCat === 'Todas' ? 'Últimas notícias' : esc(feedCat)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>` + addForm());
+    if (y) window.scrollTo(0, y);
+    lastPaint = Date.now();
+  };
+  const throttled = () => { clearTimeout(timer); const wait = Math.max(0, 500 - (Date.now() - lastPaint)); timer = setTimeout(draw, wait); };
+  draw();
+  if (chosen.some(f => !feedCache[f.url])) loadFeeds(chosen, throttled).then(throttled);
 }
+function resetFeeds(list) { (list || S.feeds).forEach(f => delete feedCache[f.url]); }
 async function addFeedFromForm() {
   const url = ($('#feedUrl').value || '').trim();
+  const cat = ($('#feedCatIn').value || '').trim();
   if (!/^https?:\/\//i.test(url)) { toast('Cole um endereço que comece com https://'); return; }
   if (S.feeds.some(f => f.url === url)) { toast('Este feed já está salvo'); return; }
   toast('Verificando o feed…');
   try {
     const feed = { url, title: url };
     const parsed = parseFeed(await fetchFeedText(feed), feed);
-    S.feeds.push({ url, title: parsed.title || url, via: feed.via }); save(); cache.news = null; render(); toast('Feed adicionado');
+    S.feeds.push({ url, title: parsed.title || url, via: feed.via, ...(cat ? { cat } : {}) }); save(); render(); toast('Feed adicionado');
   } catch (e) { toast('Não consegui ler esse feed. Confira se o endereço é de um feed RSS.'); }
 }
 $('#fileOpml').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const doc = new DOMParser().parseFromString(await f.text(), 'text/xml');
-    let n = 0;
+    if (doc.querySelector('parsererror')) throw new Error();
+    let added = 0, updated = 0;
     doc.querySelectorAll('outline[xmlUrl]').forEach(o => {
-      const url = o.getAttribute('xmlUrl');
-      if (url && !S.feeds.some(x => x.url === url)) { S.feeds.push({ url, title: o.getAttribute('title') || o.getAttribute('text') || url }); n++; }
+      const url = (o.getAttribute('xmlUrl') || '').trim(); if (!url) return;
+      const parent = o.parentElement && o.parentElement.tagName.toLowerCase() === 'outline' ? o.parentElement : null;
+      const cat = parent ? (parent.getAttribute('title') || parent.getAttribute('text') || '').trim() : '';
+      const title = (o.getAttribute('title') || o.getAttribute('text') || url).trim();
+      const cur = S.feeds.find(x => x.url === url);
+      if (cur) { if (cat && cur.cat !== cat) { cur.cat = cat; updated++; } }
+      else { S.feeds.push({ url, title, ...(cat ? { cat } : {}) }); added++; }
     });
-    save(); cache.news = null; render(); toast(n ? `${n} feeds importados` : 'Nenhum feed novo nesse arquivo');
+    save(); feedCat = 'Todas'; render();
+    const nCats = new Set(S.feeds.map(catOf)).size;
+    toast(added || updated ? `${added} feeds importados em ${nCats} categorias` : 'Nenhum feed novo nesse arquivo');
   } catch (err) { toast('Esse arquivo não parece ser um OPML válido.'); }
 });
 
@@ -701,7 +736,7 @@ function viewEu() {
   paint(`<h1 class="page">Eu</h1>
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
-    <section><h2 class="sec">Feeds salvos</h2>${listPanel(feeds.map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
+    <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => feedCats().indexOf(catOf(a)) - feedCats().indexOf(catOf(b))).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(catOf(f))} · ${esc(f.url)}</small></div><div class="acts"><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
     <section><h2 class="sec">Downloads${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), 'Toque na seta de um episódio para ouvir sem internet.')}</section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
@@ -737,7 +772,7 @@ function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
-  save(); cache.news = null; render();
+  save(); render();
 }
 function exportBackup() {
   const data = backupData();
