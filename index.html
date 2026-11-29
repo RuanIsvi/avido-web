@@ -949,7 +949,7 @@ async function fetchFeedText(f) {
   for (const i of order) {
     if (isDirect(i) && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
     try {
-      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? 8000 : 12000);
+      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? 8000 : 20000);
       if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
       if (f.via !== i) { f.via = i; save(); }
       return txt;
