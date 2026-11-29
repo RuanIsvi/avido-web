@@ -653,6 +653,8 @@ app.addEventListener('click', e => {
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
     case 'goto': goTab(b.dataset.tab); break;
+    case 'proxy-save': saveProxy(($('#proxyUrl').value || '').trim()); break;
+    case 'proxy-clear': S.proxy = ''; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); render(); toast('Voltando aos intermediários públicos'); break;
     case 'name-save': saveName(); break;
     case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
     case 'name-cancel': editingName = false; render(); break;
@@ -664,7 +666,9 @@ app.addEventListener('click', e => {
     case 'web-add': {
       if (S.feeds.some(f => f.url === d.url)) { toast('Já está no seu feed'); break; }
       S.feeds.push({ url: d.url, title: d.title, ...(d.site ? { site: d.site } : {}), ...(feedCat !== ALL ? { cat: feedCat } : {}) }); save();
-      toast(`${d.title} adicionado${feedCat !== ALL ? ' em ' + feedCat : ''}`); render(); break;
+      toast(`${d.title} adicionado${feedCat !== ALL ? ' em ' + feedCat : ''}`);
+      b.classList.add('on'); b.innerHTML = I.check; b.setAttribute('aria-label', 'Já está no seu feed');
+      setTimeout(render, 900); break;
     }
     case 'move-feed': { const f = S.feeds.find(x => x.url === b.dataset.url); if (f) { f.cat = feedCat; save(); toast(`${f.title} agora está em ${feedCat}`); render(); } break; }
     case 'feed-src': feedSrc = feedSrc === b.dataset.url ? null : b.dataset.url; render(); break;
@@ -813,7 +817,7 @@ const webFeeds = { q: '', status: '', items: [] };
 let webTimer = null;
 const fmtSubs = n => !n ? '' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi seguidores' : n >= 1000 ? Math.round(n / 1000) + ' mil seguidores' : n + ' seguidores';
 async function fetchAny(url, ms) {
-  for (const i of [0, 1, 2]) { try { return await fetchWithTimeout(PROXIES[i](url), ms); } catch (e) {} }
+  for (const i of PROXIES.keys()) { try { return await fetchWithTimeout(PROXIES[i](url), ms); } catch (e) {} }
   throw new Error('rede');
 }
 async function discoverFeeds(input) {
@@ -859,7 +863,9 @@ function maybeSearchWeb(raw) {
     const items = await searchFeedsOnline(q).catch(() => null);
     if (webFeeds.q !== q) return;
     webFeeds.items = items || []; webFeeds.status = items ? 'done' : 'error';
-    if (tab === 'feed') render();
+    if (tab !== 'feed') return;
+    const box = $('#webSec');
+    if (box) box.innerHTML = webSection(); else render();
   }, 650);
 }
 function webSection() {
@@ -876,9 +882,21 @@ function webSection() {
       <div class="meta"><strong>${esc(w.title)}</strong><small>${esc(sub)}</small></div>
       <div class="acts"><button class="icon-btn play ${have ? 'on' : ''}" data-act="web-add" data-key="w:${i}" aria-label="${have ? 'Já está no seu feed' : 'Adicionar ' + esc(w.title)}">${have ? I.check : I.plus}</button></div></div>`;
   });
-  return head + `<p class="hint" style="margin-bottom:8px">Toque no + para seguir.${dest}</p>${listPanel(rows, 'Não encontrei feeds com esse termo.')}</section>`;
+  const onlyGoogle = webFeeds.items.length === 1 && webFeeds.items[0].google;
+  return head + `<p class="hint" style="margin-bottom:8px">Toque no + para seguir.${dest}${onlyGoogle ? ' A busca por sites está lenta agora; tente o endereço do site, como tecnoblog.net.' : ''}</p>${listPanel(rows, 'Não encontrei feeds com esse termo.')}</section>`;
 }
 
+async function saveProxy(url) {
+  if (!/^https:\/\/[^\s/]+/i.test(url)) { toast('Cole o endereço completo, começando com https://'); return; }
+  toast('Testando o servidor…');
+  try {
+    const base = url.replace(/\/+$/, '');
+    const t = await fetchWithTimeout(base + '/?url=' + encodeURIComponent('https://g1.globo.com/rss/g1/'), 12000);
+    if (!/<(rss|feed|channel)[\s>]/i.test(t)) throw new Error('resposta');
+    S.proxy = base; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); webFeeds.q = '';
+    render(); toast('Servidor funcionando. Feeds e busca agora passam por ele.');
+  } catch (e) { toast('Não consegui usar esse servidor. Confira o endereço e se o Worker foi publicado.'); }
+}
 /* Feed */
 function parseFeed(xmlText, feed) {
   const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
@@ -894,11 +912,18 @@ function parseFeed(xmlText, feed) {
   return { title, site, items: [...items, ...entries].map(x => ({ ...x, source: title, t: Date.parse(x.date) || 0 })) };
 }
 // Muitos sites não deixam o navegador ler o feed direto (CORS). Tentamos direto e depois por intermediários públicos.
-const PROXIES = [
+const BASE_PROXIES = [
   u => u,
   u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
   u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
 ];
+let PROXIES = BASE_PROXIES;
+const isDirect = i => PROXIES[i] === BASE_PROXIES[0];
+function applyProxy() {
+  const base = (S.proxy || '').trim().replace(/\/+$/, '');
+  PROXIES = base ? [u => base + '/?url=' + encodeURIComponent(u), ...BASE_PROXIES] : BASE_PROXIES;
+}
+applyProxy();
 async function fetchWithTimeout(url, ms) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); }
@@ -906,11 +931,11 @@ async function fetchWithTimeout(url, ms) {
 }
 async function fetchFeedText(f) {
   const order = [...PROXIES.keys()];
-  if (Number.isInteger(f.via)) order.unshift(...order.splice(order.indexOf(f.via), 1));
+  if (Number.isInteger(f.via) && f.via < order.length && !S.proxy) order.unshift(...order.splice(order.indexOf(f.via), 1));
   for (const i of order) {
-    if (i === 0 && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
+    if (isDirect(i) && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
     try {
-      const txt = await fetchWithTimeout(PROXIES[i](f.url), i === 0 ? 8000 : 12000);
+      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? 8000 : 12000);
       if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
       if (f.via !== i) { f.via = i; save(); }
       return txt;
@@ -962,7 +987,7 @@ const addForm = () => `<section><h2 class="sec">Adicionar feed</h2><div class="p
 function viewFeed(token) {
   maybeSearchWeb(query);
   if (!S.feeds.length) {
-    paint(`<h1 class="page">Feed</h1>${webFeeds.q ? webSection() : `<p class="hint">Junte as notícias dos sites que você acompanha. Pesquise um tema ou site na barra acima, cole o endereço RSS de um site ou importe seu arquivo OPML.</p>`}${addForm()}`);
+    paint(`<h1 class="page">Feed</h1>${webFeeds.q ? `<div id="webSec">${webSection()}</div>` : `<p class="hint">Junte as notícias dos sites que você acompanha. Pesquise um tema ou site na barra acima, cole o endereço RSS de um site ou importe seu arquivo OPML.</p>`}${addForm()}`);
     return;
   }
   const cats = feedCats();
@@ -970,30 +995,35 @@ function viewFeed(token) {
   const inCat = S.feeds.filter(f => feedCat === ALL || catOf(f) === feedCat);
   if (feedSrc && !inCat.some(f => f.url === feedSrc)) feedSrc = null;
   const chosen = feedSrc ? inCat.filter(f => f.url === feedSrc) : inCat;
-  let lastPaint = 0, timer = null;
-  const draw = () => {
-    if (stale(token)) return;
+  let lastPaint = 0, timer = null, painted = false;
+  const newsHTML = () => {
     const done = chosen.filter(f => feedCache[f.url]).length;
     const q = query.trim().toLowerCase();
     const items = chosen.flatMap(f => feedCache[f.url]?.items || []).sort((a, b) => b.t - a.t).slice(0, 150)
       .filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
     const rows = items.map((n, i) => { registry.set('n:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="n:${i}"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></div>`; });
-    const sources = feedCat !== ALL && inCat.length > 1 ? `<div class="sources" role="group" aria-label="Fontes">${inCat.map(f => `<button class="src ${feedSrc === f.url ? 'on' : feedSrc ? 'dim' : ''}" data-act="feed-src" data-url="${esc(f.url)}" aria-pressed="${feedSrc === f.url}"><span class="ring"><img src="${esc(favicon(f))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(initials(f.title))}'}))"></span><span>${esc(f.title)}</span></button>`).join('')}</div>` : '';
     const failed = chosen.filter(f => feedCache[f.url] && !feedCache[f.url].ok).map(f => f.title);
     const loading = done < chosen.length;
+    const status = loading ? `<p class="hint">Carregando ${done} de ${chosen.length} sites…</p>` : '';
+    const emptyMsg = q ? 'Nenhuma notícia dos seus feeds com esse termo.' : !chosen.length ? 'Esta categoria ainda não tem feeds. Adicione abaixo um feed novo ou um que você já tem.' : 'Nenhuma notícia carregada.';
+    const body = !rows.length && loading ? I.spin : listPanel(rows, emptyMsg);
+    const warn = !loading && failed.length ? `<p class="hint">Não consegui ler: ${esc(failed.join(', '))}. Toque em Atualizar para tentar de novo.</p>` : '';
+    const secTitle = feedSrc ? (inCat.find(f => f.url === feedSrc)?.title || '') : feedCat === ALL ? 'Últimas notícias' : feedCat;
+    return `<h2 class="sec">${esc(secTitle)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}`;
+  };
+  const draw = () => {
+    if (stale(token)) return;
+    if (painted) { const sec = $('#newsSec'); if (sec) { sec.innerHTML = newsHTML(); refreshPlayButtons(); lastPaint = Date.now(); return; } }
+    const sources = feedCat !== ALL && inCat.length > 1 ? `<div class="sources" role="group" aria-label="Fontes">${inCat.map(f => `<button class="src ${feedSrc === f.url ? 'on' : feedSrc ? 'dim' : ''}" data-act="feed-src" data-url="${esc(f.url)}" aria-pressed="${feedSrc === f.url}"><span class="ring"><img src="${esc(favicon(f))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(initials(f.title))}'}))"></span><span>${esc(f.title)}</span></button>`).join('')}</div>` : '';
     const chips = `<div class="chips" id="catChips">${[ALL, ...cats].map(c => `<button class="chip ${c === feedCat ? 'on' : ''}" data-act="feed-cat" data-cat="${esc(c)}" ${c !== ALL ? 'data-long="cat"' : ''}>${esc(c)}</button>`).join('')}<button class="chip add" data-act="cat-new" aria-label="Adicionar categoria">+ Categoria</button></div>`
       + (addingCat ? `<div class="panel glass cat-form"><div class="form"><input id="newCat" placeholder="Nome da categoria" maxlength="40" autocomplete="off" enterkeyhint="done"><div class="row"><button class="btn primary" data-act="cat-create">Criar</button><button class="btn" data-act="cat-cancel">Cancelar</button></div></div></div>` : '')
       + (cats.length && !addingCat ? `<p class="hint tip">Segure uma categoria para apagá-la.</p>` : '');
     const others = feedCat !== ALL ? S.feeds.filter(f => catOf(f) !== feedCat) : [];
     const moveIn = feedCat !== ALL && others.length ? `<details class="panel glass move" ${inCat.length ? '' : 'open'}><summary>Adicionar feeds existentes a ${esc(feedCat)}</summary>${others.map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.cat || 'Sem categoria')}</small></div><div class="acts"><button class="icon-btn play" data-act="move-feed" data-url="${esc(f.url)}" aria-label="Mover para ${esc(feedCat)}">${I.plus}</button></div></div>`).join('')}</details>` : '';
-    const status = loading ? `<p class="hint">Carregando ${done} de ${chosen.length} sites…</p>` : '';
     const noCats = !cats.length && S.feeds.length > 1 ? `<div class="panel glass" style="padding:14px"><p class="hint" style="margin-bottom:10px">Seus feeds ainda estão sem categoria. Importe de novo o seu arquivo OPML: o Ávido não duplica nada, só separa os feeds nas categorias do arquivo.</p><button class="btn primary" data-act="import-opml">Importar OPML</button></div>` : '';
-    const emptyMsg = q ? 'Nenhuma notícia dos seus feeds com esse termo.' : !chosen.length ? 'Esta categoria ainda não tem feeds. Adicione abaixo um feed novo ou um que você já tem.' : 'Nenhuma notícia carregada.';
-    const body = !rows.length && loading ? I.spin : listPanel(rows, emptyMsg);
-    const warn = !loading && failed.length ? `<p class="hint">Não consegui ler: ${esc(failed.join(', '))}. Toque em Atualizar para tentar de novo.</p>` : '';
     const y = window.scrollY;
-    const secTitle = feedSrc ? (inCat.find(f => f.url === feedSrc)?.title || '') : feedCat === ALL ? 'Últimas notícias' : feedCat;
-    paint(`<h1 class="page">Feed</h1>${noCats}${chips}${webSection()}${sources}<section><h2 class="sec">${esc(secTitle)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>${moveIn}` + addForm());
+    paint(`<h1 class="page">Feed</h1>${noCats}${chips}<div id="webSec">${webSection()}</div>${sources}<section id="newsSec">${newsHTML()}</section>${moveIn}` + addForm());
+    painted = true;
     if (y) window.scrollTo(0, y);
     if (addingCat) { const i = $('#newCat'); if (i && document.activeElement !== i) i.focus(); }
     lastPaint = Date.now();
@@ -1048,6 +1078,11 @@ function viewEu() {
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
+    <section><h2 class="sec">Servidor de feeds</h2><div class="panel glass" style="padding:14px"><div class="form">
+      <p class="hint">${S.proxy ? 'O Ávido está usando o seu servidor para ler feeds e buscar na internet.' : 'Opcional. Com um servidor próprio (Cloudflare Worker), feeds, busca e leitura ficam mais rápidos e confiáveis.'}</p>
+      <input id="proxyUrl" type="url" inputmode="url" placeholder="https://avido-feeds.seu-usuario.workers.dev" value="${esc(S.proxy || '')}" autocapitalize="off">
+      <div class="row"><button class="btn primary" data-act="proxy-save">Salvar</button>${S.proxy ? '<button class="btn" data-act="proxy-clear">Remover</button>' : ''}</div>
+    </div></div></section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
@@ -1077,13 +1112,14 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '' });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '' });
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
+  if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
   save(); render();
 }
 function exportBackup() {
@@ -1413,7 +1449,8 @@ function loadReadability() {
   }));
 }
 async function fetchPage(url) {
-  for (const i of [1, 2, 0]) {
+  const order = [...PROXIES.keys()].filter(i => !isDirect(i)).concat(PROXIES.findIndex((p, i) => isDirect(i)));
+  for (const i of order) {
     try { const t = await fetchWithTimeout(PROXIES[i](url), 15000); if (t && t.length > 500) return t; } catch (e) {}
   }
   throw new Error('página');
