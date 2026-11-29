@@ -5,43 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ávido</title>
 <meta name="description" content="Rádio, podcasts e leitor RSS">
-<meta name="theme-color" content="#071330">
+<meta name="theme-color" content="#ffffff">
 <script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
 <style>
+/* Cores: cinzas neutros (claro = branco, escuro = cinza grafite), azul só nos destaques */
 /* Layout: cabeçalho de vidro com logo e busca, conteúdo rolável, mini player e barra de navegação flutuantes */
 :root {
-  --sky-1: #e8f1ff; --sky-2: #cfe0ff;
-  --orb-a: #5aa9ff; --orb-b: #2f6bff; --orb-c: #7fe1ff;
-  --glass: rgba(255,255,255,.55); --glass-strong: rgba(255,255,255,.75);
-  --glass-line: rgba(255,255,255,.85); --glass-shadow: 0 8px 30px rgba(24,64,150,.16);
-  --text: #0b1f45; --muted: #4d6290; --accent: #2563eb; --accent-2: #38bdf8;
-  --accent-ink: #ffffff; --danger: #d6455f; --chip: rgba(37,99,235,.10);
+  --sky-1: #ffffff; --sky-2: #f3f4f6;
+  --orb-a: #e5e7eb; --orb-b: #dbeafe; --orb-c: #e5e7eb;
+  --glass: rgba(255,255,255,.72); --glass-strong: rgba(255,255,255,.9);
+  --glass-line: rgba(17,19,24,.08); --glass-shadow: 0 6px 24px rgba(17,19,24,.07);
+  --text: #111318; --muted: #6b7280; --accent: #2563eb; --accent-2: #60a5fa;
+  --accent-ink: #ffffff; --danger: #dc3b55; --chip: rgba(37,99,235,.10); --tile: #eef0f3;
   --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
   --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-read: "Literata", Georgia, "Times New Roman", serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --sky-1: #050d24; --sky-2: #0a1c46;
-  --orb-a: #1d4ed8; --orb-b: #0e7bd8; --orb-c: #1fb6e8;
-  --glass: rgba(120,160,255,.10); --glass-strong: rgba(30,55,120,.55);
-  --glass-line: rgba(160,200,255,.22); --glass-shadow: 0 10px 34px rgba(0,0,0,.45);
-  --text: #eaf2ff; --muted: #9fb3dc; --accent: #5aa9ff; --accent-2: #7fe1ff;
-  --accent-ink: #04122e; --danger: #ff7a90; --chip: rgba(90,169,255,.16);
+  --sky-1: #141518; --sky-2: #1c1d21;
+  --orb-a: #2b2d33; --orb-b: #1f2a3d; --orb-c: #2b2d33;
+  --glass: rgba(255,255,255,.045); --glass-strong: rgba(38,40,45,.82);
+  --glass-line: rgba(255,255,255,.09); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+  --text: #ececee; --muted: #9a9ea7; --accent: #4f8cff; --accent-2: #7fb0ff;
+  --accent-ink: #ffffff; --danger: #ff6f86; --chip: rgba(79,140,255,.16); --tile: #2a2c31;
   color-scheme: dark;
 } }
 :root[data-theme="dark"] {
-  --sky-1: #050d24; --sky-2: #0a1c46;
-  --orb-a: #1d4ed8; --orb-b: #0e7bd8; --orb-c: #1fb6e8;
-  --glass: rgba(120,160,255,.10); --glass-strong: rgba(30,55,120,.55);
-  --glass-line: rgba(160,200,255,.22); --glass-shadow: 0 10px 34px rgba(0,0,0,.45);
-  --text: #eaf2ff; --muted: #9fb3dc; --accent: #5aa9ff; --accent-2: #7fe1ff;
-  --accent-ink: #04122e; --danger: #ff7a90; --chip: rgba(90,169,255,.16);
+  --sky-1: #141518; --sky-2: #1c1d21;
+  --orb-a: #2b2d33; --orb-b: #1f2a3d; --orb-c: #2b2d33;
+  --glass: rgba(255,255,255,.045); --glass-strong: rgba(38,40,45,.82);
+  --glass-line: rgba(255,255,255,.09); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+  --text: #ececee; --muted: #9a9ea7; --accent: #4f8cff; --accent-2: #7fb0ff;
+  --accent-ink: #ffffff; --danger: #ff6f86; --chip: rgba(79,140,255,.16); --tile: #2a2c31;
   color-scheme: dark;
 }
 
@@ -55,7 +57,7 @@ body {
 }
 /* Esferas desfocadas que dão profundidade ao vidro */
 .orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.orbs i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
+.orbs i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
 .orbs i:nth-child(1) { width: 320px; height: 320px; background: var(--orb-a); top: -80px; left: -90px; }
 .orbs i:nth-child(2) { width: 280px; height: 280px; background: var(--orb-c); top: 38%; right: -110px; opacity: .4; }
 .orbs i:nth-child(3) { width: 340px; height: 340px; background: var(--orb-b); bottom: -140px; left: 20%; opacity: .45; }
@@ -112,8 +114,8 @@ h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-sp
 .item:first-child { border-top: 0; }
 .item .art {
   width: 48px; height: 48px; flex: 0 0 auto; border-radius: 14px; overflow: hidden;
-  display: grid; place-items: center; font: 700 16px var(--font-display); color: var(--accent-ink);
-  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  display: grid; place-items: center; font: 700 16px var(--font-display); color: var(--accent);
+  background: var(--tile);
 }
 .item .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .item .meta { flex: 1; min-width: 0; cursor: pointer; }
@@ -160,8 +162,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .tile { flex: 0 0 104px; text-align: center; cursor: pointer; border: 0; background: transparent; color: var(--text); padding: 0; font: inherit; }
 .tile .art {
   width: 104px; height: 104px; border-radius: 24px; overflow: hidden; display: grid; place-items: center;
-  font: 700 26px var(--font-display); color: var(--accent-ink);
-  background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: var(--glass-shadow);
+  font: 700 26px var(--font-display); color: var(--accent);
+  background: var(--tile); box-shadow: var(--glass-shadow);
 }
 .tile .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .tile span { display: block; margin-top: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -173,8 +175,56 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .pod-head strong { display: block; font: 700 17px/1.25 var(--font-display); }
 .pod-head small { color: var(--muted); }
 
+/* Fontes da categoria (círculos com ícone do site) */
+.sources { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+.sources::-webkit-scrollbar { display: none; }
+.src { flex: 0 0 64px; border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--text); font: inherit; display: grid; justify-items: center; gap: 6px; }
+.src .ring { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-strong); border: 2px solid var(--glass-line); box-shadow: var(--glass-shadow); overflow: hidden; transition: transform .15s; }
+.src .ring img { width: 30px; height: 30px; border-radius: 6px; }
+.src .ring b { font: 700 15px var(--font-display); color: var(--accent); }
+.src span { font-size: 11.5px; font-weight: 600; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.src.on .ring { border-color: var(--accent); box-shadow: 0 0 0 3px var(--chip), var(--glass-shadow); transform: scale(1.04); }
+.src.on span { color: var(--accent); }
+.src.dim .ring { opacity: .55; }
+
+/* Leitor */
+.reader {
+  --r-bg: #ffffff; --r-fg: #1a1c21; --r-muted: #6b7280; --r-line: #e7e8eb; --r-link: #2563eb; --r-bar: rgba(255,255,255,.88);
+  position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--r-bg); color: var(--r-fg);
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
+.reader.dark { --r-bg: #17181b; --r-fg: #e6e7ea; --r-muted: #9a9ea7; --r-line: #2c2e33; --r-link: #6ea2ff; --r-bar: rgba(23,24,27,.88); }
+.reader .bar {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  background: var(--r-bar); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--r-line);
+}
+.reader .bar .src-name { flex: 1; min-width: 0; font: 600 13px var(--font-body); color: var(--r-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader .r-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--r-fg); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; text-decoration: none; }
+.reader .r-btn:hover { background: var(--r-line); }
+.reader .r-seg { display: flex; border: 1px solid var(--r-line); border-radius: 999px; padding: 2px; flex: 0 0 auto; }
+.reader .r-seg button { border: 0; background: transparent; color: var(--r-muted); width: 34px; height: 30px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; }
+.reader .r-seg button.on { background: var(--r-fg); color: var(--r-bg); }
+.reader .r-article { max-width: 680px; margin: 0 auto; padding: 22px max(20px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.reader h1 { font: 600 clamp(24px, 6.4vw, 34px)/1.2 var(--font-read); margin: 0 0 12px; text-wrap: balance; letter-spacing: -.2px; }
+.reader .byline { font: 500 13px var(--font-body); color: var(--r-muted); margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--r-line); }
+.reader .content { font: 400 18.5px/1.72 var(--font-read); overflow-wrap: break-word; }
+.reader .content p { margin: 0 0 1.1em; }
+.reader .content h2, .reader .content h3 { font-family: var(--font-read); line-height: 1.3; margin: 1.5em 0 .5em; }
+.reader .content img, .reader .content video { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 1.2em auto; }
+.reader .content figure { margin: 1.4em 0; }
+.reader .content figcaption { font: 500 13px/1.45 var(--font-body); color: var(--r-muted); margin-top: -.6em; }
+.reader .content a { color: var(--r-link); }
+.reader .content blockquote { margin: 1.2em 0; padding-left: 16px; border-left: 3px solid var(--r-line); color: var(--r-muted); font-style: italic; }
+.reader .content pre, .reader .content table { display: block; max-width: 100%; overflow-x: auto; }
+.reader .content ul, .reader .content ol { padding-left: 1.3em; }
+.reader .r-note { font: 500 14px/1.5 var(--font-body); color: var(--r-muted); background: var(--r-line); border-radius: 12px; padding: 12px 14px; margin: 1.4em 0 0; }
+.reader .r-open { display: inline-block; margin-top: 16px; font: 700 14px var(--font-body); color: var(--r-bg); background: var(--r-fg); padding: 10px 18px; border-radius: 999px; text-decoration: none; }
+.reader .spinner { border-color: var(--r-line); border-top-color: var(--r-link); margin: 40px auto; }
+body.reading { overflow: hidden; }
+
 /* Notícias */
-.news { display: block; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
+.news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
 .news:first-child { border-top: 0; }
 .news strong { display: block; font-weight: 700; line-height: 1.35; }
 .news p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -204,7 +254,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
 .player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); font: 700 15px var(--font-display); }
+  background: var(--tile); color: var(--accent); font: 700 15px var(--font-display); }
 .player .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .player .meta { flex: 1; min-width: 0; }
 .player .meta strong { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -227,7 +277,20 @@ nav.tabs button {
   border: 0; background: transparent; color: var(--muted); border-radius: 18px; padding: 7px 0 6px;
   display: grid; justify-items: center; gap: 2px; font: 600 11.5px var(--font-body); cursor: pointer;
 }
-nav.tabs button.on { background: var(--chip); color: var(--accent); }
+.tabs .pill {
+  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 18px; background: var(--chip);
+  transform: translateX(calc(var(--i, 1) * (100% + 4px))); transition: transform .32s cubic-bezier(.3,.8,.3,1); pointer-events: none;
+}
+nav.tabs.dragging .pill { transition: none; }
+nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
+nav.tabs button.on { color: var(--accent); }
+nav.tabs { touch-action: pan-y; }
+main { touch-action: pan-y; }
+.chips, .sources, .shelf { touch-action: pan-x pan-y; }
+@keyframes inR { from { transform: translateX(26%); opacity: .25; } to { transform: none; opacity: 1; } }
+@keyframes inL { from { transform: translateX(-26%); opacity: .25; } to { transform: none; opacity: 1; } }
+.view.in-r { animation: inR .3s cubic-bezier(.2,.8,.3,1) both; }
+.view.in-l { animation: inL .3s cubic-bezier(.2,.8,.3,1) both; }
 
 .toast {
   position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
@@ -279,12 +342,14 @@ nav.tabs button.on { background: var(--chip); color: var(--accent); }
 </section>
 
 <nav class="tabs glass" aria-label="Navegação">
+  <span class="pill" aria-hidden="true"></span>
   <button data-tab="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor"/></svg>Feed</button>
   <button data-tab="radio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="9" cy="14" r="2.4"/><path d="M15 12h3M15 16h3"/></svg>Rádio</button>
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
   <button data-tab="eu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Eu</button>
 </nav>
 
+<div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-label="Leitura"></div>
 <div class="toast glass" id="toast" hidden></div>
 <audio id="audio" preload="none"></audio>
 <input type="file" id="fileOpml" accept=".opml,.xml,text/xml" hidden>
@@ -307,6 +372,10 @@ const I = {
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   down: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 20h14"/></svg>',
   check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
+  sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>',
+  ext: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
   back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
@@ -359,7 +428,8 @@ function jsonp(url) {
 const mapPod = p => ({ id: String(p.collectionId), name: p.collectionName, author: p.artistName, img: p.artworkUrl600 || p.artworkUrl100 || '', genre: p.primaryGenreName || '' });
 
 /* ---------- Estado de navegação ---------- */
-let tab = ['feed', 'radio', 'podcast', 'eu'].includes(S.tab) ? S.tab : 'radio';
+const TABS = ['feed', 'radio', 'podcast', 'eu'];
+let tab = TABS.includes(S.tab) ? S.tab : 'radio';
 let query = '';
 let openPod = null;           // podcast aberto (lista de episódios)
 let podChip = 'Em alta';
@@ -486,6 +556,7 @@ function epRow(e) {
 }
 const listPanel = (rows, emptyMsg) => `<div class="panel glass">${rows.length ? rows.join('') : `<div class="empty">${esc(emptyMsg)}</div>`}</div>`;
 
+app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.news')) { e.preventDefault(); e.target.click(); } });
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const d = registry.get(b.dataset.key);
@@ -506,7 +577,9 @@ app.addEventListener('click', e => {
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
-    case 'feed-cat': feedCat = b.dataset.cat; render(); window.scrollTo({ top: 0 }); break;
+    case 'feed-cat': feedCat = b.dataset.cat; feedSrc = null; render(); window.scrollTo({ top: 0 }); break;
+    case 'feed-src': feedSrc = feedSrc === b.dataset.url ? null : b.dataset.url; render(); break;
+    case 'read': openReader(d); break;
     case 'export': exportBackup(); break;
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
@@ -514,7 +587,7 @@ app.addEventListener('click', e => {
     case 'gh-push': ghPush(false); break;
     case 'gh-restore': ghRestore(); break;
     case 'gh-disconnect': GH = { path: GH.path || 'avido-backup.json', auto: true }; ghSave(); render(); toast('GitHub desconectado deste aparelho'); break;
-    case 'reload-news': resetFeeds(S.feeds.filter(f => feedCat === 'Todas' || catOf(f) === feedCat)); render(); break;
+    case 'reload-news': resetFeeds(S.feeds.filter(f => (feedCat === 'Todas' || catOf(f) === feedCat) && (!feedSrc || f.url === feedSrc))); render(); break;
   }
 });
 
@@ -526,6 +599,7 @@ function render() {
   const token = ++renderToken;
   registry.clear();
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  setPill(TABS.indexOf(tab));
   $('#q').placeholder = placeholders[tab];
   ({ feed: viewFeed, radio: viewRadio, podcast: viewPodcast, eu: viewEu })[tab](token);
 }
@@ -597,9 +671,12 @@ function parseFeed(xmlText, feed) {
   const strip = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
   const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ''; };
   const title = txt(doc, 'channel > title') || txt(doc, 'feed > title') || feed.title;
-  const items = [...doc.querySelectorAll('item')].map(it => ({ title: txt(it, 'title'), link: txt(it, 'link'), date: txt(it, 'pubDate') || txt(it, 'date'), text: strip(txt(it, 'description')).slice(0, 220) }));
-  const entries = [...doc.querySelectorAll('entry')].map(it => ({ title: txt(it, 'title'), link: (it.querySelector('link[rel="alternate"]') || it.querySelector('link'))?.getAttribute('href') || '', date: txt(it, 'updated') || txt(it, 'published'), text: strip(txt(it, 'summary') || txt(it, 'content')).slice(0, 220) }));
-  return { title, items: [...items, ...entries].map(x => ({ ...x, source: title, t: Date.parse(x.date) || 0 })) };
+  const siteEl = doc.querySelector('feed > link[rel="alternate"]') || doc.querySelector('feed > link:not([rel])');
+  const site = txt(doc, 'channel > link') || (siteEl && siteEl.getAttribute('href')) || '';
+  const full = el => { const n = el.getElementsByTagName('content:encoded')[0] || el.querySelector('content'); return n ? n.textContent : ''; };
+  const items = [...doc.querySelectorAll('item')].map(it => ({ title: strip(txt(it, 'title')), link: txt(it, 'link'), date: txt(it, 'pubDate') || txt(it, 'date'), text: strip(txt(it, 'description')).slice(0, 220), html: full(it) || txt(it, 'description') }));
+  const entries = [...doc.querySelectorAll('entry')].map(it => ({ title: strip(txt(it, 'title')), link: (it.querySelector('link[rel="alternate"]') || it.querySelector('link'))?.getAttribute('href') || '', date: txt(it, 'updated') || txt(it, 'published'), text: strip(txt(it, 'summary') || txt(it, 'content')).slice(0, 220), html: full(it) || txt(it, 'summary') }));
+  return { title, site, items: [...items, ...entries].map(x => ({ ...x, source: title, t: Date.parse(x.date) || 0 })) };
 }
 // Muitos sites não deixam o navegador ler o feed direto (CORS). Tentamos direto e depois por intermediários públicos.
 const PROXIES = [
@@ -630,6 +707,9 @@ async function fetchFeedText(f) {
 const feedCache = {};   // url -> { ok, items, at }
 const inflight = new Set();
 let feedCat = 'Todas';
+let feedSrc = null; // url do feed escolhido dentro da categoria
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const favicon = f => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostOf(f.site || f.url))}&sz=64`;
 const catOf = f => f.cat || 'Outros';
 function feedCats() { const seen = []; S.feeds.forEach(f => { if (!seen.includes(catOf(f))) seen.push(catOf(f)); }); return seen; }
 async function loadFeeds(list, onProgress) {
@@ -639,7 +719,8 @@ async function loadFeeds(list, onProgress) {
     for (let f; (f = queue.shift());) {
       try {
         const parsed = parseFeed(await fetchFeedText(f), f);
-        feedCache[f.url] = { ok: true, items: parsed.items.slice(0, 25).map(x => ({ ...x, source: f.title || parsed.title })), at: Date.now() };
+        if (parsed.site && f.site !== parsed.site) { f.site = parsed.site; save(); }
+        feedCache[f.url] = { ok: true, items: parsed.items.slice(0, 25).map(x => ({ ...x, source: f.title || parsed.title, feed: f.url })), at: Date.now() };
       } catch (e) { feedCache[f.url] = { ok: false, items: [], at: Date.now() }; }
       inflight.delete(f.url); onProgress();
     }
@@ -667,7 +748,9 @@ function viewFeed(token) {
   }
   const cats = feedCats();
   if (feedCat !== 'Todas' && !cats.includes(feedCat)) feedCat = 'Todas';
-  const chosen = S.feeds.filter(f => feedCat === 'Todas' || catOf(f) === feedCat);
+  const inCat = S.feeds.filter(f => feedCat === 'Todas' || catOf(f) === feedCat);
+  if (feedSrc && !inCat.some(f => f.url === feedSrc)) feedSrc = null;
+  const chosen = feedSrc ? inCat.filter(f => f.url === feedSrc) : inCat;
   let lastPaint = 0, timer = null;
   const draw = () => {
     if (stale(token)) return;
@@ -675,7 +758,8 @@ function viewFeed(token) {
     const q = query.trim().toLowerCase();
     const items = chosen.flatMap(f => feedCache[f.url]?.items || []).sort((a, b) => b.t - a.t).slice(0, 150)
       .filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
-    const rows = items.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></a>`);
+    const rows = items.map((n, i) => { registry.set('n:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="n:${i}"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></div>`; });
+    const sources = feedCat !== 'Todas' && inCat.length > 1 ? `<div class="sources" role="group" aria-label="Fontes">${inCat.map(f => `<button class="src ${feedSrc === f.url ? 'on' : feedSrc ? 'dim' : ''}" data-act="feed-src" data-url="${esc(f.url)}" aria-pressed="${feedSrc === f.url}"><span class="ring"><img src="${esc(favicon(f))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(initials(f.title))}'}))"></span><span>${esc(f.title)}</span></button>`).join('')}</div>` : '';
     const failed = chosen.filter(f => feedCache[f.url] && !feedCache[f.url].ok).map(f => f.title);
     const loading = done < chosen.length;
     const chips = cats.length > 1 ? `<div class="chips">${['Todas', ...cats].map(c => `<button class="chip ${c === feedCat ? 'on' : ''}" data-act="feed-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
@@ -683,7 +767,8 @@ function viewFeed(token) {
     const body = !rows.length && loading ? I.spin : listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.');
     const warn = !loading && failed.length ? `<p class="hint">Não consegui ler: ${esc(failed.join(', '))}. Toque em Atualizar para tentar de novo.</p>` : '';
     const y = window.scrollY;
-    paint(`<h1 class="page">Feed</h1>${chips}<section><h2 class="sec">${feedCat === 'Todas' ? 'Últimas notícias' : esc(feedCat)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>` + addForm());
+    const secTitle = feedSrc ? (inCat.find(f => f.url === feedSrc)?.title || '') : feedCat === 'Todas' ? 'Últimas notícias' : feedCat;
+    paint(`<h1 class="page">Feed</h1>${chips}${sources}<section><h2 class="sec">${esc(secTitle)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>` + addForm());
     if (y) window.scrollTo(0, y);
     lastPaint = Date.now();
   };
@@ -876,7 +961,7 @@ function applyTheme() {
   const root = document.documentElement;
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#071330' : '#e8f1ff');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141518' : '#ffffff');
 }
 function setTheme(v) {
   theme = ['light', 'dark'].includes(v) ? v : 'auto';
@@ -970,13 +1055,177 @@ async function deleteDownload(id) {
 /* App abre mesmo sem internet */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- Modo de leitura ---------- */
+const reader = $('#reader');
+let readerTheme = null;
+try { readerTheme = localStorage.getItem('avido.readerTheme'); } catch (e) {}
+const readerIsDark = () => readerTheme ? readerTheme === 'dark' : document.documentElement.getAttribute('data-theme') === 'dark' || (document.documentElement.getAttribute('data-theme') !== 'light' && darkQuery && darkQuery.matches);
+let readability = null;
+function loadReadability() {
+  if (window.Readability) return Promise.resolve();
+  return readability || (readability = new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js';
+    sc.onload = ok; sc.onerror = () => { readability = null; fail(new Error('leitor')); };
+    document.head.appendChild(sc);
+  }));
+}
+async function fetchPage(url) {
+  for (const i of [1, 2, 0]) {
+    try { const t = await fetchWithTimeout(PROXIES[i](url), 15000); if (t && t.length > 500) return t; } catch (e) {}
+  }
+  throw new Error('página');
+}
+function cleanHTML(html, base) {
+  const doc = new DOMParser().parseFromString(`<!doctype html><html><head><base href="${esc(base || '')}"></head><body>${html}</body></html>`, 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,select,textarea,noscript,link,meta,svg,canvas,h1').forEach(n => n.remove());
+  doc.body.querySelectorAll('*').forEach(el => {
+    [...el.attributes].forEach(a => {
+      const n = a.name.toLowerCase();
+      if (n.startsWith('on') || n === 'style' || n === 'class' || n === 'id' || n === 'width' || n === 'height' || n === 'srcset' && el.tagName !== 'IMG') el.removeAttribute(a.name);
+    });
+    if (el.tagName === 'IMG') {
+      const lazy = el.getAttribute('data-src') || el.getAttribute('data-lazy-src') || el.getAttribute('data-original');
+      if (lazy && (!el.getAttribute('src') || el.getAttribute('src').startsWith('data:'))) el.setAttribute('src', lazy);
+      try { el.src = new URL(el.getAttribute('src') || '', base).href; } catch (e) {}
+      el.setAttribute('loading', 'lazy'); el.setAttribute('referrerpolicy', 'no-referrer'); el.removeAttribute('srcset');
+    }
+    if (el.tagName === 'A') {
+      const h = el.getAttribute('href') || '';
+      if (/^\s*javascript:/i.test(h)) el.removeAttribute('href');
+      else { try { el.href = new URL(h, base).href; } catch (e) {} el.target = '_blank'; el.rel = 'noopener'; }
+    }
+  });
+  return doc.body.innerHTML;
+}
+function paintReader(n, bodyHTML, note) {
+  const dark = readerIsDark();
+  reader.classList.toggle('dark', dark);
+  const date = n.t ? new Date(n.t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+  reader.innerHTML = `<div class="bar">
+      <button class="r-btn" data-r="close" aria-label="Voltar">${I.close}</button>
+      <span class="src-name">${esc(n.source || '')}</span>
+      <div class="r-seg" role="radiogroup" aria-label="Tema da leitura">
+        <button data-r="light" class="${dark ? '' : 'on'}" role="radio" aria-checked="${!dark}" aria-label="Modo claro">${I.sun}</button>
+        <button data-r="dark" class="${dark ? 'on' : ''}" role="radio" aria-checked="${dark}" aria-label="Modo escuro">${I.moon}</button>
+      </div>
+      ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site">${I.ext}</a>` : ''}
+    </div>
+    <article class="r-article">
+      <h1>${esc(n.title)}</h1>
+      <div class="byline">${esc([n.byline, n.source, date].filter(Boolean).join(' · '))}</div>
+      <div class="content">${bodyHTML}</div>
+      ${note ? `<p class="r-note">${esc(note)}</p>${n.link ? `<a class="r-open" href="${esc(n.link)}" target="_blank" rel="noopener">Abrir no site</a>` : ''}` : ''}
+    </article>`;
+}
+let readerToken = 0, readerItem = null, readerBody = '', readerNote = '';
+async function openReader(n) {
+  if (!n) return;
+  const token = ++readerToken; readerItem = n;
+  reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0;
+  if (!history.state || !history.state.reader) history.pushState({ reader: 1 }, '');
+  const feedHTML = n.html || '';
+  const feedText = feedHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  // O próprio feed às vezes traz a matéria inteira: abre na hora
+  if (feedText.length > 900) { readerBody = cleanHTML(feedHTML, n.link); readerNote = ''; paintReader(n, readerBody); return; }
+  readerBody = feedHTML ? cleanHTML(feedHTML, n.link) : ''; readerNote = '';
+  paintReader(n, readerBody + I.spin);
+  try {
+    const [html] = await Promise.all([fetchPage(n.link), loadReadability()]);
+    if (token !== readerToken) return;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const base = doc.createElement('base'); base.href = n.link; doc.head.prepend(base);
+    const art = new window.Readability(doc, { charThreshold: 300 }).parse();
+    if (!art || !art.content || (art.textContent || '').trim().length < 300) throw new Error('vazio');
+    n.byline = (art.byline || '').trim().slice(0, 80);
+    readerBody = cleanHTML(art.content, n.link); readerNote = '';
+  } catch (e) {
+    if (token !== readerToken) return;
+    readerNote = 'Não consegui trazer a matéria completa para o modo de leitura. Você pode lê-la no site.';
+    if (!readerBody) readerBody = n.text ? `<p>${esc(n.text)}</p>` : '';
+  }
+  paintReader(n, readerBody, readerNote);
+}
+function closeReader(fromHistory) {
+  if (reader.hidden) return;
+  readerToken++; reader.hidden = true; reader.innerHTML = ''; document.body.classList.remove('reading');
+  if (!fromHistory && history.state && history.state.reader) history.back();
+}
+reader.addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  if (b.dataset.r === 'close') closeReader(false);
+  else {
+    readerTheme = b.dataset.r; try { localStorage.setItem('avido.readerTheme', readerTheme); } catch (err) {}
+    const y = reader.scrollTop; paintReader(readerItem, readerBody + (readerNote ? '' : ''), readerNote); reader.scrollTop = y;
+  }
+});
+window.addEventListener('popstate', () => closeReader(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReader(false); });
+
 /* ---------- Navegação e busca ---------- */
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
-  if (tab === b.dataset.tab && b.dataset.tab === 'podcast') openPod = null;
-  tab = b.dataset.tab; S.tab = tab; save();
+function setPill(i) { const n = $('nav.tabs'); if (n) n.style.setProperty('--i', Math.max(-0.2, Math.min(TABS.length - 0.8, i))); }
+function goTab(t) {
+  const from = TABS.indexOf(tab), to = TABS.indexOf(t);
+  if (t === tab) { if (t === 'podcast' && openPod) { openPod = null; render(); } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  tab = t; S.tab = tab; save();
   query = ''; $('#q').value = ''; $('#qClear').hidden = true;
   render(); window.scrollTo({ top: 0 });
-});
+  const v = app.querySelector('.view'); if (v) v.classList.add(to > from ? 'in-r' : 'in-l');
+}
+let navDragAt = 0;
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { if (Date.now() - navDragAt < 350) return; goTab(b.dataset.tab); });
+
+// Deslizar pelo conteúdo: o conteúdo acompanha o dedo e o indicador da barra também
+(() => {
+  let sx = null, sy = 0, st = 0, axis = null, dx = 0, view = null;
+  const W = () => window.innerWidth || 360;
+  app.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('.chips, .sources, .shelf, input, .progress, textarea')) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); axis = null; dx = 0; view = app.querySelector('.view');
+  }, { passive: true });
+  app.addEventListener('touchmove', e => {
+    if (sx == null || !view) return;
+    const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+    if (!axis) { if (Math.abs(x) < 10 && Math.abs(y) < 10) return; axis = Math.abs(x) > Math.abs(y) * 1.2 ? 'x' : 'y'; }
+    if (axis !== 'x') return;
+    const i = TABS.indexOf(tab);
+    dx = (i === 0 && x > 0) || (i === TABS.length - 1 && x < 0) ? x * 0.25 : x;
+    view.style.animation = 'none'; view.style.transition = 'none';
+    view.style.transform = `translateX(${dx}px)`; view.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / W()));
+    $('nav.tabs').classList.add('dragging'); setPill(i - dx / W());
+  }, { passive: true });
+  const end = () => {
+    if (sx == null) return;
+    const wasX = axis === 'x'; sx = null; $('nav.tabs').classList.remove('dragging');
+    if (!wasX || !view) return;
+    const i = TABS.indexOf(tab), fast = Math.abs(dx) / Math.max(1, Date.now() - st) > 0.45 && Math.abs(dx) > 40;
+    const target = (Math.abs(dx) > W() * 0.22 || fast) ? i + (dx < 0 ? 1 : -1) : i;
+    if (target !== i && target >= 0 && target < TABS.length) goTab(TABS[target]);
+    else { view.style.transition = 'transform .22s ease, opacity .22s ease'; view.style.transform = ''; view.style.opacity = ''; setPill(i); }
+  };
+  app.addEventListener('touchend', end); app.addEventListener('touchcancel', end);
+})();
+
+// Deslizar pela barra: o indicador segue o dedo e para na aba mais próxima
+(() => {
+  const nav = $('nav.tabs'); let sx = null, start = 0, moved = false, cur = 0;
+  nav.addEventListener('touchstart', e => { sx = e.touches[0].clientX; start = TABS.indexOf(tab); moved = false; cur = start; }, { passive: true });
+  nav.addEventListener('touchmove', e => {
+    if (sx == null) return;
+    const dx = e.touches[0].clientX - sx;
+    if (!moved && Math.abs(dx) < 12) return;
+    moved = true; nav.classList.add('dragging');
+    cur = start + dx / (nav.clientWidth / TABS.length); setPill(cur);
+  }, { passive: true });
+  const end = () => {
+    if (sx == null) return; sx = null; nav.classList.remove('dragging');
+    if (!moved) return;
+    navDragAt = Date.now();
+    const t = Math.max(0, Math.min(TABS.length - 1, Math.round(cur)));
+    if (t !== start) goTab(TABS[t]); else setPill(start);
+  };
+  nav.addEventListener('touchend', end); nav.addEventListener('touchcancel', end);
+})();
 let qTimer;
 $('#q').addEventListener('input', e => {
   $('#qClear').hidden = !e.target.value;
