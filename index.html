@@ -339,12 +339,58 @@ main { touch-action: pan-y; }
 .view.in-l { animation: inL .3s cubic-bezier(.2,.8,.3,1) both; }
 
 .toast {
-  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 80; left: 50%; transform: translateX(-50%);
   top: calc(70px + var(--sat, env(safe-area-inset-top, 0px))); border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13.5px;
   max-width: calc(100% - 32px); text-align: center;
 }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--chip); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 18px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Player em tela cheia: capa grande sobre um fundo feito da própria capa, desfocada */
+.player .line { cursor: pointer; }
+.fullplayer { position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; background: #1c1e24;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.3,1); touch-action: pan-x; }
+.fullplayer.open { transform: none; }
+.fullplayer.dragging { transition: none; }
+.fp-bg { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.35); transform: scale(1.25); opacity: .95; }
+.fp-bg.none { background: radial-gradient(circle at 30% 20%, #2f6bff, #0d2a6b 55%, #061433); filter: none; }
+.fp-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,14,.30) 0%, rgba(10,10,14,.45) 55%, rgba(10,10,14,.62) 100%); }
+.fp-inner { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column;
+  padding: calc(10px + var(--sat, env(safe-area-inset-top, 0px))) max(26px, var(--sar, env(safe-area-inset-right, 0px))) calc(18px + var(--sab, env(safe-area-inset-bottom, 0px))) max(26px, var(--sal, env(safe-area-inset-left, 0px))); }
+.fp-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font: 600 12px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.fp-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.fp-btn:active { background: rgba(255,255,255,.12); }
+.fp-cast { display: grid; place-items: center; }
+.fp-cast google-cast-launcher { --disconnected-color: #fff; --connected-color: #8fc1ff; width: 24px; height: 24px; }
+.fp-artwrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px 0; }
+.fp-art { width: min(100%, 46vh); aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); background: rgba(255,255,255,.08);
+  display: grid; place-items: center; font: 700 64px var(--font-display); color: #fff; transition: transform .35s cubic-bezier(.2,.8,.3,1); }
+.fp-art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.fullplayer.paused .fp-art { transform: scale(.88); }
+.fp-meta { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.fp-text { flex: 1; min-width: 0; }
+.fp-text strong { display: block; font: 700 22px/1.25 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-text small { display: block; font-size: 16px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.fp-text small.link { cursor: pointer; }
+.fp-round { width: 42px; height: 42px; flex: 0 0 auto; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.fp-round.on { color: #ff7a90; }
+.fp-prog { margin-top: 22px; }
+.fp-prog input { width: 100%; height: 6px; -webkit-appearance: none; appearance: none; background: linear-gradient(90deg, rgba(255,255,255,.9) var(--p, 0%), rgba(255,255,255,.28) var(--p, 0%)); border-radius: 6px; outline: none; }
+.fp-prog input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.fp-prog input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.fp-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+.fp-live { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 12.5px var(--font-body); letter-spacing: 1.4px; color: rgba(255,255,255,.8); }
+.fp-live .live { width: 8px; height: 8px; }
+.fp-ctrls { display: flex; align-items: center; justify-content: space-evenly; margin: 26px 0 8px; }
+.fp-skip { width: 60px; height: 60px; border: 0; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.fp-skip:active { background: rgba(255,255,255,.12); }
+.fp-play { width: 82px; height: 82px; border: 0; border-radius: 50%; background: #fff; color: #111318; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.fp-play svg { width: 34px; height: 34px; }
+.fp-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.fp-chip { border: 0; border-radius: 999px; padding: 9px 14px; background: rgba(255,255,255,.16); color: #fff; font: 700 13px var(--font-body); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.fp-chip.on { background: #fff; color: #111318; }
+.sheet .choice { width: 100%; text-align: left; }
+@media (max-height: 640px) { .fp-ctrls { margin: 16px 0 4px; } .fp-prog, .fp-live { margin-top: 14px; } .fp-play { width: 70px; height: 70px; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -398,6 +444,7 @@ main { touch-action: pan-y; }
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
 </nav>
 
+<section class="fullplayer" id="full" hidden aria-label="Tocando agora, tela cheia"></section>
 <div class="sheet-wrap" id="sheet" hidden></div>
 <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-label="Leitura"></div>
 <div class="toast glass" id="toast" hidden></div>
@@ -426,6 +473,10 @@ const I = {
   heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   cast: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18.5a2.5 2.5 0 0 1 2.5 2.5M3 14.5A6.5 6.5 0 0 1 9.5 21M3 10.5A10.5 10.5 0 0 1 13.5 21"/><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/></svg>',
+  chevDown: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  back15: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><text x="12" y="15.2" text-anchor="middle" font-size="6.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">15</text></svg>',
+  fwd30: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/><text x="12" y="15.2" text-anchor="middle" font-size="6.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">30</text></svg>',
+  timer: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
   plus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   down: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 20h14"/></svg>',
   check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
@@ -518,6 +569,7 @@ function playItem(item) {
     renderPlayer(); refreshPlayButtons(); return;
   }
   audio.src = item.src || item.url;
+  audio.defaultPlaybackRate = audio.playbackRate = item.kind === 'episode' ? (S.speed || 1) : 1;
   audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
   renderPlayer(); setMediaSession(); refreshPlayButtons();
 }
@@ -530,6 +582,7 @@ async function togglePlay() {
   } else audio.pause();
 }
 function renderPlayer() {
+  if (fullOpen) renderFull();
   const p = $('#player');
   if (!now) { p.hidden = true; return; }
   p.hidden = false;
@@ -557,6 +610,7 @@ audio.addEventListener('timeupdate', () => {
   }
   $('#pCur').textContent = fmt(audio.currentTime); $('#pDur').textContent = fmt(audio.duration);
   if (!$('#pSeek').matches(':active')) $('#pSeek').value = audio.currentTime / audio.duration * 100;
+  updateFullTime(audio.currentTime, audio.duration);
 });
 $('#pSeek').addEventListener('input', e => {
   if (isCasting()) { if (castPlayer.duration) { castPlayer.currentTime = e.target.value / 100 * castPlayer.duration; castCtrl.seek(); } return; }
@@ -1401,7 +1455,14 @@ function openSheet(title, text, actionLabel, onAction) {
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
 function closeSheet() { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; sheet.innerHTML = ''; }, 180); }
+function openChoices(title, text, items) {
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong>${text ? `<p>${esc(text)}</p>` : ''}${items.map((it, i) => `<button class="btn choice ${it.on ? 'primary' : ''}" data-choice="${i}">${esc(it.label)}</button>`).join('')}<button class="btn" data-sheet="cancel">Cancelar</button></div>`;
+  sheet.hidden = false; sheet.choices = items;
+  requestAnimationFrame(() => sheet.classList.add('open'));
+}
 sheet.addEventListener('click', e => {
+  const c = e.target.closest('[data-choice]');
+  if (c) { const it = sheet.choices[+c.dataset.choice]; closeSheet(); it && it.fn(); return; }
   const b = e.target.closest('[data-sheet]');
   if (b && b.dataset.sheet === 'ok') { const fn = sheet.onAction; closeSheet(); fn && fn(); }
   else if (b || e.target === sheet) closeSheet();
@@ -1483,6 +1544,7 @@ function initCast() {
       if (!now || now.kind === 'radio' || !castPlayer.duration) return;
       $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
       if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
+      updateFullTime(castPlayer.currentTime, castPlayer.duration);
       if (Date.now() - castSavedAt > 5000) {
         castSavedAt = Date.now();
         const h = S.hist.episodes.find(x => x.id === now.id);
@@ -1493,6 +1555,132 @@ function initCast() {
 }
 window.__onGCastApiAvailable = ok => { if (ok) initCast(); };
 (() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
+
+/* ---------- Player em tela cheia ---------- */
+const full = $('#full');
+let fullOpen = false, sleepEnd = 0, sleepTimer = null;
+const cssUrl = u => String(u).replace(/["\\\n\r]/g, encodeURIComponent);
+function openFull() {
+  if (!now || fullOpen) return;
+  fullOpen = true; full.hidden = false; document.body.classList.add('reading');
+  history.pushState({ full: 1 }, '');
+  renderFull();
+  requestAnimationFrame(() => requestAnimationFrame(() => full.classList.add('open')));
+}
+function closeFull(fromHistory) {
+  if (!fullOpen) return;
+  fullOpen = false; full.classList.remove('open'); full.style.transform = '';
+  if (reader.hidden) document.body.classList.remove('reading');
+  const launcher = full.querySelector('google-cast-launcher'); if (launcher) $('#castWrap').appendChild(launcher);
+  setTimeout(() => { if (!fullOpen) { full.hidden = true; full.innerHTML = ''; } }, 320);
+  if (!fromHistory && history.state && history.state.full) history.back();
+}
+function sleepLabel() {
+  if (!sleepEnd) return 'Desligar';
+  const m = Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000));
+  return `${m} min`;
+}
+function renderFull() {
+  if (!now) { closeFull(); return; }
+  const live = now.kind === 'radio', paused = isPausedNow(), device = castDeviceName();
+  const favId = live ? now.id : now.pod && now.pod.id;
+  const fav = favId && isFav(live ? 'radio' : 'podcast', favId);
+  const art = now.img ? `<img src="${esc(now.img)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(initials(now.name))}'))">` : esc(initials(now.name));
+  const keepCast = full.querySelector('.fp-cast google-cast-launcher');
+  full.classList.toggle('paused', paused);
+  full.innerHTML = `
+    <div class="fp-bg ${now.img ? '' : 'none'}" ${now.img ? `style="background-image:url('${cssUrl(now.img)}')"` : ''}></div>
+    <div class="fp-shade"></div>
+    <div class="fp-inner">
+      <div class="fp-top"><button class="fp-btn" data-fp="close" aria-label="Fechar tela cheia">${I.chevDown}</button><span>${live ? 'Ao vivo' : 'Tocando agora'}</span><span class="fp-cast" ${castCtx && !$('#castWrap').hidden ? '' : 'hidden'}></span></div>
+      <div class="fp-artwrap"><div class="fp-art">${art}</div></div>
+      <div class="fp-meta">
+        <div class="fp-text"><strong>${esc(now.name)}</strong><small class="${!live && now.pod ? 'link' : ''}" ${!live && now.pod ? 'data-fp="pod"' : ''}>${esc(device ? 'Transmitindo para ' + device : (now.sub || (live ? 'Rádio' : '')))}</small></div>
+        ${favId ? `<button class="fp-round ${fav ? 'on' : ''}" data-fp="fav" aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${I.heart(fav)}</button>` : ''}
+      </div>
+      ${live ? `<div class="fp-live"><span class="live ${paused ? '' : 'on'}"></span>AO VIVO</div>`
+             : `<div class="fp-prog"><input type="range" id="fpSeek" min="0" max="1000" value="0" aria-label="Posição do episódio"><div class="fp-times"><span id="fpCur">0:00</span><span id="fpLeft">-0:00</span></div></div>`}
+      <div class="fp-ctrls">
+        ${live ? '' : `<button class="fp-skip" data-fp="back" aria-label="Voltar 15 segundos">${I.back15}</button>`}
+        <button class="fp-play" data-fp="toggle" aria-label="${paused ? 'Tocar' : 'Pausar'}">${paused ? I.play : I.pause}</button>
+        ${live ? '' : `<button class="fp-skip" data-fp="fwd" aria-label="Avançar 30 segundos">${I.fwd30}</button>`}
+      </div>
+      <div class="fp-bottom">
+        ${live ? '<span></span>' : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
+        <button class="fp-chip ${sleepEnd ? 'on' : ''}" data-fp="sleep" aria-label="Timer para desligar">${I.timer}<span id="fpSleep">${sleepLabel()}</span></button>
+      </div>
+    </div>`;
+  // O botão de transmitir é o mesmo do mini player: muda de lugar enquanto a tela cheia está aberta
+  const slot = full.querySelector('.fp-cast'); const launcher = keepCast || $('#castBtn');
+  if (slot && launcher) slot.appendChild(launcher);
+  if (!live) {
+    const t = isCasting() ? castPlayer.currentTime : audio.currentTime, d = isCasting() ? castPlayer.duration : audio.duration;
+    updateFullTime(t, d);
+  }
+}
+function updateFullTime(cur, dur) {
+  if (!fullOpen || !now || now.kind === 'radio') return;
+  const r = $('#fpSeek'); if (!r || !isFinite(dur) || !dur) return;
+  if (!r.matches(':active')) r.value = Math.round(cur / dur * 1000);
+  r.style.setProperty('--p', (r.value / 10) + '%');
+  $('#fpCur').textContent = fmt(cur); $('#fpLeft').textContent = '-' + fmt(Math.max(0, dur - cur));
+}
+function seekBy(sec) {
+  if (isCasting()) { if (castPlayer.duration) { castPlayer.currentTime = Math.max(0, Math.min(castPlayer.duration, castPlayer.currentTime + sec)); castCtrl.seek(); } return; }
+  if (isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+}
+function setSleep(min) {
+  clearInterval(sleepTimer); sleepTimer = null;
+  sleepEnd = min ? Date.now() + min * 60000 : 0;
+  if (sleepEnd) {
+    sleepTimer = setInterval(() => {
+      if (Date.now() >= sleepEnd) {
+        clearInterval(sleepTimer); sleepTimer = null; sleepEnd = 0;
+        if (isCasting()) { if (!castPlayer.isPaused) castCtrl.playOrPause(); } else audio.pause();
+        toast('Timer encerrado: a reprodução foi pausada');
+      }
+      const l = $('#fpSleep'); if (l) l.textContent = sleepLabel();
+    }, 15000);
+    toast(`O Ávido vai pausar em ${min} minutos`);
+  } else toast('Timer desligado');
+  if (fullOpen) renderFull();
+}
+// Tocar no mini player abre a tela cheia
+$('#player .line').addEventListener('click', e => { if (e.target.closest('button, .cast-wrap, google-cast-launcher')) return; openFull(); });
+full.addEventListener('click', e => {
+  const b = e.target.closest('[data-fp]'); if (!b) return;
+  switch (b.dataset.fp) {
+    case 'close': closeFull(false); break;
+    case 'toggle': togglePlay(); break;
+    case 'back': seekBy(-15); break;
+    case 'fwd': seekBy(30); break;
+    case 'fav': $('#pFav').click(); break;
+    case 'pod': { const p = now.pod; closeFull(false); setTimeout(() => { openPod = p; goTab('podcast'); render(); }, 50); break; }
+    case 'speed': {
+      const opts = [0.8, 1, 1.25, 1.5, 1.75, 2];
+      openChoices('Velocidade', 'Vale para todos os episódios.', opts.map(v => ({ label: String(v).replace('.', ',') + '×', on: (S.speed || 1) === v, fn: () => { S.speed = v; save(); if (now && now.kind === 'episode' && !isCasting()) audio.defaultPlaybackRate = audio.playbackRate = v; renderFull(); } })));
+      break;
+    }
+    case 'sleep':
+      openChoices('Desligar em', sleepEnd ? `Faltam ${sleepLabel()}.` : 'O Ávido pausa sozinho depois do tempo escolhido.',
+        [15, 30, 45, 60, 90].map(m => ({ label: `${m} minutos`, fn: () => setSleep(m) })).concat(sleepEnd ? [{ label: 'Desligar o timer', fn: () => setSleep(0) }] : []));
+      break;
+  }
+});
+full.addEventListener('input', e => {
+  if (e.target.id !== 'fpSeek') return;
+  const pct = e.target.value / 1000; e.target.style.setProperty('--p', (pct * 100) + '%');
+  if (isCasting()) { if (castPlayer.duration) { castPlayer.currentTime = pct * castPlayer.duration; castCtrl.seek(); } }
+  else if (isFinite(audio.duration)) audio.currentTime = pct * audio.duration;
+});
+// Arrastar para baixo fecha
+(() => {
+  let sy = null, dy = 0;
+  full.addEventListener('touchstart', e => { if (e.target.closest('input, .fp-chip, button') || e.touches.length !== 1) { sy = null; return; } sy = e.touches[0].clientY; dy = 0; }, { passive: true });
+  full.addEventListener('touchmove', e => { if (sy == null) return; dy = Math.max(0, e.touches[0].clientY - sy); if (dy > 4) { full.classList.add('dragging'); full.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+  const end = () => { if (sy == null) return; sy = null; full.classList.remove('dragging'); if (dy > 120) closeFull(false); else full.style.transform = ''; };
+  full.addEventListener('touchend', end); full.addEventListener('touchcancel', end);
+})();
 
 /* ---------- Modo de leitura ---------- */
 const reader = $('#reader');
@@ -1600,7 +1788,7 @@ reader.addEventListener('click', e => {
     const y = reader.scrollTop; paintReader(readerItem, readerBody + (readerNote ? '' : ''), readerNote); reader.scrollTop = y;
   }
 });
-window.addEventListener('popstate', () => closeReader(true));
+window.addEventListener('popstate', () => { if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReader(false); });
 
 /* ---------- Navegação e busca ---------- */
