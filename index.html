@@ -625,7 +625,7 @@ app.addEventListener('click', e => {
       render(); window.scrollTo({ top: 0 }); break;
     case 'fav-pod': toggleFavPod(d); break;
     case 'play-ep': playEpisode(d); break;
-    case 'dl-ep': if (dl.get(d.id)?.status === 'done') { goTab('perfil'); toast('Seus downloads ficam no Perfil'); } else downloadEpisode(d); break;
+    case 'dl-ep': if (dl.get(d.id)?.status === 'done') { goTab('inicio'); toast('Seus downloads ficam no Início'); } else downloadEpisode(d); break;
     case 'play-dl': playEpisode(d); break;
     case 'del-dl': deleteDownload(b.dataset.id); break;
     case 'back': openPod = null; render(); break;
@@ -771,6 +771,7 @@ async function viewInicio(token) {
     ? listPanel(H.articles.slice(0, 8).map((n, i) => { registry.set('h:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="h:${i}"><strong>${esc(n.title)}</strong><small>${esc(n.source || '')} · lido ${esc(ago(n.at))}</small></div>`; }), '')
     : `<div class="panel glass empty-cta"><p>Os artigos que você abrir no Feed aparecem aqui.</p>${goBtn('Ir ao Feed', 'feed')}</div>`;
   const any = H.radios.length || H.episodes.length || H.articles.length;
+  const dlList = [...dl.values()].filter(x => x.status === 'done' && x.meta).map(x => x.meta).sort((a, b) => b.savedAt - a.savedAt);
   const ask = !S.name || editingName;
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
@@ -778,6 +779,7 @@ async function viewInicio(token) {
   paint(`${hello}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
+    <section><h2 class="sec">Episódios baixados${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${dlList.length ? listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), '') : `<div class="panel glass empty-cta"><p>Toque na seta ao lado de um episódio para ouvir sem internet.</p>${goBtn('Explorar', 'podcast')}</div>`}</section>
     <section><h2 class="sec">Lidos recentemente</h2>${arts}</section>
     ${any ? '<button class="btn link" data-act="clear-hist">Limpar histórico</button>' : ''}`);
 }
@@ -941,7 +943,6 @@ $('#fileOpml').addEventListener('change', async e => {
 
 /* Eu */
 function viewEu() {
-  const dlList = [...dl.values()].filter(x => x.status === 'done' && x.meta).map(x => x.meta).sort((a, b) => b.savedAt - a.savedAt);
   const q = query.trim().toLowerCase();
   const m = x => !q || (x.name || x.title || '').toLowerCase().includes(q);
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
@@ -951,7 +952,6 @@ function viewEu() {
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
-    <section><h2 class="sec">Downloads${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), 'Toque na seta de um episódio para ouvir sem internet.')}</section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
@@ -1160,10 +1160,10 @@ async function downloadEpisode(e) {
     await tx('audio', 'readwrite', s => s.put(blob, e.id));
     await tx('meta', 'readwrite', s => s.put(meta));
     dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); toast('Episódio baixado. Ele toca mesmo sem internet.');
-    if (tab === 'perfil') render();
+    if (tab === 'inicio') render();
   } catch (err) {
     dl.delete(e.id); refreshDlButtons();
-    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads no Perfil.'); return; }
+    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads no Início.'); return; }
     toast('Este podcast não permite salvar o áudio dentro do app. Vou abrir o arquivo para você baixar pelo navegador.');
     setTimeout(() => { const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }, 1200);
   }
@@ -1179,7 +1179,7 @@ async function deleteDownload(id) {
   try {
     const metas = await tx('meta', 'readonly', s => s.getAll());
     (metas || []).forEach(m => dl.set(m.id, { status: 'done', meta: m }));
-    refreshDlButtons(); if (tab === 'perfil' && metas && metas.length) render();
+    refreshDlButtons(); if (tab === 'inicio' && metas && metas.length) render();
   } catch (e) {}
 })();
 
