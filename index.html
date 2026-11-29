@@ -53,7 +53,8 @@ html, body { height: 100%; }
 body {
   margin: 0; font-family: var(--font-body); font-size: 15px; line-height: 1.45; color: var(--text);
   background: linear-gradient(160deg, var(--sky-1), var(--sky-2)) fixed; background-color: var(--sky-1);
-  overflow-x: hidden;
+  overflow-x: clip;
+  padding-top: var(--sat, env(safe-area-inset-top, 0px));
 }
 /* Esferas desfocadas que dão profundidade ao vidro */
 .orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -68,10 +69,10 @@ body {
 }
 
 /* Cabeçalho */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--sky-1); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--sat, env(safe-area-inset-top, 0px)); z-index: 30; background: var(--sky-1); }
 header.top {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
-  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  position: sticky; top: var(--sat, env(safe-area-inset-top, 0px)); z-index: 20;
+  padding: 12px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 10px max(16px, var(--sal, env(safe-area-inset-left, 0px)));
   display: flex; align-items: center; gap: 12px;
   background: color-mix(in srgb, var(--sky-1) 72%, transparent);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -95,12 +96,12 @@ header.top {
 /* Conteúdo */
 main {
   position: relative; z-index: 1; width: 100%; min-width: 0;
-  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(190px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) calc(190px + var(--sab, env(safe-area-inset-bottom, 0px))) max(16px, var(--sal, env(safe-area-inset-left, 0px)));
   max-width: 760px; margin: 0 auto;
 }
 .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; animation: rise .35s ease both; }
 .view > * { min-width: 0; }
-html { overflow-x: hidden; }
+html { overflow-x: clip; }
 @keyframes rise { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 h1.page { font: 700 26px/1.15 var(--font-display); margin: 6px 0 0; letter-spacing: -.3px; text-wrap: balance; }
 h2.sec {
@@ -166,7 +167,7 @@ details.move summary::before { content: '+ '; }
 details.move[open] summary::before { content: '− '; }
 .sheet-wrap { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0); display: flex; align-items: flex-end; justify-content: center; transition: background .18s; }
 .sheet-wrap.open { background: rgba(0,0,0,.35); }
-.sheet { width: 100%; max-width: 520px; margin: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 24px; padding: 18px 16px 14px; display: grid; gap: 10px; background: var(--glass-strong);
+.sheet { width: 100%; max-width: 520px; margin: 0 12px calc(12px + var(--sab, env(safe-area-inset-bottom, 0px))); border-radius: 24px; padding: 18px 16px 14px; display: grid; gap: 10px; background: var(--glass-strong);
   transform: translateY(110%); transition: transform .22s cubic-bezier(.2,.8,.3,1); }
 .sheet-wrap.open .sheet { transform: none; }
 .sheet strong { font: 700 17px var(--font-display); }
@@ -224,7 +225,7 @@ details.move[open] summary::before { content: '− '; }
 .reader.dark { --r-bg: #17181b; --r-fg: #e6e7ea; --r-muted: #9a9ea7; --r-line: #2c2e33; --r-link: #6ea2ff; --r-bar: rgba(23,24,27,.88); }
 .reader .bar {
   position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  padding: calc(10px + var(--sat, env(safe-area-inset-top, 0px))) max(12px, var(--sar, env(safe-area-inset-right, 0px))) 10px max(12px, var(--sal, env(safe-area-inset-left, 0px)));
   background: var(--r-bar); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--r-line);
 }
 .reader .bar .src-name { flex: 1; min-width: 0; font: 600 13px var(--font-body); color: var(--r-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -233,7 +234,7 @@ details.move[open] summary::before { content: '− '; }
 .reader .r-seg { display: flex; border: 1px solid var(--r-line); border-radius: 999px; padding: 2px; flex: 0 0 auto; }
 .reader .r-seg button { border: 0; background: transparent; color: var(--r-muted); width: 34px; height: 30px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; }
 .reader .r-seg button.on { background: var(--r-fg); color: var(--r-bg); }
-.reader .r-article { max-width: 680px; margin: 0 auto; padding: 22px max(20px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.reader .r-article { max-width: 680px; margin: 0 auto; padding: 22px max(20px, var(--sar, env(safe-area-inset-right, 0px))) calc(60px + var(--sab, env(safe-area-inset-bottom, 0px))) max(20px, var(--sal, env(safe-area-inset-left, 0px))); }
 .reader h1 { font: 600 clamp(24px, 6.4vw, 34px)/1.2 var(--font-read); margin: 0 0 12px; text-wrap: balance; letter-spacing: -.2px; }
 .reader .byline { font: 500 13px var(--font-body); color: var(--r-muted); margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--r-line); }
 .reader .content { font: 400 18.5px/1.72 var(--font-read); overflow-wrap: break-word; }
@@ -274,8 +275,8 @@ body.reading { overflow: hidden; }
 
 /* Mini player */
 .player {
-  position: fixed; z-index: 25; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: calc(86px + env(safe-area-inset-bottom, 0px)); max-width: 736px; margin: 0 auto;
+  position: fixed; z-index: 25; left: max(12px, var(--sal, env(safe-area-inset-left, 0px))); right: max(12px, var(--sar, env(safe-area-inset-right, 0px)));
+  bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px))); max-width: 736px; margin: 0 auto;
   border-radius: 22px; padding: 10px 10px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong);
 }
 .player { grid-template-columns: minmax(0, 1fr); }
@@ -300,8 +301,8 @@ google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointe
 
 /* Barra de navegação */
 nav.tabs {
-  position: fixed; z-index: 26; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 736px; margin: 0 auto;
+  position: fixed; z-index: 26; left: max(12px, var(--sal, env(safe-area-inset-left, 0px))); right: max(12px, var(--sar, env(safe-area-inset-right, 0px)));
+  bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px))); max-width: 736px; margin: 0 auto;
   border-radius: 24px; padding: 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
 }
 nav.tabs button {
@@ -339,7 +340,7 @@ main { touch-action: pan-y; }
 
 .toast {
   position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
-  top: calc(70px + env(safe-area-inset-top, 0px)); border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13.5px;
+  top: calc(70px + var(--sat, env(safe-area-inset-top, 0px))); border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13.5px;
   max-width: calc(100% - 32px); text-align: center;
 }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--chip); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 18px auto; }
@@ -409,6 +410,11 @@ main { touch-action: pan-y; }
 'use strict';
 const $ = s => document.querySelector(s);
 const app = $('#app'), audio = $('#audio');
+/* No APK (Capacitor), o app lê feeds e páginas direto pelo HTTP nativo, sem a regra de CORS do navegador */
+const CAP = window.Capacitor;
+const NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const NHTTP = NATIVE ? (CAP.Plugins && CAP.Plugins.CapacitorHttp) || (CAP.registerPlugin && CAP.registerPlugin('CapacitorHttp')) : null;
+const MS = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('MediaSession') : CAP.Plugins.MediaSession) : null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const SKIP = /^(r[aá]dio|radio|web|fm|am|tv|the|a|o|de|da|do)$/i;
 const initials = s => { const w = String(s || '?').split(/[\s\-–|·.]+/).filter(x => x && !SKIP.test(x)); const src = w.length ? w : String(s || '?').split(/\s+/); return (src.length > 1 ? src[0][0] + src[1][0] : src[0].slice(0, 2)).toUpperCase(); };
@@ -461,7 +467,7 @@ async function rb(path, params) {
   throw new Error('rede');
 }
 // Navegadores bloqueiam rádios em HTTP dentro de sites HTTPS: mostramos só as que tocam
-const playable = list => list.filter(r => r.url_resolved && r.url_resolved.startsWith('https://') && !/\.m3u8(\?|$)/i.test(r.url_resolved))
+const playable = list => list.filter(r => r.url_resolved && (NATIVE ? /^https?:\/\//.test(r.url_resolved) : r.url_resolved.startsWith('https://')) && !/\.m3u8(\?|$)/i.test(r.url_resolved))
   .map(r => ({ id: r.stationuuid, name: r.name.trim(), url: r.url_resolved, img: r.favicon || '', sub: [r.state, r.country].filter(Boolean).join(' · ') || (r.tags || '').split(',').slice(0, 2).join(', ') }));
 
 // iTunes: busca de podcasts por JSONP (funciona sem depender de CORS)
@@ -556,7 +562,7 @@ $('#pSeek').addEventListener('input', e => {
   if (isCasting()) { if (castPlayer.duration) { castPlayer.currentTime = e.target.value / 100 * castPlayer.duration; castCtrl.seek(); } return; }
   if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration;
 });
-['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
+['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { if (MS) MS.setPlaybackState({ playbackState: audio.paused ? 'paused' : 'playing' }).catch(() => {}); renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
 audio.addEventListener('ended', () => { if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } } });
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
 $('#pToggle').onclick = togglePlay;
@@ -567,7 +573,23 @@ $('#pFav').onclick = () => {
 };
 
 function setMediaSession() {
-  if (!('mediaSession' in navigator) || !now) return;
+  if (!now) return;
+  if (MS) {
+    // "artwork" vai sempre, mesmo vazio: sem ele o plugin nativo fecha o app
+    MS.setMetadata({ title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido'), album: 'Ávido', artwork: [] }).catch(() => {});
+    const acts = { play: () => togglePlay(), pause: () => audio.pause(), stop: () => audio.pause() };
+    if (now.kind !== 'radio') {
+      acts.seekbackward = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); };
+      acts.seekforward = () => { audio.currentTime = audio.currentTime + 30; };
+    }
+    if (!setMediaSession.wired) {
+      setMediaSession.wired = true;
+      ['play', 'pause', 'stop', 'seekbackward', 'seekforward'].forEach(a => { try { MS.setActionHandler({ action: a }, () => (setMediaSession.acts[a] || (() => {}))()); } catch (e) {} });
+    }
+    setMediaSession.acts = acts;
+    return;
+  }
+  if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido'),
     artwork: now.img ? [{ src: now.img, sizes: '512x512' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
@@ -939,6 +961,11 @@ function applyProxy() {
 }
 applyProxy();
 async function fetchWithTimeout(url, ms) {
+  if (NHTTP) {
+    const r = await NHTTP.get({ url, responseType: 'text', connectTimeout: ms, readTimeout: ms, headers: { 'Accept': '*/*', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7' } });
+    if (!r || r.status < 200 || r.status >= 400) throw new Error(r ? r.status : 'rede');
+    return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+  }
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); }
   finally { clearTimeout(t); }
@@ -947,9 +974,9 @@ async function fetchFeedText(f) {
   const order = [...PROXIES.keys()];
   if (Number.isInteger(f.via) && f.via < order.length && !S.proxy) order.unshift(...order.splice(order.indexOf(f.via), 1));
   for (const i of order) {
-    if (isDirect(i) && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
+    if (!NATIVE && isDirect(i) && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
     try {
-      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? 8000 : 20000);
+      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? (NATIVE ? 25000 : 8000) : 20000);
       if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
       if (f.via !== i) { f.via = i; save(); }
       return txt;
@@ -1258,6 +1285,7 @@ function applyTheme() {
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141518' : '#ffffff');
+  try { if (NATIVE && CAP.Plugins && CAP.Plugins.StatusBar) CAP.Plugins.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
 }
 function setTheme(v) {
   theme = ['light', 'dark'].includes(v) ? v : 'auto';
@@ -1349,7 +1377,7 @@ async function deleteDownload(id) {
 })();
 
 /* App abre mesmo sem internet */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- Categorias do feed ---------- */
 function createCategory() {
