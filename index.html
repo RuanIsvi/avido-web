@@ -275,6 +275,9 @@ body.reading { overflow: hidden; }
 .player { grid-template-columns: minmax(0, 1fr); }
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
+.cast-wrap { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; }
+google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointer; --disconnected-color: var(--muted); --connected-color: var(--accent); }
+.cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
 .player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
   background: var(--tile); color: var(--accent); font: 700 15px var(--font-display); }
 .player .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
@@ -356,6 +359,7 @@ main { touch-action: pan-y; }
   <div class="line">
     <div class="art" id="pArt"></div>
     <div class="meta"><strong id="pTitle"></strong><small id="pSub"></small></div>
+    <span class="cast-wrap" id="castWrap" hidden><google-cast-launcher id="castBtn" aria-label="Transmitir para um aparelho"></google-cast-launcher></span>
     <button class="icon-btn" id="pFav" aria-label="Favoritar"></button>
     <button class="big-play" id="pToggle" aria-label="Tocar ou pausar"></button>
   </div>
@@ -409,6 +413,7 @@ const I = {
   pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>',
   heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  cast: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18.5a2.5 2.5 0 0 1 2.5 2.5M3 14.5A6.5 6.5 0 0 1 9.5 21M3 10.5A10.5 10.5 0 0 1 13.5 21"/><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/></svg>',
   plus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   down: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 20h14"/></svg>',
   check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
@@ -484,7 +489,7 @@ function pushHist(list, item, key) {
   S.hist[list] = [item, ...S.hist[list].filter(x => x[key] !== item[key])].slice(0, 12);
 }
 function playItem(item) {
-  if (now && now.url === item.url && audio.getAttribute('src')) { togglePlay(); return; }
+  if (now && now.url === item.url && (audio.getAttribute('src') || (isCasting() && castMediaUrl() === item.url))) { togglePlay(); return; }
   now = item; S.last = Object.assign({}, item, { src: undefined });
   if (item.kind === 'radio') pushHist('radios', { id: item.id, name: item.name, sub: item.sub, url: item.url, img: item.img, at: Date.now() }, 'id');
   else {
@@ -494,12 +499,19 @@ function playItem(item) {
     if (prev && prev.pos > 15 && (!prev.dur || prev.pos < prev.dur - 20)) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = prev.pos; } catch (e) {} }, { once: true });
   }
   save();
+  if (isCasting()) {
+    audio.pause(); audio.removeAttribute('src');
+    const prev = item.kind === 'episode' ? S.hist.episodes.find(x => x.id === item.id) : null;
+    castLoad(item, prev && prev.pos > 15 && (!prev.dur || prev.pos < prev.dur - 20) ? prev.pos : 0);
+    renderPlayer(); refreshPlayButtons(); return;
+  }
   audio.src = item.src || item.url;
   audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
   renderPlayer(); setMediaSession(); refreshPlayButtons();
 }
 async function togglePlay() {
   if (!now) return;
+  if (isCasting()) { if (castMediaUrl() !== now.url) castLoad(now, 0); else castCtrl.playOrPause(); return; }
   if (audio.paused) {
     if (!audio.getAttribute('src')) audio.src = (now.kind === 'episode' && await offlineUrl(now.id)) || now.url;
     audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
@@ -512,8 +524,9 @@ function renderPlayer() {
   $('#pArt').innerHTML = artHTML(now.img, now.name);
   $('#pTitle').textContent = now.name;
   const live = now.kind === 'radio';
-  $('#pSub').innerHTML = (live ? `<span class="live ${audio.paused ? '' : 'on'}"></span>Ao vivo · ` : '') + esc(now.sub || '');
-  $('#pToggle').innerHTML = audio.paused ? I.play : I.pause;
+  const paused = isPausedNow(), device = castDeviceName();
+  $('#pSub').innerHTML = device ? `<span class="cast-on">${I.cast}</span>Transmitindo para ${esc(device)}` : (live ? `<span class="live ${paused ? '' : 'on'}"></span>Ao vivo · ` : '') + esc(now.sub || '');
+  $('#pToggle').innerHTML = paused ? I.play : I.pause;
   $('#pProg').hidden = live;
   const favId = live ? now.id : now.pod && now.pod.id;
   const on = favId && isFav(live ? 'radio' : 'podcast', favId);
@@ -533,7 +546,10 @@ audio.addEventListener('timeupdate', () => {
   $('#pCur').textContent = fmt(audio.currentTime); $('#pDur').textContent = fmt(audio.duration);
   if (!$('#pSeek').matches(':active')) $('#pSeek').value = audio.currentTime / audio.duration * 100;
 });
-$('#pSeek').addEventListener('input', e => { if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration; });
+$('#pSeek').addEventListener('input', e => {
+  if (isCasting()) { if (castPlayer.duration) { castPlayer.currentTime = e.target.value / 100 * castPlayer.duration; castCtrl.seek(); } return; }
+  if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration;
+});
 ['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
 audio.addEventListener('ended', () => { if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } } });
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
@@ -559,7 +575,7 @@ function setMediaSession() {
 }
 function refreshPlayButtons() {
   document.querySelectorAll('[data-play]').forEach(b => {
-    const on = now && b.dataset.play === now.url && !audio.paused;
+    const on = now && b.dataset.play === now.url && !isPausedNow();
     b.classList.toggle('on', !!on); b.innerHTML = on ? I.pause : I.play;
   });
 }
@@ -1314,6 +1330,72 @@ let longPressAt = 0;
   app.addEventListener('scroll', cancel, true);
 })();
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
+
+/* ---------- Chromecast (Google Cast) ---------- */
+let castCtx = null, castPlayer = null, castCtrl = null, castSavedAt = 0;
+const isCasting = () => !!(castCtx && castCtx.getCurrentSession());
+const isPausedNow = () => isCasting() ? !castPlayer.isMediaLoaded || castPlayer.isPaused : audio.paused;
+const castDeviceName = () => { try { return isCasting() ? castCtx.getCurrentSession().getCastDevice().friendlyName : ''; } catch (e) { return ''; } };
+const castMediaUrl = () => { try { return castCtx.getCurrentSession().getMediaSession().media.contentId; } catch (e) { return ''; } };
+function castType(url) { return /\.aac(\?|$)|aacp/i.test(url) ? 'audio/aac' : /\.ogg(\?|$)/i.test(url) ? 'audio/ogg' : 'audio/mpeg'; }
+function castLoad(item, startAt) {
+  const session = castCtx && castCtx.getCurrentSession(); if (!session || !item) return;
+  const info = new chrome.cast.media.MediaInfo(item.url, castType(item.url)); // sempre a versão online, o Chromecast busca o áudio sozinho
+  info.streamType = item.kind === 'radio' ? chrome.cast.media.StreamType.LIVE : chrome.cast.media.StreamType.BUFFERED;
+  const md = new chrome.cast.media.MusicTrackMediaMetadata();
+  md.title = item.name; md.artist = item.kind === 'radio' ? 'Ao vivo · Ávido' : (item.sub || 'Ávido');
+  md.images = item.img ? [new chrome.cast.Image(item.img)] : [];
+  info.metadata = md;
+  const req = new chrome.cast.media.LoadRequest(info); req.autoplay = true; req.currentTime = startAt || 0;
+  session.loadMedia(req).then(() => { renderPlayer(); refreshPlayButtons(); }, () => toast('Este áudio não tocou no Chromecast. Tente outra rádio ou episódio.'));
+}
+function initCast() {
+  try {
+    castCtx = cast.framework.CastContext.getInstance();
+    castCtx.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+    castPlayer = new cast.framework.RemotePlayer();
+    castCtrl = new cast.framework.RemotePlayerController(castPlayer);
+    // O botão só aparece quando há um aparelho compatível na rede
+    const syncCastBtn = st => { $('#castWrap').hidden = st === cast.framework.CastState.NO_DEVICES_AVAILABLE; };
+    try { syncCastBtn(castCtx.getCastState()); castCtx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, e => syncCastBtn(e.castState)); }
+    catch (e) { $('#castWrap').hidden = false; }
+    castCtx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, e => {
+      const S_ = cast.framework.SessionState;
+      if (e.sessionState === S_.SESSION_STARTED) {
+        // Passa o que está tocando para o aparelho, do mesmo ponto
+        const at = now && now.kind === 'episode' && isFinite(audio.currentTime) ? audio.currentTime : 0;
+        const wasPlaying = !audio.paused;
+        audio.pause();
+        if (now && (wasPlaying || audio.getAttribute('src'))) castLoad(now, at);
+        toast(`Conectado a ${castDeviceName() || 'Chromecast'}`);
+      }
+      if (e.sessionState === S_.SESSION_ENDED) {
+        // Ao desconectar, guarda a posição do episódio para continuar no celular
+        if (now && now.kind === 'episode' && castPlayer.currentTime) {
+          const h = S.hist.episodes.find(x => x.id === now.id); if (h) { h.pos = Math.floor(castPlayer.currentTime); save(); }
+          audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = castPlayer.currentTime || 0; } catch (err) {} }, { once: true });
+        }
+        audio.removeAttribute('src'); toast('Transmissão encerrada');
+      }
+      renderPlayer(); refreshPlayButtons();
+    });
+    const E = cast.framework.RemotePlayerEventType;
+    castCtrl.addEventListener(E.IS_PAUSED_CHANGED, () => { renderPlayer(); refreshPlayButtons(); });
+    castCtrl.addEventListener(E.IS_MEDIA_LOADED_CHANGED, () => { renderPlayer(); refreshPlayButtons(); });
+    castCtrl.addEventListener(E.CURRENT_TIME_CHANGED, () => {
+      if (!now || now.kind === 'radio' || !castPlayer.duration) return;
+      $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
+      if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
+      if (Date.now() - castSavedAt > 5000) {
+        castSavedAt = Date.now();
+        const h = S.hist.episodes.find(x => x.id === now.id);
+        if (h) { h.pos = Math.floor(castPlayer.currentTime); h.dur = Math.floor(castPlayer.duration); save(); }
+      }
+    });
+  } catch (e) { $('#castWrap').hidden = true; }
+}
+window.__onGCastApiAvailable = ok => { if (ok) initCast(); };
+(() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
 
 /* ---------- Modo de leitura ---------- */
 const reader = $('#reader');
