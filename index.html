@@ -128,6 +128,9 @@ h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-sp
 .icon-btn:hover { background: var(--chip); color: var(--text); }
 .icon-btn.fav-on { color: var(--danger); }
 .icon-btn.play { background: var(--chip); color: var(--accent); }
+.icon-btn.dl-done { color: var(--accent); }
+.icon-btn.dl-loading { font: 700 11px var(--font-body); color: var(--accent); font-variant-numeric: tabular-nums; background: conic-gradient(var(--chip) var(--p, 0%), transparent 0); }
+.offline-tag { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--chip); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
 .icon-btn.play.on { background: var(--accent); color: var(--accent-ink); }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -302,6 +305,8 @@ const I = {
   pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>',
   heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  down: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 20h14"/></svg>',
+  check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
   back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
@@ -365,16 +370,16 @@ let now = null; // { kind: 'radio'|'episode', id, name, sub, url, img, pod }
 const isFav = (kind, id) => (kind === 'radio' ? S.radios : S.podcasts).some(x => x.id === id);
 
 function playItem(item) {
-  if (now && now.url === item.url) { togglePlay(); return; }
-  now = item; S.last = item; save();
-  audio.src = item.url;
+  if (now && now.url === item.url && audio.getAttribute('src')) { togglePlay(); return; }
+  now = item; S.last = Object.assign({}, item, { src: undefined }); save();
+  audio.src = item.src || item.url;
   audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
   renderPlayer(); setMediaSession(); refreshPlayButtons();
 }
-function togglePlay() {
+async function togglePlay() {
   if (!now) return;
   if (audio.paused) {
-    if (!audio.src) audio.src = now.url;
+    if (!audio.getAttribute('src')) audio.src = (now.kind === 'episode' && await offlineUrl(now.id)) || now.url;
     audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
   } else audio.pause();
 }
@@ -476,8 +481,8 @@ function epRow(e) {
   registry.set('e:' + e.id, e);
   const d = e.date ? new Date(e.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '';
   return `<div class="item">
-    <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc([d, e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '))}</small></div>
-    <div class="acts"><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
+    <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc([d, e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '))}<span class="offline-tag" data-offline="${esc(e.id)}" hidden>Baixado</span></small></div>
+    <div class="acts"><button class="icon-btn" data-act="dl-ep" data-key="e:${esc(e.id)}" data-dl="${esc(e.id)}" aria-label="Baixar episódio"></button><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
 }
 const listPanel = (rows, emptyMsg) => `<div class="panel glass">${rows.length ? rows.join('') : `<div class="empty">${esc(emptyMsg)}</div>`}</div>`;
 
@@ -492,7 +497,10 @@ app.addEventListener('click', e => {
       if (tab !== 'podcast') { tab = 'podcast'; S.tab = tab; save(); query = ''; $('#q').value = ''; $('#qClear').hidden = true; }
       render(); window.scrollTo({ top: 0 }); break;
     case 'fav-pod': toggleFavPod(d); break;
-    case 'play-ep': playItem({ kind: 'episode', id: d.id, name: d.name, sub: d.podName, url: d.url, img: d.img, pod: d.pod }); break;
+    case 'play-ep': playEpisode(d); break;
+    case 'dl-ep': if (dl.get(d.id)?.status === 'done') { tab = 'eu'; S.tab = tab; save(); render(); window.scrollTo({ top: 0 }); toast('Seus downloads ficam na aba Eu'); } else downloadEpisode(d); break;
+    case 'play-dl': playEpisode(d); break;
+    case 'del-dl': deleteDownload(b.dataset.id); break;
     case 'back': openPod = null; render(); break;
     case 'chip': podChip = b.dataset.chip; render(); break;
     case 'add-feed': addFeedFromForm(); break;
@@ -520,7 +528,7 @@ function render() {
   $('#q').placeholder = placeholders[tab];
   ({ feed: viewFeed, radio: viewRadio, podcast: viewPodcast, eu: viewEu })[tab](token);
 }
-function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); }
+function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); }
 const stale = token => token !== renderToken;
 
 /* Rádio */
@@ -592,12 +600,36 @@ function parseFeed(xmlText, feed) {
   const entries = [...doc.querySelectorAll('entry')].map(it => ({ title: txt(it, 'title'), link: (it.querySelector('link[rel="alternate"]') || it.querySelector('link'))?.getAttribute('href') || '', date: txt(it, 'updated') || txt(it, 'published'), text: strip(txt(it, 'summary') || txt(it, 'content')).slice(0, 220) }));
   return { title, items: [...items, ...entries].map(x => ({ ...x, source: title, t: Date.parse(x.date) || 0 })) };
 }
+// Muitos sites não deixam o navegador ler o feed direto (CORS). Tentamos direto e depois por intermediários públicos.
+const PROXIES = [
+  u => u,
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+];
+async function fetchWithTimeout(url, ms) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); }
+  finally { clearTimeout(t); }
+}
+async function fetchFeedText(f) {
+  const order = [...PROXIES.keys()];
+  if (Number.isInteger(f.via)) order.unshift(...order.splice(order.indexOf(f.via), 1));
+  for (const i of order) {
+    if (i === 0 && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
+    try {
+      const txt = await fetchWithTimeout(PROXIES[i](f.url), i === 0 ? 8000 : 12000);
+      if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
+      if (f.via !== i) { f.via = i; save(); }
+      return txt;
+    } catch (e) {}
+  }
+  throw new Error('bloqueado');
+}
 async function loadNews() {
   const out = [], failed = [];
   await Promise.all(S.feeds.map(async f => {
     try {
-      const r = await fetch(f.url); if (!r.ok) throw new Error(r.status);
-      const parsed = parseFeed(await r.text(), f);
+      const parsed = parseFeed(await fetchFeedText(f), f);
       if (parsed.title && parsed.title !== f.title) { f.title = parsed.title; save(); }
       out.push(...parsed.items.slice(0, 25));
     } catch (e) { failed.push(f.title || f.url); }
@@ -631,7 +663,7 @@ async function viewFeed(token) {
   const q = query.trim().toLowerCase();
   const list = cache.news.items.filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
   const rows = list.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></a>`);
-  const warn = cache.news.failed.length ? `<p class="hint">Não consegui ler: ${esc(cache.news.failed.join(', '))}. Alguns sites bloqueiam a leitura direta pelo navegador.</p>` : '';
+  const warn = cache.news.failed.length ? `<p class="hint">Não consegui ler: ${esc(cache.news.failed.join(', '))}. O endereço pode estar errado ou o site pode estar fora do ar.</p>` : '';
   paint(head + `<section><h2 class="sec">Últimas notícias <button class="btn link" data-act="reload-news">Atualizar</button></h2>${listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.')}${warn}</section>` + addForm);
 }
 async function addFeedFromForm() {
@@ -640,9 +672,10 @@ async function addFeedFromForm() {
   if (S.feeds.some(f => f.url === url)) { toast('Este feed já está salvo'); return; }
   toast('Verificando o feed…');
   try {
-    const r = await fetch(url); const parsed = parseFeed(await r.text(), { title: url });
-    S.feeds.push({ url, title: parsed.title || url }); save(); cache.news = null; render(); toast('Feed adicionado');
-  } catch (e) { toast('Não consegui ler esse feed. O site pode bloquear a leitura direta.'); }
+    const feed = { url, title: url };
+    const parsed = parseFeed(await fetchFeedText(feed), feed);
+    S.feeds.push({ url, title: parsed.title || url, via: feed.via }); save(); cache.news = null; render(); toast('Feed adicionado');
+  } catch (e) { toast('Não consegui ler esse feed. Confira se o endereço é de um feed RSS.'); }
 }
 $('#fileOpml').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -659,6 +692,7 @@ $('#fileOpml').addEventListener('change', async e => {
 
 /* Eu */
 function viewEu() {
+  const dlList = [...dl.values()].filter(x => x.status === 'done' && x.meta).map(x => x.meta).sort((a, b) => b.savedAt - a.savedAt);
   const q = query.trim().toLowerCase();
   const m = x => !q || (x.name || x.title || '').toLowerCase().includes(q);
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
@@ -668,6 +702,7 @@ function viewEu() {
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos</h2>${listPanel(feeds.map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
+    <section><h2 class="sec">Downloads${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), 'Toque na seta de um episódio para ouvir sem internet.')}</section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
@@ -815,6 +850,90 @@ function setTheme(v) {
 }
 if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
 applyTheme();
+
+/* ---------- Downloads de episódios (ficam no aparelho, tocam sem internet) ---------- */
+const dl = new Map(); // id -> { status: 'loading'|'done', pct, meta }
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise((ok, fail) => {
+    const r = indexedDB.open('avido', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('audio'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  return dbP;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((ok, fail) => { const t = d.transaction(store, mode); const out = fn(t.objectStore(store)); t.oncomplete = () => ok(out && out.result); t.onerror = () => fail(t.error); });
+}
+const fmtSize = b => !b ? '—' : b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const objUrls = {};
+async function offlineUrl(id) {
+  if (dl.get(id)?.status !== 'done') return null;
+  if (objUrls[id]) return objUrls[id];
+  try { const blob = await tx('audio', 'readonly', s => s.get(id)); if (!blob) return null; return objUrls[id] = URL.createObjectURL(blob); } catch (e) { return null; }
+}
+async function playEpisode(d) {
+  const src = await offlineUrl(d.id);
+  playItem({ kind: 'episode', id: d.id, name: d.name, sub: d.podName, url: d.url, img: d.img, pod: d.pod, src: src || undefined });
+}
+function refreshDlButtons() {
+  document.querySelectorAll('[data-dl]').forEach(b => {
+    const st = dl.get(b.dataset.dl);
+    b.classList.toggle('dl-done', st?.status === 'done'); b.classList.toggle('dl-loading', st?.status === 'loading');
+    if (st?.status === 'loading') { b.textContent = st.pct != null ? st.pct + '%' : '…'; b.style.setProperty('--p', (st.pct || 0) + '%'); b.setAttribute('aria-label', 'Baixando'); }
+    else { b.innerHTML = st?.status === 'done' ? I.check : I.down; b.style.removeProperty('--p'); b.setAttribute('aria-label', st?.status === 'done' ? 'Baixado' : 'Baixar episódio'); }
+  });
+  document.querySelectorAll('[data-offline]').forEach(t => t.hidden = dl.get(t.dataset.offline)?.status !== 'done');
+}
+async function downloadEpisode(e) {
+  if (dl.has(e.id)) return;
+  dl.set(e.id, { status: 'loading', pct: 0 }); refreshDlButtons();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (err) {}
+  try {
+    const r = await fetch(e.url, { mode: 'cors' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const total = +r.headers.get('content-length') || 0;
+    let blob;
+    if (r.body && total) {
+      const reader = r.body.getReader(); const parts = []; let got = 0, lastPaint = 0;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        parts.push(value); got += value.length;
+        const pct = Math.min(99, Math.floor(got / total * 100));
+        if (pct !== lastPaint) { lastPaint = pct; dl.get(e.id).pct = pct; refreshDlButtons(); }
+      }
+      blob = new Blob(parts, { type: r.headers.get('content-type') || 'audio/mpeg' });
+    } else { dl.get(e.id).pct = null; refreshDlButtons(); blob = await r.blob(); }
+    const meta = { id: e.id, name: e.name, podName: e.podName, url: e.url, img: e.img, len: e.len, date: e.date, pod: e.pod, size: blob.size, savedAt: Date.now() };
+    await tx('audio', 'readwrite', s => s.put(blob, e.id));
+    await tx('meta', 'readwrite', s => s.put(meta));
+    dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); toast('Episódio baixado. Ele toca mesmo sem internet.');
+    if (tab === 'eu') render();
+  } catch (err) {
+    dl.delete(e.id); refreshDlButtons();
+    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads na aba Eu.'); return; }
+    toast('Este podcast não permite salvar o áudio dentro do app. Vou abrir o arquivo para você baixar pelo navegador.');
+    setTimeout(() => { const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }, 1200);
+  }
+}
+async function deleteDownload(id) {
+  try {
+    await tx('audio', 'readwrite', s => s.delete(id)); await tx('meta', 'readwrite', s => s.delete(id));
+    if (objUrls[id]) { URL.revokeObjectURL(objUrls[id]); delete objUrls[id]; }
+    dl.delete(id); toast('Download apagado'); render();
+  } catch (e) { toast('Não consegui apagar esse download.'); }
+}
+(async () => {
+  try {
+    const metas = await tx('meta', 'readonly', s => s.getAll());
+    (metas || []).forEach(m => dl.set(m.id, { status: 'done', meta: m }));
+    refreshDlButtons(); if (tab === 'eu' && metas && metas.length) render();
+  } catch (e) {}
+})();
+
+/* App abre mesmo sem internet */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- Navegação e busca ---------- */
 document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
