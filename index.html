@@ -89,11 +89,13 @@ header.top {
 
 /* Conteúdo */
 main {
-  position: relative; z-index: 1;
+  position: relative; z-index: 1; width: 100%; min-width: 0;
   padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(190px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   max-width: 760px; margin: 0 auto;
 }
-.view { display: grid; gap: 22px; animation: rise .35s ease both; }
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; animation: rise .35s ease both; }
+.view > * { min-width: 0; }
+html { overflow-x: hidden; }
 @keyframes rise { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 h1.page { font: 700 26px/1.15 var(--font-display); margin: 6px 0 0; letter-spacing: -.3px; text-wrap: balance; }
 h2.sec {
@@ -101,7 +103,7 @@ h2.sec {
   color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
 }
 h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-spacing: 0; }
-.panel { border-radius: 22px; padding: 6px 14px; }
+.panel { border-radius: 22px; padding: 6px 14px; overflow: hidden; min-width: 0; }
 .empty { color: var(--muted); padding: 16px 2px; font-size: 14px; }
 .hint { color: var(--muted); font-size: 13px; margin: 0; }
 
@@ -115,7 +117,7 @@ h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-sp
 }
 .item .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .item .meta { flex: 1; min-width: 0; cursor: pointer; }
-.item .meta strong { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .meta strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .item .meta small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .acts { display: flex; gap: 4px; flex: 0 0 auto; }
 
