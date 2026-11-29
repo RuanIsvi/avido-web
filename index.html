@@ -290,19 +290,33 @@ body.reading { overflow: hidden; }
 nav.tabs {
   position: fixed; z-index: 26; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 736px; margin: 0 auto;
-  border-radius: 24px; padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  border-radius: 24px; padding: 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
 }
 nav.tabs button {
   border: 0; background: transparent; color: var(--muted); border-radius: 18px; padding: 7px 0 6px;
   display: grid; justify-items: center; gap: 2px; font: 600 11.5px var(--font-body); cursor: pointer;
 }
 .tabs .pill {
-  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 18px; background: var(--chip);
+  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 18px; background: var(--chip);
   transform: translateX(calc(var(--i, 1) * (100% + 4px))); transition: transform .32s cubic-bezier(.3,.8,.3,1); pointer-events: none;
 }
 nav.tabs.dragging .pill { transition: none; }
 nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
 nav.tabs button.on { color: var(--accent); }
+nav.tabs button { min-width: 0; font-size: 11px; }
+nav.tabs .home-btn { align-content: center; }
+.nav-logo { width: 40px; height: 40px; border-radius: 12px; display: block; box-shadow: 0 4px 14px rgba(37,99,235,.28); transition: transform .2s, box-shadow .2s; }
+nav.tabs .home-btn.on .nav-logo { transform: scale(1.06); box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(37,99,235,.35); }
+.recent-ep .bar-wrap { height: 4px; border-radius: 4px; background: var(--glass-line); margin-top: 6px; overflow: hidden; }
+.recent-ep .bar-wrap i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.empty-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; }
+.empty-cta p { margin: 0; color: var(--muted); font-size: 14px; }
+.tile.round .art { border-radius: 50%; }
+.tile { min-width: 0; width: 104px; }
+.empty-cta .btn { white-space: nowrap; flex: 0 0 auto; }
+.name-card { padding: 16px; display: grid; gap: 12px; }
+.name-card h1.page { margin: 0; font-size: 22px; }
+h1.page.hello { cursor: pointer; }
 nav.tabs { touch-action: pan-y; }
 main { touch-action: pan-y; }
 .chips, .sources, .shelf { touch-action: pan-x pan-y; }
@@ -326,17 +340,6 @@ main { touch-action: pan-y; }
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="top">
-  <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Ávido">
-    <defs>
-      <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2a6b"/><stop offset="1" stop-color="#061433"/></linearGradient>
-      <linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f0ff"/><stop offset="1" stop-color="#5aa9ff"/></linearGradient>
-      <linearGradient id="lg-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
-    </defs>
-    <rect width="64" height="64" rx="18" fill="url(#lg-bg)"/>
-    <path d="M7 48 L20.5 16 L34 48" fill="none" stroke="url(#lg-a)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M13.2 37 H27.8" stroke="#86ccff" stroke-width="4.5" stroke-linecap="round"/>
-    <path d="M29 16 L42.5 48 L56 16" fill="none" stroke="url(#lg-v)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
   <label class="search glass" for="q">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Buscar rádio…" autocomplete="off" enterkeyhint="search">
@@ -364,8 +367,21 @@ main { touch-action: pan-y; }
   <span class="pill" aria-hidden="true"></span>
   <button data-tab="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor"/></svg>Feed</button>
   <button data-tab="radio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="9" cy="14" r="2.4"/><path d="M15 12h3M15 16h3"/></svg>Rádio</button>
+  <button data-tab="inicio" class="home-btn" aria-label="Início">
+  <svg class="nav-logo" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2a6b"/><stop offset="1" stop-color="#061433"/></linearGradient>
+        <linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f0ff"/><stop offset="1" stop-color="#5aa9ff"/></linearGradient>
+        <linearGradient id="lg-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill="url(#lg-bg)"/>
+      <path d="M7 48 L20.5 16 L34 48" fill="none" stroke="url(#lg-a)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M13.2 37 H27.8" stroke="#86ccff" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M29 16 L42.5 48 L56 16" fill="none" stroke="url(#lg-v)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  </button>
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
-  <button data-tab="eu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Eu</button>
+  <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
 </nav>
 
 <div class="sheet-wrap" id="sheet" hidden></div>
@@ -406,6 +422,7 @@ const KEY = 'avido.v1';
 const blank = () => ({ radios: [], podcasts: [], feeds: [], cats: [], tab: 'radio', last: null });
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+S.hist = Object.assign({ radios: [], episodes: [], articles: [] }, S.hist || {});
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} };
 
 function toast(msg) {
@@ -449,8 +466,8 @@ function jsonp(url) {
 const mapPod = p => ({ id: String(p.collectionId), name: p.collectionName, author: p.artistName, img: p.artworkUrl600 || p.artworkUrl100 || '', genre: p.primaryGenreName || '' });
 
 /* ---------- Estado de navegação ---------- */
-const TABS = ['feed', 'radio', 'podcast', 'eu'];
-let tab = TABS.includes(S.tab) ? S.tab : 'radio';
+const TABS = ['feed', 'radio', 'inicio', 'podcast', 'perfil'];
+let tab = 'inicio'; // o app sempre abre no Início
 let query = '';
 let openPod = null;           // podcast aberto (lista de episódios)
 let podChip = 'Em alta';
@@ -460,9 +477,20 @@ const cache = { popular: null, trending: null, chip: {}, episodes: {}, news: nul
 let now = null; // { kind: 'radio'|'episode', id, name, sub, url, img, pod }
 const isFav = (kind, id) => (kind === 'radio' ? S.radios : S.podcasts).some(x => x.id === id);
 
+function pushHist(list, item, key) {
+  S.hist[list] = [item, ...S.hist[list].filter(x => x[key] !== item[key])].slice(0, 12);
+}
 function playItem(item) {
   if (now && now.url === item.url && audio.getAttribute('src')) { togglePlay(); return; }
-  now = item; S.last = Object.assign({}, item, { src: undefined }); save();
+  now = item; S.last = Object.assign({}, item, { src: undefined });
+  if (item.kind === 'radio') pushHist('radios', { id: item.id, name: item.name, sub: item.sub, url: item.url, img: item.img, at: Date.now() }, 'id');
+  else {
+    const prev = S.hist.episodes.find(x => x.id === item.id);
+    pushHist('episodes', { id: item.id, name: item.name, podName: item.sub, url: item.url, img: item.img, pod: item.pod, pos: prev ? prev.pos : 0, dur: prev ? prev.dur : 0, at: Date.now() }, 'id');
+    // Continua de onde parou
+    if (prev && prev.pos > 15 && (!prev.dur || prev.pos < prev.dur - 20)) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = prev.pos; } catch (e) {} }, { once: true });
+  }
+  save();
   audio.src = item.src || item.url;
   audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
   renderPlayer(); setMediaSession(); refreshPlayButtons();
@@ -491,13 +519,20 @@ function renderPlayer() {
 }
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+let histSavedAt = 0;
 audio.addEventListener('timeupdate', () => {
   if (!now || now.kind === 'radio' || !isFinite(audio.duration)) return;
+  if (Date.now() - histSavedAt > 5000) {
+    histSavedAt = Date.now();
+    const h = S.hist.episodes.find(x => x.id === now.id);
+    if (h) { h.pos = Math.floor(audio.currentTime); h.dur = Math.floor(audio.duration); save(); }
+  }
   $('#pCur').textContent = fmt(audio.currentTime); $('#pDur').textContent = fmt(audio.duration);
   if (!$('#pSeek').matches(':active')) $('#pSeek').value = audio.currentTime / audio.duration * 100;
 });
 $('#pSeek').addEventListener('input', e => { if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration; });
 ['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
+audio.addEventListener('ended', () => { if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } } });
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
 $('#pToggle').onclick = togglePlay;
 $('#pFav').onclick = () => {
@@ -532,14 +567,14 @@ function toggleFavRadio(r) {
   if (i >= 0) { S.radios.splice(i, 1); toast('Removida dos favoritos'); }
   else { S.radios.unshift(r); toast('Rádio adicionada aos favoritos'); }
   save(); renderPlayer(); refreshFavButtons();
-  if (tab === 'eu') render();
+  if (tab === 'perfil') render();
 }
 function toggleFavPod(p) {
   const i = S.podcasts.findIndex(x => x.id === p.id);
   if (i >= 0) { S.podcasts.splice(i, 1); toast('Removido dos favoritos'); }
   else { S.podcasts.unshift(p); toast('Podcast adicionado aos favoritos'); }
   save(); renderPlayer(); refreshFavButtons();
-  if (tab === 'eu') render();
+  if (tab === 'perfil') render();
 }
 function refreshFavButtons() {
   document.querySelectorAll('[data-fav]').forEach(b => {
@@ -590,7 +625,7 @@ app.addEventListener('click', e => {
       render(); window.scrollTo({ top: 0 }); break;
     case 'fav-pod': toggleFavPod(d); break;
     case 'play-ep': playEpisode(d); break;
-    case 'dl-ep': if (dl.get(d.id)?.status === 'done') { tab = 'eu'; S.tab = tab; save(); render(); window.scrollTo({ top: 0 }); toast('Seus downloads ficam na aba Eu'); } else downloadEpisode(d); break;
+    case 'dl-ep': if (dl.get(d.id)?.status === 'done') { goTab('perfil'); toast('Seus downloads ficam no Perfil'); } else downloadEpisode(d); break;
     case 'play-dl': playEpisode(d); break;
     case 'del-dl': deleteDownload(b.dataset.id); break;
     case 'back': openPod = null; render(); break;
@@ -598,6 +633,11 @@ app.addEventListener('click', e => {
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
+    case 'goto': goTab(b.dataset.tab); break;
+    case 'name-save': saveName(); break;
+    case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
+    case 'name-cancel': editingName = false; render(); break;
+    case 'clear-hist': openSheet('Limpar histórico?', 'Some a lista de rádios, episódios e artigos recentes. Favoritos e downloads continuam.', 'Limpar histórico', () => { S.hist = { radios: [], episodes: [], articles: [] }; save(); render(); toast('Histórico limpo'); }); break;
     case 'feed-cat': if (Date.now() - longPressAt < 600) break; feedCat = b.dataset.cat; feedSrc = null; addingCat = false; render(); window.scrollTo({ top: 0 }); break;
     case 'cat-new': addingCat = true; render(); break;
     case 'cat-cancel': addingCat = false; render(); break;
@@ -617,7 +657,7 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Telas ---------- */
-const placeholders = { feed: 'Filtrar notícias…', radio: 'Buscar rádio…', podcast: 'Buscar podcast…', eu: 'Buscar nos favoritos…' };
+const placeholders = { feed: 'Filtrar notícias…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', perfil: 'Buscar nos favoritos…' };
 let renderToken = 0;
 
 function render() {
@@ -626,7 +666,7 @@ function render() {
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   setPill(TABS.indexOf(tab));
   $('#q').placeholder = placeholders[tab];
-  ({ feed: viewFeed, radio: viewRadio, podcast: viewPodcast, eu: viewEu })[tab](token);
+  ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu })[tab](token);
 }
 function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); }
 const stale = token => token !== renderToken;
@@ -687,6 +727,59 @@ async function viewEpisodes(token, p) {
     registry.set('p:' + p.id, p);
     paint(head + `<section><h2 class="sec">Episódios recentes</h2>${listPanel(eps.map(epRow), 'Nenhum episódio disponível.')}</section>`);
   } catch (e) { if (!stale(token)) paint(head + '<p class="hint">Não consegui carregar os episódios agora.</p>'); }
+}
+
+/* Início: o que você ouviu e leu por último */
+let editingName = false;
+function saveName() {
+  const v = ($('#userName')?.value || '').trim().replace(/\s+/g, ' ');
+  if (!v) { toast('Digite como você quer ser chamado'); return; }
+  S.name = v; editingName = false; save(); render(); toast(`Prazer, ${v}!`);
+}
+function greeting() { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+const goBtn = (label, t) => `<button class="btn" data-act="goto" data-tab="${t}">${label}</button>`;
+async function viewInicio(token) {
+  const q = query.trim();
+  if (q) {
+    paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>${I.spin}`);
+    const [radios, pods] = await Promise.all([
+      rb('stations/search', { name: q, limit: 40, hidebroken: 'true', order: 'clickcount', reverse: 'true' }).then(l => playable(l).slice(0, 6)).catch(() => null),
+      jsonp(`https://itunes.apple.com/search?media=podcast&country=BR&limit=6&term=${encodeURIComponent(q)}`).then(d => d.results.map(mapPod)).catch(() => null)
+    ]);
+    if (stale(token)) return;
+    paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>
+      <section><h2 class="sec">Rádios</h2>${radios ? listPanel(radios.map(radioRow), 'Nenhuma rádio encontrada.') : '<p class="hint">Sem conexão com a busca de rádios agora.</p>'}</section>
+      <section><h2 class="sec">Podcasts</h2>${pods ? listPanel(pods.map(podRow), 'Nenhum podcast encontrado.') : '<p class="hint">Sem conexão com a busca de podcasts agora.</p>'}</section>`);
+    return;
+  }
+  const H = S.hist;
+  H.radios.forEach(r => registry.set('r:' + r.id, r));
+  const radios = H.radios.length
+    ? `<div class="shelf">${H.radios.map(r => `<button class="tile round" data-act="play-radio" data-key="r:${esc(r.id)}"><div class="art">${artHTML(r.img, r.name)}</div><span>${esc(r.name)}</span></button>`).join('')}</div>`
+    : `<div class="panel glass empty-cta"><p>As rádios que você ouvir aparecem aqui.</p>${goBtn('Explorar', 'radio')}</div>`;
+  const eps = H.episodes.length
+    ? listPanel(H.episodes.slice(0, 8).map(e => {
+        registry.set('e:' + e.id, e);
+        const pct = e.dur ? Math.min(100, Math.round(e.pos / e.dur * 100)) : 0;
+        const left = e.dur && e.pos >= e.dur - 20 ? 'Ouvido' : e.dur && e.pos > 0 ? `Faltam ${Math.max(1, Math.round((e.dur - e.pos) / 60))} min` : 'Não iniciado';
+        return `<div class="item recent-ep"><div class="art">${artHTML(e.img, e.name)}</div>
+          <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')} · ${left}</small>${pct ? `<div class="bar-wrap"><i style="width:${pct}%"></i></div>` : ''}</div>
+          <div class="acts"><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
+      }), '')
+    : `<div class="panel glass empty-cta"><p>Os episódios que você ouvir aparecem aqui, e continuam de onde você parou.</p>${goBtn('Explorar', 'podcast')}</div>`;
+  const arts = H.articles.length
+    ? listPanel(H.articles.slice(0, 8).map((n, i) => { registry.set('h:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="h:${i}"><strong>${esc(n.title)}</strong><small>${esc(n.source || '')} · lido ${esc(ago(n.at))}</small></div>`; }), '')
+    : `<div class="panel glass empty-cta"><p>Os artigos que você abrir no Feed aparecem aqui.</p>${goBtn('Ir ao Feed', 'feed')}</div>`;
+  const any = H.radios.length || H.episodes.length || H.articles.length;
+  const ask = !S.name || editingName;
+  const hello = ask
+    ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
+    : `<h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1>`;
+  paint(`${hello}
+    <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
+    <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
+    <section><h2 class="sec">Lidos recentemente</h2>${arts}</section>
+    ${any ? '<button class="btn link" data-act="clear-hist">Limpar histórico</button>' : ''}`);
 }
 
 /* Feed */
@@ -854,7 +947,7 @@ function viewEu() {
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
   pods.forEach(p => registry.set('p:' + p.id, p)); radios.forEach(r => registry.set('r:' + r.id, r));
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
-  paint(`<h1 class="page">Eu</h1>
+  paint(`<h1 class="page">Perfil</h1>
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
@@ -888,12 +981,13 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [] });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '' });
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
+  if (!S.name && d.name) S.name = d.name;
   save(); render();
 }
 function exportBackup() {
@@ -948,7 +1042,7 @@ async function ghPush(silent) {
     try { await put(); } catch (e) { if (e.status === 409 || e.status === 422) await put(); else throw e; }
     ghLastSent = sig; GH.lastPush = Date.now(); ghSave();
     if (!silent) toast('Backup enviado para o GitHub');
-    if (tab === 'eu') render();
+    if (tab === 'perfil') render();
   } catch (e) {
     toast(silent ? 'O backup automático no GitHub falhou: ' + e.message : e.message || 'Não consegui enviar o backup.');
   } finally { ghBusy = false; }
@@ -1003,7 +1097,7 @@ function applyTheme() {
 function setTheme(v) {
   theme = ['light', 'dark'].includes(v) ? v : 'auto';
   try { if (theme === 'auto') localStorage.removeItem('avido.theme'); else localStorage.setItem('avido.theme', theme); } catch (e) {}
-  applyTheme(); if (tab === 'eu') render();
+  applyTheme(); if (tab === 'perfil') render();
 }
 if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
 applyTheme();
@@ -1066,10 +1160,10 @@ async function downloadEpisode(e) {
     await tx('audio', 'readwrite', s => s.put(blob, e.id));
     await tx('meta', 'readwrite', s => s.put(meta));
     dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); toast('Episódio baixado. Ele toca mesmo sem internet.');
-    if (tab === 'eu') render();
+    if (tab === 'perfil') render();
   } catch (err) {
     dl.delete(e.id); refreshDlButtons();
-    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads na aba Eu.'); return; }
+    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads no Perfil.'); return; }
     toast('Este podcast não permite salvar o áudio dentro do app. Vou abrir o arquivo para você baixar pelo navegador.');
     setTimeout(() => { const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }, 1200);
   }
@@ -1085,7 +1179,7 @@ async function deleteDownload(id) {
   try {
     const metas = await tx('meta', 'readonly', s => s.getAll());
     (metas || []).forEach(m => dl.set(m.id, { status: 'done', meta: m }));
-    refreshDlButtons(); if (tab === 'eu' && metas && metas.length) render();
+    refreshDlButtons(); if (tab === 'perfil' && metas && metas.length) render();
   } catch (e) {}
 })();
 
@@ -1139,7 +1233,7 @@ let longPressAt = 0;
   app.addEventListener('contextmenu', e => { if (e.target.closest('[data-long]')) e.preventDefault(); });
   app.addEventListener('scroll', cancel, true);
 })();
-app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
 
 /* ---------- Modo de leitura ---------- */
 const reader = $('#reader');
@@ -1207,6 +1301,7 @@ function paintReader(n, bodyHTML, note) {
 let readerToken = 0, readerItem = null, readerBody = '', readerNote = '';
 async function openReader(n) {
   if (!n) return;
+  pushHist('articles', { title: n.title, link: n.link, source: n.source, t: n.t, text: n.text, html: (n.html || '').length < 20000 ? n.html : '', at: Date.now() }, 'link'); save();
   const token = ++readerToken; readerItem = n;
   reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0;
   if (!history.state || !history.state.reader) history.pushState({ reader: 1 }, '');
@@ -1316,7 +1411,7 @@ let qTimer;
 $('#q').addEventListener('input', e => {
   $('#qClear').hidden = !e.target.value;
   clearTimeout(qTimer);
-  const instant = tab === 'feed' || tab === 'eu';
+  const instant = tab === 'feed' || tab === 'perfil';
   qTimer = setTimeout(() => { query = e.target.value; if (tab === 'podcast') openPod = null; render(); }, instant ? 120 : 450);
 });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
