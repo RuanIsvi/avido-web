@@ -87,6 +87,9 @@ header.top {
   color: var(--text); font: 500 15px var(--font-body);
 }
 .search input::placeholder { color: var(--muted); }
+.search input:focus, .search input:focus-visible { outline: none; }
+.search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--chip), var(--glass-shadow); }
 .search button.clear { border: 0; background: transparent; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
 
 /* Conteúdo */
