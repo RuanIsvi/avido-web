@@ -173,6 +173,12 @@ details.move[open] summary::before { content: '− '; }
 .sheet p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
 .sheet .btn { width: 100%; padding: 12px; }
 .btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn.danger-outline { background: transparent; color: var(--danger); border-color: var(--danger); justify-self: start; }
+.privacy { padding: 16px 14px; display: grid; gap: 10px; }
+.privacy p { margin: 0; font-size: 14px; line-height: 1.55; }
+.privacy details summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 4px 0; }
+.privacy ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 4px; }
+.privacy ul b { color: var(--text); }
 .feed-cat-select { border: 1px solid var(--glass-line); background: var(--glass-strong); color: var(--text); border-radius: 10px; padding: 6px 8px; font: 600 12.5px var(--font-body); max-width: 130px; }
 .segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; }
 .segment button { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 9px 4px; font: 600 13.5px var(--font-body); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -653,6 +659,7 @@ app.addEventListener('click', e => {
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
     case 'goto': goTab(b.dataset.tab); break;
+    case 'wipe': openSheet('Apagar todos os dados?', 'Favoritos, feeds, categorias, histórico, downloads, nome e a conexão com o GitHub saem deste aparelho. O backup no seu GitHub não é apagado.', 'Apagar tudo', wipeAll); break;
     case 'proxy-save': saveProxy(($('#proxyUrl').value || '').trim()); break;
     case 'proxy-clear': S.proxy = ''; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); render(); toast('Voltando aos intermediários públicos'); break;
     case 'name-save': saveName(); break;
@@ -897,6 +904,13 @@ async function saveProxy(url) {
     render(); toast('Servidor funcionando. Feeds e busca agora passam por ele.');
   } catch (e) { toast('Não consegui usar esse servidor. Confira o endereço e se o Worker foi publicado.'); }
 }
+async function wipeAll() {
+  try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith('avido')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { if (dbP) { (await dbP).close(); } indexedDB.deleteDatabase('avido'); } catch (e) {}
+  try { if (window.caches) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) {}
+  location.reload();
+}
 /* Feed */
 function parseFeed(xmlText, feed) {
   const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
@@ -1093,6 +1107,25 @@ function viewEu() {
       <div class="divider"></div>
       <h3 class="sub-h">Repositório do GitHub</h3>
       ${ghPanel()}
+    </div></section>
+    <section><h2 class="sec">Privacidade</h2><div class="panel glass privacy">
+      <p><strong>O Ávido não tem servidor próprio e não recebe nenhuma informação sua.</strong> Não há cadastro, login, anúncios nem rastreamento.</p>
+      <p>Seus favoritos, feeds, categorias, histórico, nome e downloads ficam guardados <strong>só neste aparelho</strong>. Nada disso é enviado para nós.</p>
+      <p>O único envio de dados acontece se você ativar o <strong>backup no GitHub</strong>: aí uma cópia vai para o <strong>seu</strong> repositório, na sua conta, e só você tem acesso. O mesmo vale para o servidor de feeds, se você criar um: ele fica na sua conta do Cloudflare.</p>
+      <p>Como não coletamos nem tratamos dados pessoais, seguimos o princípio de minimização da LGPD (Lei nº 13.709/2018): o que não é coletado não pode vazar.</p>
+      <details><summary>Serviços que o app acessa para funcionar</summary>
+        <p class="hint">Para tocar e buscar conteúdo, o aparelho se conecta diretamente a serviços públicos. Como em qualquer site, eles recebem dados técnicos da conexão, como o endereço IP, e têm suas próprias políticas de privacidade.</p>
+        <ul>
+          <li><b>Radio Browser</b>: busca de rádios</li>
+          <li><b>Apple Podcasts</b>: busca de podcasts e episódios</li>
+          <li><b>Feedly</b>: busca de feeds pela barra de pesquisa</li>
+          <li><b>Google</b>: ícones dos sites, Google Notícias, fontes do app e Chromecast</li>
+          <li><b>AllOrigins e CodeTabs</b>: intermediários públicos para ler feeds, quando não há servidor próprio</li>
+          <li><b>jsDelivr</b>: ferramenta do modo de leitura</li>
+          <li>As próprias rádios, podcasts e sites que você escolhe ouvir ou ler</li>
+        </ul>
+      </details>
+      <button class="btn danger-outline" data-act="wipe">Apagar todos os dados deste aparelho</button>
     </div></section>`);
 }
 function ghPanel() {
