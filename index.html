@@ -764,11 +764,12 @@ function viewFeed(token) {
     const loading = done < chosen.length;
     const chips = cats.length > 1 ? `<div class="chips">${['Todas', ...cats].map(c => `<button class="chip ${c === feedCat ? 'on' : ''}" data-act="feed-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
     const status = loading ? `<p class="hint">Carregando ${done} de ${chosen.length} sites…</p>` : '';
+    const noCats = cats.length <= 1 && S.feeds.length > 1 ? `<div class="panel glass" style="padding:14px"><p class="hint" style="margin-bottom:10px">Seus feeds ainda estão sem categoria. Importe de novo o seu arquivo OPML: o Ávido não duplica nada, só separa os feeds nas categorias do arquivo.</p><button class="btn primary" data-act="import-opml">Importar OPML</button></div>` : '';
     const body = !rows.length && loading ? I.spin : listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.');
     const warn = !loading && failed.length ? `<p class="hint">Não consegui ler: ${esc(failed.join(', '))}. Toque em Atualizar para tentar de novo.</p>` : '';
     const y = window.scrollY;
     const secTitle = feedSrc ? (inCat.find(f => f.url === feedSrc)?.title || '') : feedCat === 'Todas' ? 'Últimas notícias' : feedCat;
-    paint(`<h1 class="page">Feed</h1>${chips}${sources}<section><h2 class="sec">${esc(secTitle)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>` + addForm());
+    paint(`<h1 class="page">Feed</h1>${noCats}${chips}${sources}<section><h2 class="sec">${esc(secTitle)} <button class="btn link" data-act="reload-news">Atualizar</button></h2>${status}${body}${warn}</section>` + addForm());
     if (y) window.scrollTo(0, y);
     lastPaint = Date.now();
   };
@@ -806,7 +807,7 @@ $('#fileOpml').addEventListener('change', async e => {
     });
     save(); feedCat = 'Todas'; render();
     const nCats = new Set(S.feeds.map(catOf)).size;
-    toast(added || updated ? `${added} feeds importados em ${nCats} categorias` : 'Nenhum feed novo nesse arquivo');
+    toast(added || updated ? `${S.feeds.length} feeds organizados em ${nCats} categorias` : 'Nenhum feed novo nesse arquivo');
   } catch (err) { toast('Esse arquivo não parece ser um OPML válido.'); }
 });
 
