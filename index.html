@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ávido</title>
+<meta name="description" content="Rádio, podcasts e leitor RSS">
+<meta name="theme-color" content="#071330">
+<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: cabeçalho de vidro com logo e busca, conteúdo rolável, mini player e barra de navegação flutuantes */
+:root {
+  --sky-1: #e8f1ff; --sky-2: #cfe0ff;
+  --orb-a: #5aa9ff; --orb-b: #2f6bff; --orb-c: #7fe1ff;
+  --glass: rgba(255,255,255,.55); --glass-strong: rgba(255,255,255,.75);
+  --glass-line: rgba(255,255,255,.85); --glass-shadow: 0 8px 30px rgba(24,64,150,.16);
+  --text: #0b1f45; --muted: #4d6290; --accent: #2563eb; --accent-2: #38bdf8;
+  --accent-ink: #ffffff; --danger: #d6455f; --chip: rgba(37,99,235,.10);
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --sky-1: #050d24; --sky-2: #0a1c46;
+  --orb-a: #1d4ed8; --orb-b: #0e7bd8; --orb-c: #1fb6e8;
+  --glass: rgba(120,160,255,.10); --glass-strong: rgba(30,55,120,.55);
+  --glass-line: rgba(160,200,255,.22); --glass-shadow: 0 10px 34px rgba(0,0,0,.45);
+  --text: #eaf2ff; --muted: #9fb3dc; --accent: #5aa9ff; --accent-2: #7fe1ff;
+  --accent-ink: #04122e; --danger: #ff7a90; --chip: rgba(90,169,255,.16);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --sky-1: #050d24; --sky-2: #0a1c46;
+  --orb-a: #1d4ed8; --orb-b: #0e7bd8; --orb-c: #1fb6e8;
+  --glass: rgba(120,160,255,.10); --glass-strong: rgba(30,55,120,.55);
+  --glass-line: rgba(160,200,255,.22); --glass-shadow: 0 10px 34px rgba(0,0,0,.45);
+  --text: #eaf2ff; --muted: #9fb3dc; --accent: #5aa9ff; --accent-2: #7fe1ff;
+  --accent-ink: #04122e; --danger: #ff7a90; --chip: rgba(90,169,255,.16);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; font-family: var(--font-body); font-size: 15px; line-height: 1.45; color: var(--text);
+  background: linear-gradient(160deg, var(--sky-1), var(--sky-2)) fixed; background-color: var(--sky-1);
+  overflow-x: hidden;
+}
+/* Esferas desfocadas que dão profundidade ao vidro */
+.orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.orbs i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
+.orbs i:nth-child(1) { width: 320px; height: 320px; background: var(--orb-a); top: -80px; left: -90px; }
+.orbs i:nth-child(2) { width: 280px; height: 280px; background: var(--orb-c); top: 38%; right: -110px; opacity: .4; }
+.orbs i:nth-child(3) { width: 340px; height: 340px; background: var(--orb-b); bottom: -140px; left: 20%; opacity: .45; }
+
+.glass {
+  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Cabeçalho */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--sky-1); }
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 12px;
+  background: color-mix(in srgb, var(--sky-1) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.logo { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; box-shadow: var(--glass-shadow); }
+.search {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  border-radius: 999px; padding: 0 6px 0 14px; height: 44px;
+}
+.search svg { flex: 0 0 auto; color: var(--muted); }
+.search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
+  color: var(--text); font: 500 15px var(--font-body);
+}
+.search input::placeholder { color: var(--muted); }
+.search button.clear { border: 0; background: transparent; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+
+/* Conteúdo */
+main {
+  position: relative; z-index: 1;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(190px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  max-width: 760px; margin: 0 auto;
+}
+.view { display: grid; gap: 22px; animation: rise .35s ease both; }
+@keyframes rise { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+h1.page { font: 700 26px/1.15 var(--font-display); margin: 6px 0 0; letter-spacing: -.3px; text-wrap: balance; }
+h2.sec {
+  font: 600 12px var(--font-display); text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+}
+h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-spacing: 0; }
+.panel { border-radius: 22px; padding: 6px 14px; }
+.empty { color: var(--muted); padding: 16px 2px; font-size: 14px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* Linhas de item (rádio, podcast, episódio, notícia) */
+.item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--glass-line); }
+.item:first-child { border-top: 0; }
+.item .art {
+  width: 48px; height: 48px; flex: 0 0 auto; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; font: 700 16px var(--font-display); color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+}
+.item .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.item .meta { flex: 1; min-width: 0; cursor: pointer; }
+.item .meta strong { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .meta small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .acts { display: flex; gap: 4px; flex: 0 0 auto; }
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: transparent; color: var(--muted);
+}
+.icon-btn:hover { background: var(--chip); color: var(--text); }
+.icon-btn.fav-on { color: var(--danger); }
+.icon-btn.play { background: var(--chip); color: var(--accent); }
+.icon-btn.play.on { background: var(--accent); color: var(--accent-ink); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  border: 1px solid var(--glass-line); background: var(--glass-strong); color: var(--text);
+  font: 600 14px var(--font-body); border-radius: 999px; padding: 9px 16px; cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.link { background: transparent; border: 0; color: var(--accent); padding: 4px 6px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text);
+  border-radius: 999px; padding: 7px 14px; font: 600 13px var(--font-body); cursor: pointer;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; }
+.segment button { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 9px 4px; font: 600 13.5px var(--font-body); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.segment button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* Carrossel de favoritos */
+.shelf { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.shelf::-webkit-scrollbar { display: none; }
+.tile { flex: 0 0 104px; text-align: center; cursor: pointer; border: 0; background: transparent; color: var(--text); padding: 0; font: inherit; }
+.tile .art {
+  width: 104px; height: 104px; border-radius: 24px; overflow: hidden; display: grid; place-items: center;
+  font: 700 26px var(--font-display); color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: var(--glass-shadow);
+}
+.tile .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.tile span { display: block; margin-top: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Cabeçalho do podcast aberto */
+.pod-head { display: flex; gap: 14px; align-items: center; border-radius: 22px; padding: 14px; }
+.pod-head img { width: 84px; height: 84px; border-radius: 18px; object-fit: cover; flex: 0 0 auto; }
+.pod-head div { min-width: 0; flex: 1; }
+.pod-head strong { display: block; font: 700 17px/1.25 var(--font-display); }
+.pod-head small { color: var(--muted); }
+
+/* Notícias */
+.news { display: block; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
+.news:first-child { border-top: 0; }
+.news strong { display: block; font-weight: 700; line-height: 1.35; }
+.news p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news small { display: block; margin-top: 5px; color: var(--accent); font-size: 12px; font-weight: 600; }
+
+.form { display: grid; gap: 8px; }
+.form label.check { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.form label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.form .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 4px 2px -4px; }
+.sub-h { font: 600 15px var(--font-display); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.status-line { font-size: 13px; color: var(--muted); margin: 2px 0 10px; line-height: 1.5; }
+.status-line strong { color: var(--text); word-break: break-word; }
+.status-line .ok-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34c38f; margin-right: 6px; vertical-align: 1px; }
+.divider { height: 1px; background: var(--glass-line); margin: 14px 0; }
+.form input:not([type="checkbox"]) {
+  width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass-strong);
+  color: var(--text); padding: 0 14px; font: 500 15px var(--font-body);
+}
+
+/* Mini player */
+.player {
+  position: fixed; z-index: 25; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px)); max-width: 736px; margin: 0 auto;
+  border-radius: 22px; padding: 10px 10px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong);
+}
+.player .line { display: flex; align-items: center; gap: 12px; }
+.player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); font: 700 15px var(--font-display); }
+.player .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.player .meta { flex: 1; min-width: 0; }
+.player .meta strong { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player .meta small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.live { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); flex: 0 0 auto; }
+.live.on { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.big-play { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+.progress { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress input { flex: 1; accent-color: var(--accent); height: 4px; }
+
+/* Barra de navegação */
+nav.tabs {
+  position: fixed; z-index: 26; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 736px; margin: 0 auto;
+  border-radius: 24px; padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+}
+nav.tabs button {
+  border: 0; background: transparent; color: var(--muted); border-radius: 18px; padding: 7px 0 6px;
+  display: grid; justify-items: center; gap: 2px; font: 600 11.5px var(--font-body); cursor: pointer;
+}
+nav.tabs button.on { background: var(--chip); color: var(--accent); }
+
+.toast {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(70px + env(safe-area-inset-top, 0px)); border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13.5px;
+  max-width: calc(100% - 32px); text-align: center;
+}
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--chip); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 18px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Ávido">
+    <defs>
+      <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d2a6b"/><stop offset="1" stop-color="#061433"/></linearGradient>
+      <linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f0ff"/><stop offset="1" stop-color="#5aa9ff"/></linearGradient>
+      <linearGradient id="lg-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="18" fill="url(#lg-bg)"/>
+    <path d="M7 48 L20.5 16 L34 48" fill="none" stroke="url(#lg-a)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13.2 37 H27.8" stroke="#86ccff" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M29 16 L42.5 48 L56 16" fill="none" stroke="url(#lg-v)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <label class="search glass" for="q">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Buscar rádio…" autocomplete="off" enterkeyhint="search">
+    <button class="clear" id="qClear" type="button" aria-label="Limpar busca" hidden>✕</button>
+  </label>
+</header>
+
+<main id="app"></main>
+
+<section class="player glass" id="player" hidden aria-label="Tocando agora">
+  <div class="line">
+    <div class="art" id="pArt"></div>
+    <div class="meta"><strong id="pTitle"></strong><small id="pSub"></small></div>
+    <button class="icon-btn" id="pFav" aria-label="Favoritar"></button>
+    <button class="big-play" id="pToggle" aria-label="Tocar ou pausar"></button>
+  </div>
+  <div class="progress" id="pProg" hidden>
+    <span id="pCur">0:00</span>
+    <input type="range" id="pSeek" min="0" max="100" value="0" step="1" aria-label="Posição do episódio">
+    <span id="pDur">0:00</span>
+  </div>
+</section>
+
+<nav class="tabs glass" aria-label="Navegação">
+  <button data-tab="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor"/></svg>Feed</button>
+  <button data-tab="radio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="9" cy="14" r="2.4"/><path d="M15 12h3M15 16h3"/></svg>Rádio</button>
+  <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
+  <button data-tab="eu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Eu</button>
+</nav>
+
+<div class="toast glass" id="toast" hidden></div>
+<audio id="audio" preload="none"></audio>
+<input type="file" id="fileOpml" accept=".opml,.xml,text/xml" hidden>
+<input type="file" id="fileBackup" accept=".json,application/json" hidden>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const app = $('#app'), audio = $('#audio');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const SKIP = /^(r[aá]dio|radio|web|fm|am|tv|the|a|o|de|da|do)$/i;
+const initials = s => { const w = String(s || '?').split(/[\s\-–|·.]+/).filter(x => x && !SKIP.test(x)); const src = w.length ? w : String(s || '?').split(/\s+/); return (src.length > 1 ? src[0][0] + src[1][0] : src[0].slice(0, 2)).toUpperCase(); };
+
+/* ---------- Ícones ---------- */
+const I = {
+  play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
+  pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>',
+  heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
+  trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
+  spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
+};
+
+/* ---------- Dados salvos no aparelho ---------- */
+const KEY = 'avido.v1';
+const blank = () => ({ radios: [], podcasts: [], feeds: [], tab: 'radio', last: null });
+let S = blank();
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);
+}
+function artHTML(img, name) {
+  return img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(initials(name))}'))">` : esc(initials(name));
+}
+
+/* ---------- Rede ---------- */
+// Radio Browser: base aberta de rádios, com vários servidores espelho
+const RB = ['de1', 'de2', 'fi1', 'nl1'];
+async function rb(path, params) {
+  const qs = new URLSearchParams(params);
+  for (const s of RB) {
+    try {
+      const r = await fetch(`https://${s}.api.radio-browser.info/json/${path}?${qs}`);
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  throw new Error('rede');
+}
+// Navegadores bloqueiam rádios em HTTP dentro de sites HTTPS: mostramos só as que tocam
+const playable = list => list.filter(r => r.url_resolved && r.url_resolved.startsWith('https://') && !/\.m3u8(\?|$)/i.test(r.url_resolved))
+  .map(r => ({ id: r.stationuuid, name: r.name.trim(), url: r.url_resolved, img: r.favicon || '', sub: [r.state, r.country].filter(Boolean).join(' · ') || (r.tags || '').split(',').slice(0, 2).join(', ') }));
+
+// iTunes: busca de podcasts por JSONP (funciona sem depender de CORS)
+let jsonpN = 0;
+function jsonp(url) {
+  return new Promise((ok, fail) => {
+    const cb = '__avido' + (++jsonpN), s = document.createElement('script');
+    const done = () => { delete window[cb]; s.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); fail(new Error('tempo')); }, 12000);
+    window[cb] = d => { done(); ok(d); };
+    s.onerror = () => { done(); fail(new Error('rede')); };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+const mapPod = p => ({ id: String(p.collectionId), name: p.collectionName, author: p.artistName, img: p.artworkUrl600 || p.artworkUrl100 || '', genre: p.primaryGenreName || '' });
+
+/* ---------- Estado de navegação ---------- */
+let tab = ['feed', 'radio', 'podcast', 'eu'].includes(S.tab) ? S.tab : 'radio';
+let query = '';
+let openPod = null;           // podcast aberto (lista de episódios)
+let podChip = 'Em alta';
+const cache = { popular: null, trending: null, chip: {}, episodes: {}, news: null };
+
+/* ---------- Player ---------- */
+let now = null; // { kind: 'radio'|'episode', id, name, sub, url, img, pod }
+const isFav = (kind, id) => (kind === 'radio' ? S.radios : S.podcasts).some(x => x.id === id);
+
+function playItem(item) {
+  if (now && now.url === item.url) { togglePlay(); return; }
+  now = item; S.last = item; save();
+  audio.src = item.url;
+  audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
+  renderPlayer(); setMediaSession(); refreshPlayButtons();
+}
+function togglePlay() {
+  if (!now) return;
+  if (audio.paused) {
+    if (!audio.src) audio.src = now.url;
+    audio.play().catch(() => toast('Não foi possível tocar este áudio agora.'));
+  } else audio.pause();
+}
+function renderPlayer() {
+  const p = $('#player');
+  if (!now) { p.hidden = true; return; }
+  p.hidden = false;
+  $('#pArt').innerHTML = artHTML(now.img, now.name);
+  $('#pTitle').textContent = now.name;
+  const live = now.kind === 'radio';
+  $('#pSub').innerHTML = (live ? `<span class="live ${audio.paused ? '' : 'on'}"></span>Ao vivo · ` : '') + esc(now.sub || '');
+  $('#pToggle').innerHTML = audio.paused ? I.play : I.pause;
+  $('#pProg').hidden = live;
+  const favId = live ? now.id : now.pod && now.pod.id;
+  const on = favId && isFav(live ? 'radio' : 'podcast', favId);
+  $('#pFav').innerHTML = I.heart(on); $('#pFav').classList.toggle('fav-on', !!on);
+  $('#pFav').hidden = !favId;
+}
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+audio.addEventListener('timeupdate', () => {
+  if (!now || now.kind === 'radio' || !isFinite(audio.duration)) return;
+  $('#pCur').textContent = fmt(audio.currentTime); $('#pDur').textContent = fmt(audio.duration);
+  if (!$('#pSeek').matches(':active')) $('#pSeek').value = audio.currentTime / audio.duration * 100;
+});
+$('#pSeek').addEventListener('input', e => { if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration; });
+['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
+audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
+$('#pToggle').onclick = togglePlay;
+$('#pFav').onclick = () => {
+  if (!now) return;
+  if (now.kind === 'radio') toggleFavRadio({ id: now.id, name: now.name, url: now.url, img: now.img, sub: now.sub });
+  else if (now.pod) toggleFavPod(now.pod);
+};
+
+function setMediaSession() {
+  if (!('mediaSession' in navigator) || !now) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido'),
+    artwork: now.img ? [{ src: now.img, sizes: '512x512' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+  });
+  const h = { play: () => audio.play(), pause: () => audio.pause(), stop: () => audio.pause() };
+  if (now.kind !== 'radio') {
+    h.seekbackward = () => audio.currentTime = Math.max(0, audio.currentTime - 15);
+    h.seekforward = () => audio.currentTime = audio.currentTime + 30;
+  }
+  ['play', 'pause', 'stop', 'seekbackward', 'seekforward'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, h[a] || null); } catch (e) {} });
+}
+function refreshPlayButtons() {
+  document.querySelectorAll('[data-play]').forEach(b => {
+    const on = now && b.dataset.play === now.url && !audio.paused;
+    b.classList.toggle('on', !!on); b.innerHTML = on ? I.pause : I.play;
+  });
+}
+
+/* ---------- Favoritos ---------- */
+function toggleFavRadio(r) {
+  const i = S.radios.findIndex(x => x.id === r.id);
+  if (i >= 0) { S.radios.splice(i, 1); toast('Removida dos favoritos'); }
+  else { S.radios.unshift(r); toast('Rádio adicionada aos favoritos'); }
+  save(); renderPlayer(); refreshFavButtons();
+  if (tab === 'eu') render();
+}
+function toggleFavPod(p) {
+  const i = S.podcasts.findIndex(x => x.id === p.id);
+  if (i >= 0) { S.podcasts.splice(i, 1); toast('Removido dos favoritos'); }
+  else { S.podcasts.unshift(p); toast('Podcast adicionado aos favoritos'); }
+  save(); renderPlayer(); refreshFavButtons();
+  if (tab === 'eu') render();
+}
+function refreshFavButtons() {
+  document.querySelectorAll('[data-fav]').forEach(b => {
+    const [kind, id] = b.dataset.fav.split(':'); const on = isFav(kind, id);
+    b.classList.toggle('fav-on', on); b.innerHTML = I.heart(on);
+    b.setAttribute('aria-label', on ? 'Remover dos favoritos' : 'Adicionar aos favoritos');
+  });
+}
+
+/* ---------- Componentes ---------- */
+const registry = new Map(); // itens renderizados, para os botões acharem os dados
+function radioRow(r) {
+  registry.set('r:' + r.id, r);
+  return `<div class="item">
+    <div class="art">${artHTML(r.img, r.name)}</div>
+    <div class="meta" data-act="play-radio" data-key="r:${esc(r.id)}"><strong>${esc(r.name)}</strong><small>${esc(r.sub || 'Rádio')}</small></div>
+    <div class="acts">
+      <button class="icon-btn" data-act="fav-radio" data-key="r:${esc(r.id)}" data-fav="radio:${esc(r.id)}"></button>
+      <button class="icon-btn play" data-act="play-radio" data-key="r:${esc(r.id)}" data-play="${esc(r.url)}" aria-label="Tocar ${esc(r.name)}"></button>
+    </div></div>`;
+}
+function podRow(p) {
+  registry.set('p:' + p.id, p);
+  return `<div class="item">
+    <div class="art">${artHTML(p.img, p.name)}</div>
+    <div class="meta" data-act="open-pod" data-key="p:${esc(p.id)}"><strong>${esc(p.name)}</strong><small>${esc(p.author || p.genre || 'Podcast')}</small></div>
+    <div class="acts"><button class="icon-btn" data-act="fav-pod" data-key="p:${esc(p.id)}" data-fav="podcast:${esc(p.id)}"></button></div></div>`;
+}
+function epRow(e) {
+  registry.set('e:' + e.id, e);
+  const d = e.date ? new Date(e.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '';
+  return `<div class="item">
+    <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc([d, e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '))}</small></div>
+    <div class="acts"><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
+}
+const listPanel = (rows, emptyMsg) => `<div class="panel glass">${rows.length ? rows.join('') : `<div class="empty">${esc(emptyMsg)}</div>`}</div>`;
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const d = registry.get(b.dataset.key);
+  switch (b.dataset.act) {
+    case 'play-radio': playItem({ kind: 'radio', id: d.id, name: d.name, sub: d.sub, url: d.url, img: d.img }); break;
+    case 'fav-radio': toggleFavRadio(d); break;
+    case 'open-pod':
+      openPod = d;
+      if (tab !== 'podcast') { tab = 'podcast'; S.tab = tab; save(); query = ''; $('#q').value = ''; $('#qClear').hidden = true; }
+      render(); window.scrollTo({ top: 0 }); break;
+    case 'fav-pod': toggleFavPod(d); break;
+    case 'play-ep': playItem({ kind: 'episode', id: d.id, name: d.name, sub: d.podName, url: d.url, img: d.img, pod: d.pod }); break;
+    case 'back': openPod = null; render(); break;
+    case 'chip': podChip = b.dataset.chip; render(); break;
+    case 'add-feed': addFeedFromForm(); break;
+    case 'import-opml': $('#fileOpml').click(); break;
+    case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); cache.news = null; render(); toast('Feed removido'); break;
+    case 'export': exportBackup(); break;
+    case 'import': $('#fileBackup').click(); break;
+    case 'theme': setTheme(b.dataset.val); break;
+    case 'gh-connect': ghConnect(); break;
+    case 'gh-push': ghPush(false); break;
+    case 'gh-restore': ghRestore(); break;
+    case 'gh-disconnect': GH = { path: GH.path || 'avido-backup.json', auto: true }; ghSave(); render(); toast('GitHub desconectado deste aparelho'); break;
+    case 'reload-news': cache.news = null; render(); break;
+  }
+});
+
+/* ---------- Telas ---------- */
+const placeholders = { feed: 'Filtrar notícias…', radio: 'Buscar rádio…', podcast: 'Buscar podcast…', eu: 'Buscar nos favoritos…' };
+let renderToken = 0;
+
+function render() {
+  const token = ++renderToken;
+  registry.clear();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#q').placeholder = placeholders[tab];
+  ({ feed: viewFeed, radio: viewRadio, podcast: viewPodcast, eu: viewEu })[tab](token);
+}
+function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); }
+const stale = token => token !== renderToken;
+
+/* Rádio */
+async function viewRadio(token) {
+  const q = query.trim();
+  if (q) {
+    paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>${I.spin}`);
+    try {
+      const list = playable(await rb('stations/search', { name: q, limit: 60, hidebroken: 'true', order: 'clickcount', reverse: 'true' })).slice(0, 30);
+      if (stale(token)) return;
+      paint(`<h1 class="page">Resultados para “${esc(q)}”</h1><section>${listPanel(list.map(radioRow), 'Nenhuma rádio encontrada. Tente outro nome ou cidade.')}</section>`);
+    } catch (e) { if (!stale(token)) paint(`<h1 class="page">Rádio</h1><p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>`); }
+    return;
+  }
+  const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
+  const head = `<h1 class="page">Rádio</h1>${favs}<section><h2 class="sec">Populares no Brasil</h2>`;
+  if (!cache.popular) {
+    paint(head + I.spin + '</section>');
+    try { cache.popular = playable(await rb('stations/search', { countrycode: 'BR', limit: 80, hidebroken: 'true', order: 'clickcount', reverse: 'true' })).slice(0, 25); }
+    catch (e) { if (!stale(token)) paint(head + '<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p></section>'); return; }
+    if (stale(token)) return;
+  }
+  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.') + '</section>');
+}
+
+/* Podcast */
+const CHIPS = ['Em alta', 'Notícias', 'Humor', 'Tecnologia', 'História', 'Negócios', 'Ciência', 'Esportes'];
+async function viewPodcast(token) {
+  if (openPod) return viewEpisodes(token, openPod);
+  const q = query.trim();
+  const chips = `<div class="chips">${CHIPS.map(c => `<button class="chip ${!q && c === podChip ? 'on' : ''}" data-act="chip" data-chip="${c}">${c}</button>`).join('')}</div>`;
+  const title = q ? `Resultados para “${esc(q)}”` : 'Podcast';
+  paint(`<h1 class="page">${title}</h1>${q ? '' : chips}${I.spin}`);
+  try {
+    let list;
+    if (q) list = (await jsonp(`https://itunes.apple.com/search?media=podcast&country=BR&limit=30&term=${encodeURIComponent(q)}`)).results.map(mapPod);
+    else {
+      const term = podChip === 'Em alta' ? 'podcast' : podChip;
+      list = cache.chip[term] || (cache.chip[term] = (await jsonp(`https://itunes.apple.com/search?media=podcast&country=BR&limit=30&term=${encodeURIComponent(term)}`)).results.map(mapPod));
+    }
+    if (stale(token)) return;
+    paint(`<h1 class="page">${title}</h1>${q ? '' : chips}<section>${listPanel(list.map(podRow), 'Nenhum podcast encontrado.')}</section>`);
+  } catch (e) { if (!stale(token)) paint(`<h1 class="page">${title}</h1>${q ? '' : chips}<p class="hint">Sem conexão com a busca de podcasts agora. Tente de novo em instantes.</p>`); }
+}
+async function viewEpisodes(token, p) {
+  const head = `<button class="btn link" data-act="back">${I.back} Voltar</button>
+    <div class="pod-head glass">${p.img ? `<img src="${esc(p.img)}" alt="">` : ''}<div><strong>${esc(p.name)}</strong><small>${esc(p.author || '')}</small></div>
+    <button class="icon-btn" data-act="fav-pod" data-key="p:${esc(p.id)}" data-fav="podcast:${esc(p.id)}"></button></div>`;
+  registry.set('p:' + p.id, p);
+  paint(head + I.spin);
+  try {
+    const eps = cache.episodes[p.id] || (cache.episodes[p.id] = (await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(p.id)}&entity=podcastEpisode&limit=40&country=BR`)).results
+      .filter(x => x.wrapperType === 'podcastEpisode' && x.episodeUrl)
+      .map(x => ({ id: String(x.trackId), name: x.trackName, url: x.episodeUrl.replace(/^http:/, 'https:'), date: x.releaseDate, len: x.trackTimeMillis, img: x.artworkUrl600 || p.img, podName: p.name, pod: p })));
+    if (stale(token)) return;
+    registry.set('p:' + p.id, p);
+    paint(head + `<section><h2 class="sec">Episódios recentes</h2>${listPanel(eps.map(epRow), 'Nenhum episódio disponível.')}</section>`);
+  } catch (e) { if (!stale(token)) paint(head + '<p class="hint">Não consegui carregar os episódios agora.</p>'); }
+}
+
+/* Feed */
+function parseFeed(xmlText, feed) {
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('formato');
+  const strip = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ''; };
+  const title = txt(doc, 'channel > title') || txt(doc, 'feed > title') || feed.title;
+  const items = [...doc.querySelectorAll('item')].map(it => ({ title: txt(it, 'title'), link: txt(it, 'link'), date: txt(it, 'pubDate') || txt(it, 'date'), text: strip(txt(it, 'description')).slice(0, 220) }));
+  const entries = [...doc.querySelectorAll('entry')].map(it => ({ title: txt(it, 'title'), link: (it.querySelector('link[rel="alternate"]') || it.querySelector('link'))?.getAttribute('href') || '', date: txt(it, 'updated') || txt(it, 'published'), text: strip(txt(it, 'summary') || txt(it, 'content')).slice(0, 220) }));
+  return { title, items: [...items, ...entries].map(x => ({ ...x, source: title, t: Date.parse(x.date) || 0 })) };
+}
+async function loadNews() {
+  const out = [], failed = [];
+  await Promise.all(S.feeds.map(async f => {
+    try {
+      const r = await fetch(f.url); if (!r.ok) throw new Error(r.status);
+      const parsed = parseFeed(await r.text(), f);
+      if (parsed.title && parsed.title !== f.title) { f.title = parsed.title; save(); }
+      out.push(...parsed.items.slice(0, 25));
+    } catch (e) { failed.push(f.title || f.url); }
+  }));
+  out.sort((a, b) => b.t - a.t);
+  return { items: out.slice(0, 120), failed };
+}
+const ago = t => {
+  if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'agora';
+  if (m < 60) return `há ${m} min`;
+  if (m < 1440) return `há ${Math.round(m / 60)} h`;
+  return new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+};
+const addForm = `<section><h2 class="sec">Adicionar feed</h2><div class="panel glass" style="padding:14px"><div class="form">
+  <input id="feedUrl" type="url" inputmode="url" placeholder="https://site.com/feed" aria-label="Endereço do feed">
+  <div class="row"><button class="btn primary" data-act="add-feed">Adicionar</button><button class="btn" data-act="import-opml">Importar OPML</button></div>
+</div></div></section>`;
+async function viewFeed(token) {
+  if (!S.feeds.length) {
+    paint(`<h1 class="page">Feed</h1><p class="hint">Junte as notícias dos sites que você acompanha. Cole o endereço RSS de um site ou importe seu arquivo OPML de outro leitor.</p>${addForm}`);
+    return;
+  }
+  const head = `<h1 class="page">Feed</h1>`;
+  if (!cache.news) {
+    paint(head + I.spin);
+    cache.news = await loadNews();
+    if (stale(token)) return;
+  }
+  const q = query.trim().toLowerCase();
+  const list = cache.news.items.filter(n => !q || (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(q));
+  const rows = list.map(n => `<a class="news" href="${esc(n.link)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></a>`);
+  const warn = cache.news.failed.length ? `<p class="hint">Não consegui ler: ${esc(cache.news.failed.join(', '))}. Alguns sites bloqueiam a leitura direta pelo navegador.</p>` : '';
+  paint(head + `<section><h2 class="sec">Últimas notícias <button class="btn link" data-act="reload-news">Atualizar</button></h2>${listPanel(rows, q ? 'Nada encontrado com esse termo.' : 'Nenhuma notícia carregada.')}${warn}</section>` + addForm);
+}
+async function addFeedFromForm() {
+  const url = ($('#feedUrl').value || '').trim();
+  if (!/^https?:\/\//i.test(url)) { toast('Cole um endereço que comece com https://'); return; }
+  if (S.feeds.some(f => f.url === url)) { toast('Este feed já está salvo'); return; }
+  toast('Verificando o feed…');
+  try {
+    const r = await fetch(url); const parsed = parseFeed(await r.text(), { title: url });
+    S.feeds.push({ url, title: parsed.title || url }); save(); cache.news = null; render(); toast('Feed adicionado');
+  } catch (e) { toast('Não consegui ler esse feed. O site pode bloquear a leitura direta.'); }
+}
+$('#fileOpml').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const doc = new DOMParser().parseFromString(await f.text(), 'text/xml');
+    let n = 0;
+    doc.querySelectorAll('outline[xmlUrl]').forEach(o => {
+      const url = o.getAttribute('xmlUrl');
+      if (url && !S.feeds.some(x => x.url === url)) { S.feeds.push({ url, title: o.getAttribute('title') || o.getAttribute('text') || url }); n++; }
+    });
+    save(); cache.news = null; render(); toast(n ? `${n} feeds importados` : 'Nenhum feed novo nesse arquivo');
+  } catch (err) { toast('Esse arquivo não parece ser um OPML válido.'); }
+});
+
+/* Eu */
+function viewEu() {
+  const q = query.trim().toLowerCase();
+  const m = x => !q || (x.name || x.title || '').toLowerCase().includes(q);
+  const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
+  pods.forEach(p => registry.set('p:' + p.id, p)); radios.forEach(r => registry.set('r:' + r.id, r));
+  const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
+  paint(`<h1 class="page">Eu</h1>
+    <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
+    <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
+    <section><h2 class="sec">Feeds salvos</h2>${listPanel(feeds.map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
+    <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
+      ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
+    </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
+    <section><h2 class="sec">Backup</h2><div class="panel glass" style="padding:16px 14px">
+      <h3 class="sub-h">Arquivo</h3>
+      <p class="hint" style="margin-bottom:10px">Baixe um arquivo com seus favoritos e feeds para guardar ou levar para outro celular.</p>
+      <div class="row"><button class="btn primary" data-act="export">Exportar arquivo</button><button class="btn" data-act="import">Importar arquivo</button></div>
+      <div class="divider"></div>
+      <h3 class="sub-h">Repositório do GitHub</h3>
+      ${ghPanel()}
+    </div></section>`);
+}
+function ghPanel() {
+  if (GH.token && GH.repo) {
+    return `<div class="status-line"><span class="ok-dot"></span>Conectado a <strong>${esc(GH.repo)}</strong>${GH.lastPush ? ' · último envio: ' + esc(ago(GH.lastPush)) : ''}</div>
+      <div class="form">
+        <label class="check"><input type="checkbox" id="ghAuto" ${GH.auto ? 'checked' : ''}> Enviar automaticamente quando algo mudar</label>
+        <div class="row"><button class="btn primary" data-act="gh-push">Enviar agora</button><button class="btn" data-act="gh-restore">Restaurar do GitHub</button></div>
+        <button class="btn link" data-act="gh-disconnect" style="justify-self:start">Desconectar</button>
+      </div>`;
+  }
+  return `<p class="hint" style="margin-bottom:10px">Guarde o backup num repositório privado seu. Use um token com acesso só a esse repositório: ele fica salvo apenas neste aparelho.</p>
+    <div class="form">
+      <span class="lbl">Repositório</span><input id="ghRepo" placeholder="usuario/avido-backup" autocapitalize="off" autocomplete="off" value="${esc(GH.repo || '')}">
+      <span class="lbl">Token de acesso</span><input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off">
+      <span class="lbl">Arquivo no repositório</span><input id="ghPath" placeholder="avido-backup.json" autocapitalize="off" value="${esc(GH.path || 'avido-backup.json')}">
+      <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
+    </div>`;
+}
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds });
+function mergeBackup(d) {
+  if (!d || d.app !== 'avido') throw new Error('formato');
+  const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
+  merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
+  save(); cache.news = null; render();
+}
+function exportBackup() {
+  const data = backupData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `avido-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Backup exportado');
+}
+$('#fileBackup').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    mergeBackup(JSON.parse(await f.text())); toast('Backup importado');
+  } catch (err) { toast('Esse arquivo não é um backup do Ávido.'); }
+});
+
+/* ---------- Backup no GitHub ---------- */
+const GH_KEY = 'avido.github';
+let GH = { path: 'avido-backup.json', auto: true };
+try { GH = Object.assign(GH, JSON.parse(localStorage.getItem(GH_KEY) || '{}')); } catch (e) {}
+function ghSave() { try { localStorage.setItem(GH_KEY, JSON.stringify(GH)); } catch (e) {} }
+const normRepo = v => String(v || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+const b64enc = str => { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, Object.assign({}, opts, {
+    headers: { 'Authorization': 'Bearer ' + GH.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) }
+  }));
+  if (r.status === 404) return null;
+  if (r.status === 401) throw new Error('Token inválido ou expirado. Gere um novo e conecte de novo.');
+  if (r.status === 403) throw new Error('O token não tem permissão de escrita nesse repositório.');
+  if (!r.ok) { const e = new Error('O GitHub recusou a operação (' + r.status + ').'); e.status = r.status; throw e; }
+  return r.json();
+}
+const ghFileUrl = () => `/repos/${GH.repo}/contents/${GH.path.split('/').map(encodeURIComponent).join('/')}`;
+
+let ghBusy = false, ghLastSent = '';
+async function ghPush(silent) {
+  if (!GH.token || !GH.repo || ghBusy) return;
+  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds };
+  const sig = JSON.stringify(payload);
+  if (silent && sig === ghLastSent) return;
+  ghBusy = true;
+  if (!silent) toast('Enviando backup…');
+  try {
+    const content = b64enc(JSON.stringify(backupData(), null, 2));
+    const put = async () => {
+      const cur = await gh(ghFileUrl());
+      return gh(ghFileUrl(), { method: 'PUT', body: JSON.stringify({ message: 'Backup do Ávido ' + new Date().toLocaleString('pt-BR'), content, ...(cur && cur.sha ? { sha: cur.sha } : {}) }) });
+    };
+    try { await put(); } catch (e) { if (e.status === 409 || e.status === 422) await put(); else throw e; }
+    ghLastSent = sig; GH.lastPush = Date.now(); ghSave();
+    if (!silent) toast('Backup enviado para o GitHub');
+    if (tab === 'eu') render();
+  } catch (e) {
+    toast(silent ? 'O backup automático no GitHub falhou: ' + e.message : e.message || 'Não consegui enviar o backup.');
+  } finally { ghBusy = false; }
+}
+let ghTimer;
+function ghAutoQueue() {
+  if (!GH.auto || !GH.token || !GH.repo) return;
+  clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(true), 4000);
+}
+async function ghConnect() {
+  const repo = normRepo($('#ghRepo').value), token = ($('#ghToken').value || '').trim(), path = ($('#ghPath').value || '').trim().replace(/^\/+/, '') || 'avido-backup.json';
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Escreva o repositório como usuario/nome'); return; }
+  if (!token) { toast('Cole o token de acesso do GitHub'); return; }
+  const prev = GH; GH = { ...GH, repo, token, path };
+  toast('Verificando o repositório…');
+  try {
+    const info = await gh(`/repos/${repo}`);
+    if (!info) throw new Error('Não encontrei esse repositório. Confira o nome e se o token tem acesso a ele.');
+    if (info.permissions && !info.permissions.push) throw new Error('O token não tem permissão de escrita nesse repositório.');
+    if (!info.private) toast('Atenção: esse repositório é público');
+    ghSave();
+    const existing = await gh(ghFileUrl());
+    if (existing && existing.content) {
+      mergeBackup(JSON.parse(b64dec(existing.content)));
+      toast('Conectado. Juntei o backup que já estava no GitHub');
+    }
+    await ghPush(!!existing);
+    render();
+  } catch (e) { GH = prev; ghSave(); toast(e.message || 'Não consegui conectar ao GitHub.'); }
+}
+async function ghRestore() {
+  toast('Buscando backup no GitHub…');
+  try {
+    const f = await gh(ghFileUrl());
+    if (!f || !f.content) { toast('Ainda não existe backup nesse repositório.'); return; }
+    mergeBackup(JSON.parse(b64dec(f.content)));
+    toast('Backup restaurado do GitHub');
+  } catch (e) { toast(e.message || 'Esse arquivo não é um backup do Ávido.'); }
+}
+app.addEventListener('change', e => { if (e.target.id === 'ghAuto') { GH.auto = e.target.checked; ghSave(); toast(GH.auto ? 'Backup automático ligado' : 'Backup automático desligado'); } });
+
+/* ---------- Tema ---------- */
+let theme = 'auto';
+try { const t = localStorage.getItem('avido.theme'); if (t === 'light' || t === 'dark') theme = t; } catch (e) {}
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  const root = document.documentElement;
+  if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
+  const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#071330' : '#e8f1ff');
+}
+function setTheme(v) {
+  theme = ['light', 'dark'].includes(v) ? v : 'auto';
+  try { if (theme === 'auto') localStorage.removeItem('avido.theme'); else localStorage.setItem('avido.theme', theme); } catch (e) {}
+  applyTheme(); if (tab === 'eu') render();
+}
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
+applyTheme();
+
+/* ---------- Navegação e busca ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  if (tab === b.dataset.tab && b.dataset.tab === 'podcast') openPod = null;
+  tab = b.dataset.tab; S.tab = tab; save();
+  query = ''; $('#q').value = ''; $('#qClear').hidden = true;
+  render(); window.scrollTo({ top: 0 });
+});
+let qTimer;
+$('#q').addEventListener('input', e => {
+  $('#qClear').hidden = !e.target.value;
+  clearTimeout(qTimer);
+  const instant = tab === 'feed' || tab === 'eu';
+  qTimer = setTimeout(() => { query = e.target.value; if (tab === 'podcast') openPod = null; render(); }, instant ? 120 : 450);
+});
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
+$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); $('#q').focus(); };
+
+/* Último áudio fica pronto no player, sem tocar sozinho */
+if (S.last && S.last.url) { now = S.last; renderPlayer(); }
+render();
+})();
+</script>
+</body>
+</html>
