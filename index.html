@@ -417,6 +417,16 @@ main { touch-action: pan-y; }
 .fp-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
 .fp-live { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 12.5px var(--font-body); letter-spacing: 1.4px; color: rgba(255,255,255,.8); }
 .fp-live .live { width: 8px; height: 8px; }
+.fp-live { flex-direction: column; gap: 12px; }
+.fp-onair { display: flex; align-items: center; gap: 8px; }
+.fp-song { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 10px 16px 10px 12px; border-radius: 18px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); letter-spacing: 0; text-align: left; animation: songIn .35s ease; }
+.fp-song .note { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff; }
+.fp-song .txt { min-width: 0; }
+.fp-song strong { display: block; font: 700 15px/1.3 var(--font-body); color: #fff; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fp-song small { display: block; font: 500 13px/1.3 var(--font-body); color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes songIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.player .meta small .song { overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .fp-song { animation: none; } }
 .fp-ctrls { display: flex; align-items: center; justify-content: space-evenly; margin: 26px 0 8px; }
 .fp-skip { width: 60px; height: 60px; border: 0; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
 .fp-skip:active { background: rgba(255,255,255,.12); }
@@ -537,7 +547,7 @@ body { overscroll-behavior-y: none; }
   .fp-prog, .fp-live { grid-column: 2; grid-row: 4; }
   .fp-ctrls { grid-column: 2; grid-row: 5; justify-content: flex-start; gap: 28px; }
   .fp-bottom { grid-column: 2; grid-row: 6; justify-content: flex-start; gap: 12px; }
-  .fp-live { justify-content: flex-start; }
+  .fp-live { justify-content: flex-start; align-items: flex-start; }
   .fp-bottom > span:empty { display: none; }
   .fp-text strong { font-size: 28px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
@@ -646,6 +656,7 @@ const I = {
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   sort: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.85l9.3-6.4a1 1 0 0 0 0-1.7L6.5 4.75A1 1 0 0 0 5 5.6Z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
+  note: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
 
@@ -718,6 +729,7 @@ function pushHist(list, item, key) {
 function playItem(item) {
   if (now && now.url === item.url && (audio.getAttribute('src') || (isCasting() && castMediaUrl() === item.url))) { togglePlay(); return; }
   now = item; S.last = Object.assign({}, item, { src: undefined });
+  resetRadioSong();
   if (item.kind === 'radio') pushHist('radios', { id: item.id, name: item.name, sub: item.sub, url: item.url, img: item.img, at: Date.now() }, 'id');
   else {
     if (inQueue(item.id)) { S.queue = S.queue.filter(x => x.id !== item.id); setTimeout(queueChanged, 0); }
@@ -755,7 +767,7 @@ function renderPlayer() {
   $('#pTitle').textContent = now.name;
   const live = now.kind === 'radio';
   const paused = isPausedNow(), device = castDeviceName();
-  $('#pSub').innerHTML = device ? `<span class="cast-on">${I.cast}</span>Transmitindo para ${esc(device)}` : (live ? `<span class="live ${paused ? '' : 'on'}"></span>Ao vivo · ` : '') + esc(now.sub || '');
+  $('#pSub').innerHTML = device ? `<span class="cast-on">${I.cast}</span>Transmitindo para ${esc(device)}` : (live ? `<span class="live ${paused ? '' : 'on'}"></span>Ao vivo · ` : '') + (live && songNow() ? `<span class="song">${esc(songLine(songNow()))}</span>` : esc(now.sub || ''));
   $('#pToggle').innerHTML = paused ? I.play : I.pause;
   $('#pProg').hidden = live;
   const favId = live ? now.id : now.pod && now.pod.id;
@@ -794,11 +806,65 @@ $('#pFav').onclick = () => {
   else if (now.pod) toggleFavPod(now.pod);
 };
 
+/* ---------- O que está tocando na rádio (APK) ----------
+   O APK lê o título que a rádio manda junto do áudio (metadados ICY). A cada 20 s ele abre
+   uma conexão curta, lê só até o primeiro título (uns 16 KB) e fecha, para não gastar dados. */
+const ICY = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('IcyMeta') : CAP.Plugins && CAP.Plugins.IcyMeta) : null;
+let radioSong = null, icyTimer = null, icyBusy = false, icySeq = 0, icyFails = 0;
+const icyNone = new Set(); // rádios que não mandam título: não insiste
+const songNow = () => (radioSong && now && now.kind === 'radio' && radioSong.url === now.url ? radioSong : null);
+const songLine = s => (s.artist ? `${s.artist} – ${s.title}` : s.title);
+function msMeta() {
+  const s = songNow();
+  if (s) return { title: s.title, artist: [s.artist, now.name].filter(Boolean).join(' · ') };
+  return { title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido') };
+}
+function parseSong(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t || /^[\s\-–—|.]*$/.test(t) || (now && t.toLowerCase() === String(now.name || '').toLowerCase())) return null;
+  const m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  return m ? { artist: m[1].trim(), title: m[2].trim(), raw: t } : { artist: '', title: t, raw: t };
+}
+function setRadioSong(song) {
+  if ((song && song.raw) === (radioSong && radioSong.raw)) return;
+  radioSong = song;
+  renderPlayer(); setMediaSession();
+}
+function resetRadioSong() { icySeq++; clearTimeout(icyTimer); icyTimer = null; icyBusy = false; icyFails = 0; if (radioSong) { radioSong = null; } }
+function stopIcy() { clearTimeout(icyTimer); icyTimer = null; }
+async function pollIcy() {
+  clearTimeout(icyTimer); icyTimer = null;
+  if (!ICY || icyBusy || !now || now.kind !== 'radio' || isCasting() || isPausedNow()) return;
+  const url = now.url;
+  if (icyNone.has(url) || /\.m3u8(\?|$)/i.test(url)) return;
+  const seq = ++icySeq; icyBusy = true;
+  let next = 20000;
+  try {
+    const r = await ICY.fetch({ url });
+    if (seq !== icySeq) return;
+    if (!r || !r.supported) { icyNone.add(url); return; } // esta rádio não informa o que está tocando
+    icyFails = 0;
+    const song = parseSong(r.title);
+    setRadioSong(song ? Object.assign(song, { url }) : null);
+  } catch (e) {
+    if (seq !== icySeq) return;
+    if (++icyFails >= 4) return; // a rádio não responde ao pedido extra: desiste até trocar de estação
+    next = 45000;
+  } finally { if (seq === icySeq) icyBusy = false; }
+  if (seq === icySeq && now && now.kind === 'radio' && now.url === url && !isPausedNow()) icyTimer = setTimeout(pollIcy, next);
+}
+if (ICY) {
+  audio.addEventListener('playing', () => { if (now && now.kind === 'radio' && !icyTimer) pollIcy(); });
+  audio.addEventListener('pause', stopIcy);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && now && now.kind === 'radio' && !isPausedNow()) pollIcy(); });
+}
+
 function setMediaSession() {
   if (!now) return;
   if (MS) {
     // "artwork" vai sempre, mesmo vazio: sem ele o plugin nativo fecha o app
-    MS.setMetadata({ title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido'), album: 'Ávido', artwork: [] }).catch(() => {});
+    const md = msMeta();
+    MS.setMetadata({ title: md.title, artist: md.artist, album: 'Ávido', artwork: [] }).catch(() => {});
     const acts = { play: () => togglePlay(), pause: () => audio.pause(), stop: () => audio.pause() };
     if (now.kind !== 'radio') {
       acts.seekbackward = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); };
@@ -814,7 +880,7 @@ function setMediaSession() {
   }
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: now.name, artist: now.kind === 'radio' ? 'Ao vivo · Ávido' : (now.sub || 'Ávido'),
+    title: msMeta().title, artist: msMeta().artist,
     artwork: now.img ? [{ src: now.img, sizes: '512x512' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
   const h = { play: () => audio.play(), pause: () => audio.pause(), stop: () => audio.pause() };
@@ -2098,7 +2164,7 @@ function renderFull() {
         <div class="fp-text"><strong>${esc(now.name)}</strong><small class="${!live && now.pod ? 'link' : ''}" ${!live && now.pod ? 'data-fp="pod"' : ''}>${esc(device ? 'Transmitindo para ' + device : (now.sub || (live ? 'Rádio' : '')))}</small></div>
         ${favId ? `<button class="fp-round ${fav ? 'on' : ''}" data-fp="fav" aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${I.heart(fav)}</button>` : ''}
       </div>
-      ${live ? `<div class="fp-live"><span class="live ${paused ? '' : 'on'}"></span>AO VIVO</div>`
+      ${live ? `<div class="fp-live"><div class="fp-onair"><span class="live ${paused ? '' : 'on'}"></span>AO VIVO</div>${songNow() ? `<div class="fp-song" aria-live="polite"><span class="note">${I.note}</span><div class="txt"><strong>${esc(songNow().title)}</strong>${songNow().artist ? `<small>${esc(songNow().artist)}</small>` : ''}</div></div>` : ''}</div>`
              : `<div class="fp-prog"><input type="range" id="fpSeek" min="0" max="1000" value="0" aria-label="Posição do episódio"><div class="fp-times"><span id="fpCur">0:00</span><span id="fpLeft">-0:00</span></div></div>`}
       <div class="fp-ctrls">
         ${live ? '' : `<button class="fp-skip" data-fp="back" aria-label="Voltar 15 segundos">${I.back15}</button>`}
