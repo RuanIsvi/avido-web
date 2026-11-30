@@ -1253,13 +1253,16 @@ function apkBanner() {
   </div>`;
 }
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const IS_STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+// Aberto pelo ícone da tela de início (iPhone) ou instalado (Android/computador): não mostra o convite para instalar
+const isStandalone = () => navigator.standalone === true ||
+  ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => window.matchMedia && matchMedia(`(display-mode: ${m})`).matches);
+const IS_STANDALONE = isStandalone();
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (tab === 'perfil') render(); });
 window.addEventListener('appinstalled', () => { installPrompt = null; toast('Ávido instalado'); if (tab === 'perfil') render(); });
 const shareIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
 function installBanner() {
-  if (NATIVE || IS_STANDALONE || S.installHide) return '';
+  if (NATIVE || isStandalone() || S.installHide) return '';
   const card = (title, sub, body, actions) => `<div class="panel glass apk-card">
     <div class="apk-top"><svg class="apk-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#avMark"/></svg><div><strong>${title}</strong><small>${sub}</small></div></div>
     ${body}<div class="row">${actions}<button class="btn" data-act="install-hide">Agora não</button></div></div>`;
