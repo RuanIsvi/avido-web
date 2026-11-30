@@ -1,5 +1,5 @@
 // Ávido: guarda o app no aparelho para abrir sem internet.
-const CACHE = 'avido-v28';
+const CACHE = 'avido-v29';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -26,4 +26,15 @@ self.addEventListener('fetch', e => {
     }));
   }
   // Rádios, podcasts e buscas passam direto pela internet
+});
+
+// Toque no aviso de episódio novo: abre o Ávido no podcast
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const pod = e.notification.data && e.notification.data.pod;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const win = list.find(c => 'focus' in c);
+    if (win) { if (pod) win.postMessage({ openPod: pod }); return win.focus(); }
+    return self.clients.openWindow('./' + (pod ? '?pod=' + encodeURIComponent(pod) : ''));
+  }));
 });

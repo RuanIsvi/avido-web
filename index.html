@@ -6,7 +6,7 @@
 <title>Ávido</title>
 <meta name="description" content="Rádio, podcasts e leitor RSS">
 <meta name="theme-color" content="#ffffff">
-<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','')}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -51,6 +51,75 @@
   --accent-ink: #ffffff; --danger: #ff6f86; --chip: rgba(79,140,255,.16); --tile: #2a2c31;
   color-scheme: dark;
 }
+
+/* Easter egg: três toques seguidos no logo ligam o tema Pride */
+:root[data-pride] {
+  --pride: linear-gradient(90deg, #e40303, #ff8c00, #ffed00, #008026, #24408e, #732982);
+  --pride-ring: conic-gradient(from 210deg, #e40303, #ff8c00, #ffed00, #008026, #24408e, #732982, #e40303);
+  --accent: #8a2bc2; --accent-2: #c77dff; --chip: rgba(138,43,194,.12);
+  --orb-a: #ff8c00; --orb-b: #24408e; --orb-c: #e40303;
+}
+@media (prefers-color-scheme: dark) { :root[data-pride]:not([data-theme="light"]) { --accent: #c77dff; --accent-2: #e2b6ff; --chip: rgba(199,125,255,.16); --orb-a: #7a3d00; --orb-b: #1c2f6e; --orb-c: #6e0a24; } }
+:root[data-pride][data-theme="dark"] { --accent: #c77dff; --accent-2: #e2b6ff; --chip: rgba(199,125,255,.16); --orb-a: #7a3d00; --orb-b: #1c2f6e; --orb-c: #6e0a24; }
+:root[data-pride] .orbs i:nth-child(2) { background: #008026; }
+:root[data-pride] header.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pride); opacity: .9; }
+:root[data-pride] nav.tabs::after { content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 2px; border-radius: 2px; background: var(--pride); opacity: .85; pointer-events: none; }
+:root[data-pride] .nav-logo { box-shadow: 0 0 0 2px transparent, 0 4px 14px rgba(115,41,130,.35); }
+:root[data-pride] #avMark > circle { fill: url(#prideFlag); }
+:root[data-pride] .fp-play { border: 4px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--pride-ring) border-box; }
+:root[data-pride] #pToggle { background: linear-gradient(var(--accent), var(--accent)) padding-box, var(--pride-ring) border-box; border: 3px solid transparent; }
+:root[data-pride] .chip.on { box-shadow: inset 0 -3px 0 rgba(255,255,255,.35); }
+/* Perfil: título com o botão do modo carro */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head .car-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); margin-top: 6px; }
+
+/* Modo carro: sempre escuro, alvos grandes, pouca informação */
+.car { position: fixed; inset: 0; z-index: 60; background: #07090d; color: #fff; display: flex; flex-direction: column; opacity: 0; transition: opacity .2s;
+  padding: calc(10px + var(--sat, env(safe-area-inset-top, 0px))) max(16px, var(--sar, env(safe-area-inset-right, 0px))) calc(14px + var(--sab, env(safe-area-inset-bottom, 0px))) max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
+.car.open { opacity: 1; }
+.car-top { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+.car-exit { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px 0 16px; border-radius: 26px; border: 0; background: #1b1f27; color: #fff; font: 700 17px var(--font-body); cursor: pointer; }
+.car-exit svg { width: 22px; height: 22px; }
+.car-clock { font: 700 26px var(--font-display); font-variant-numeric: tabular-nums; color: #cfd6e4; }
+.car-body { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 18px; margin-top: 12px; }
+.car-main { display: grid; gap: 18px; align-content: start; }
+.car-now { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.car-now .art { width: 88px; height: 88px; flex: 0 0 auto; border-radius: 18px; overflow: hidden; background: #1b1f27; display: grid; place-items: center; font: 700 26px var(--font-display); color: var(--accent-2); }
+.car-now .art img { width: 100%; height: 100%; object-fit: cover; }
+.car-now .txt { min-width: 0; }
+.car-now strong { display: block; font: 700 26px/1.2 var(--font-display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.car-now small { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 600 17px var(--font-body); color: #aab3c5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-ctrls { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 14px; align-items: center; }
+.car-ctrls button { height: 96px; border: 0; border-radius: 28px; display: grid; place-items: center; cursor: pointer; color: #fff; background: #1b1f27; }
+.car-ctrls button b { font: 800 26px var(--font-display); }
+.car-ctrls .car-play { height: 112px; background: var(--accent); }
+.car-ctrls svg { width: 38px; height: 38px; }
+.car-ctrls .car-play svg { width: 48px; height: 48px; }
+:root[data-pride] .car-ctrls .car-play { border: 4px solid transparent; background: linear-gradient(var(--accent), var(--accent)) padding-box, var(--pride-ring) border-box; }
+.car-nextq { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 18px; border: 0; border-radius: 20px; background: #1b1f27; color: #fff; font: 700 16px var(--font-body); cursor: pointer; min-width: 0; }
+.car-nextq span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-nextq svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.car-grid { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.car-grid h3 { margin: 4px 0 10px; font: 700 13px var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #8b95a8; }
+.car-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.car-tile { display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 14px 0 8px; border: 2px solid transparent; border-radius: 22px; background: #141820; color: #fff; text-align: left; cursor: pointer; min-width: 0; }
+.car-tile.on { border-color: var(--accent); background: #18202e; }
+.car-tile .art { width: 58px; height: 58px; flex: 0 0 auto; border-radius: 14px; overflow: hidden; background: #1b1f27; display: grid; place-items: center; font: 700 18px var(--font-display); color: var(--accent-2); }
+.car-tile .art img { width: 100%; height: 100%; object-fit: cover; }
+.car-tile .nm { font: 700 16px/1.25 var(--font-body); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.car-empty { color: #aab3c5; font-size: 17px; margin: 8px 0; }
+.car button:active { transform: scale(.97); }
+.car button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .car-body { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .car-now .art { width: 72px; height: 72px; }
+  .car-now strong { font-size: 22px; }
+  .car-ctrls button { height: 84px; } .car-ctrls .car-play { height: 96px; }
+}
+
+.pride-burst { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: var(--pride, linear-gradient(90deg, #e40303, #ff8c00, #ffed00, #008026, #24408e, #732982)); opacity: 0; animation: prideBurst .9s ease-out; }
+@keyframes prideBurst { 0% { opacity: 0; } 25% { opacity: .35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pride-burst { display: none; } }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -591,7 +660,7 @@ body { overscroll-behavior-y: none; }
   <button data-tab="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor"/></svg>Feed</button>
   <button data-tab="radio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="9" cy="14" r="2.4"/><path d="M15 12h3M15 16h3"/></svg>Rádio</button>
   <button data-tab="inicio" class="home-btn" aria-label="Início">
-  <svg class="nav-logo" viewBox="0 0 512 512" aria-hidden="true"><g id="avMark"><circle cx="256" cy="256" r="256" fill="#0d1f57"/><g fill="#ffffff" transform="translate(256 262) scale(1.02) translate(-256 -240)">
+  <svg class="nav-logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="prideFlag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e40303"/><stop offset=".1667" stop-color="#e40303"/><stop offset=".1667" stop-color="#ff8c00"/><stop offset=".3333" stop-color="#ff8c00"/><stop offset=".3333" stop-color="#d9c300"/><stop offset=".5" stop-color="#d9c300"/><stop offset=".5" stop-color="#008026"/><stop offset=".6667" stop-color="#008026"/><stop offset=".6667" stop-color="#24408e"/><stop offset=".8333" stop-color="#24408e"/><stop offset=".8333" stop-color="#732982"/><stop offset="1" stop-color="#732982"/></linearGradient></defs><g id="avMark"><circle cx="256" cy="256" r="256" fill="#0d1f57"/><g fill="#ffffff" transform="translate(256 262) scale(1.02) translate(-256 -240)">
     <g id="cervoLado">
       <path d="M240 236 C190 226 136 212 118 180 C102 150 116 114 152 70 C138 108 132 138 142 160 C154 186 198 198 254 212 Z"/>
       <path d="M166 196 C148 178 148 156 164 138 L202 106 C186 132 180 150 186 166 C190 178 200 186 214 192 Z"/>
@@ -657,6 +726,9 @@ const I = {
   sort: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.85l9.3-6.4a1 1 0 0 0 0-1.7L6.5 4.75A1 1 0 0 0 5 5.6Z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
   note: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
+  car: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3.5a1 1 0 0 1-1-1v-3.2a2 2 0 0 1 .6-1.4L5 9.5l1.6-3.7A2 2 0 0 1 8.4 4.6h7.2a2 2 0 0 1 1.8 1.2L19 9.5l1.9 1.9a2 2 0 0 1 .6 1.4V16a1 1 0 0 1-1 1H19"/><path d="M5 9.5h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg>',
+  bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+  prev: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.6v12.8a1 1 0 0 1-1.5.85l-9.3-6.4a1 1 0 0 1 0-1.7l9.3-6.4A1 1 0 0 1 19 5.6Z"/><rect x="4.4" y="5" width="2.6" height="14" rx="1"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
 
@@ -760,6 +832,7 @@ async function togglePlay() {
 }
 function renderPlayer() {
   if (fullOpen) renderFull();
+  if (carOpen) renderCar();
   const p = $('#player');
   if (!now) { p.hidden = true; return; }
   p.hidden = false;
@@ -910,7 +983,7 @@ function toggleFavPod(p) {
   const i = S.podcasts.findIndex(x => x.id === p.id);
   if (i >= 0) { S.podcasts.splice(i, 1); toast('Removido dos favoritos'); }
   else { S.podcasts.unshift(p); toast('Podcast adicionado aos favoritos'); }
-  save(); renderPlayer(); refreshFavButtons();
+  save(); renderPlayer(); refreshFavButtons(); notifSync();
   if (tab === 'perfil') render();
 }
 function refreshFavButtons() {
@@ -1192,6 +1265,9 @@ app.addEventListener('click', e => {
     case 'export': exportBackup(); break;
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
+    case 'car': openCar(); break;
+    case 'ep-notify': setEpNotify(!S.epNotify); break;
+    case 'ep-check': checkEpisodes(true); break;
     case 'gh-connect': ghConnect(); break;
     case 'gh-push': ghPush(false); break;
     case 'gh-restore': ghRestore(); break;
@@ -1584,7 +1660,7 @@ function viewFeed(token) {
     const sources = feedCat !== ALL && inCat.length > 1 ? `<div class="sources" role="group" aria-label="Fontes">${inCat.map(f => `<button class="src ${feedSrc === f.url ? 'on' : feedSrc ? 'dim' : ''}" data-act="feed-src" data-url="${esc(f.url)}" aria-pressed="${feedSrc === f.url}"><span class="ring"><img src="${esc(favicon(f))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(initials(f.title))}'}))"></span><span>${esc(f.title)}</span></button>`).join('')}</div>` : '';
     const chips = `<div class="chips" id="catChips">${[ALL, ...cats].map(c => `<button class="chip ${c === feedCat ? 'on' : ''}" data-act="feed-cat" data-cat="${esc(c)}" ${c !== ALL ? 'data-long="cat"' : ''}>${esc(c)}</button>`).join('')}<button class="chip add" data-act="cat-new" aria-label="Adicionar categoria">+ Categoria</button></div>`
       + (addingCat ? `<div class="panel glass cat-form"><div class="form"><input id="newCat" placeholder="Nome da categoria" maxlength="40" autocomplete="off" enterkeyhint="done"><div class="row"><button class="btn primary" data-act="cat-create">Criar</button><button class="btn" data-act="cat-cancel">Cancelar</button></div></div></div>` : '')
-      + (cats.length && !addingCat ? `<p class="hint tip">Segure uma categoria para apagá-la.</p>` : '');
+;
     const others = feedCat !== ALL ? S.feeds.filter(f => catOf(f) !== feedCat) : [];
     const moveIn = feedCat !== ALL && others.length ? `<details class="panel glass move" ${inCat.length ? '' : 'open'}><summary>Adicionar feeds existentes a ${esc(feedCat)}</summary>${others.map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.cat || 'Sem categoria')}</small></div><div class="acts"><button class="icon-btn play" data-act="move-feed" data-url="${esc(f.url)}" aria-label="Mover para ${esc(feedCat)}">${I.plus}</button></div></div>`).join('')}</details>` : '';
     const noCats = !cats.length && S.feeds.length > 1 ? `<div class="panel glass" style="padding:14px"><p class="hint" style="margin-bottom:10px">Seus feeds ainda estão sem categoria. Importe de novo o seu arquivo OPML: o Ávido não duplica nada, só separa os feeds nas categorias do arquivo.</p><button class="btn primary" data-act="import-opml">Importar OPML</button></div>` : '';
@@ -1673,7 +1749,7 @@ function viewEu() {
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
   pods.forEach(p => registry.set('p:' + p.id, p)); radios.forEach(r => registry.set('r:' + r.id, r));
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
-  paint(`<h1 class="page">Perfil</h1>${apkBanner() || installBanner()}
+  paint(`<div class="page-head"><h1 class="page">Perfil</h1><button class="icon-btn car-btn" data-act="car" aria-label="Abrir o modo carro" title="Modo carro">${I.car}</button></div>${apkBanner() || installBanner()}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
@@ -1685,6 +1761,7 @@ function viewEu() {
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
+    <section><h2 class="sec">Notificações</h2>${notifPanel()}</section>
     <section><h2 class="sec">Backup</h2><div class="panel glass" style="padding:16px 14px">
       <h3 class="sub-h">Arquivo</h3>
       <p class="hint" style="margin-bottom:10px">Baixe um arquivo com seus favoritos e feeds para guardar ou levar para outro celular.</p>
@@ -1896,6 +1973,186 @@ function setTheme(v) {
 }
 if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
 applyTheme();
+
+/* ---------- Easter egg: três toques seguidos no logo ---------- */
+(() => {
+  let taps = [];
+  $('nav.tabs .home-btn').addEventListener('click', () => {
+    const t = Date.now(); taps = taps.filter(x => t - x < 900); taps.push(t);
+    if (taps.length < 3) return;
+    taps = [];
+    const on = !document.documentElement.hasAttribute('data-pride');
+    if (on) document.documentElement.setAttribute('data-pride', ''); else document.documentElement.removeAttribute('data-pride');
+    try { if (on) localStorage.setItem('avido.pride', '1'); else localStorage.removeItem('avido.pride'); } catch (e) {}
+    if (on) { const b = document.createElement('div'); b.className = 'pride-burst'; document.body.appendChild(b); setTimeout(() => b.remove(), 1000); }
+    if (navigator.vibrate) try { navigator.vibrate(on ? [30, 40, 30] : 20); } catch (e) {}
+    toast(on ? '🏳️‍🌈 Orgulho! Tema Pride ligado' : 'Tema Pride desligado');
+  });
+})();
+
+/* ---------- Recursos nativos do APK (tela acesa, avisos de episódios) ---------- */
+const NX = NATIVE && CAP.registerPlugin ? CAP.registerPlugin('AvidoExtras') : null;
+
+/* ---------- Modo carro: botões grandes, tela sempre acesa ---------- */
+const car = document.createElement('section');
+car.className = 'car'; car.id = 'car'; car.hidden = true; car.setAttribute('role', 'dialog'); car.setAttribute('aria-label', 'Modo carro');
+document.body.appendChild(car);
+let carOpen = false, carClock = null, wakeLock = null;
+async function keepAwake(on) {
+  if (NX) { try { await NX.keepAwake({ on }); } catch (e) {} return; }
+  try {
+    if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (carOpen && !document.hidden && !NX) keepAwake(true); }); // o navegador solta a trava ao sair
+function openCar() {
+  if (carOpen) return;
+  carOpen = true; car.hidden = false; document.body.classList.add('reading');
+  history.pushState({ car: 1 }, '');
+  renderCar(); keepAwake(true);
+  carClock = setInterval(() => { const c = car.querySelector('.car-clock'); if (c) c.textContent = clockNow(); }, 15000);
+  requestAnimationFrame(() => car.classList.add('open'));
+}
+function closeCar(fromHistory) {
+  if (!carOpen) return;
+  carOpen = false; car.classList.remove('open'); clearInterval(carClock); keepAwake(false);
+  if (reader.hidden && !fullOpen) document.body.classList.remove('reading');
+  setTimeout(() => { if (!carOpen) { car.hidden = true; car.innerHTML = ''; } }, 220);
+  if (!fromHistory && history.state && history.state.car) history.back();
+}
+const clockNow = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function carRadioStep(dir) {
+  const list = S.radios; if (!list.length) { toast('Favorite rádios para trocar por aqui'); return; }
+  let i = now && now.kind === 'radio' ? list.findIndex(r => r.id === now.id) : -1;
+  i = i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length;
+  const r = list[i]; playItem({ kind: 'radio', id: r.id, name: r.name, sub: r.sub, url: r.url, img: r.img });
+}
+function renderCar() {
+  const live = !now || now.kind === 'radio', paused = !now || isPausedNow();
+  const song = now && live ? songNow() : null;
+  const going = S.hist.episodes.filter(e => e.dur && e.pos > 30 && e.pos < e.dur - 20 && !(now && now.id === e.id)).slice(0, 4);
+  const tile = (kind, x, label) => `<button class="car-tile ${now && now.id === x.id ? 'on' : ''}" data-car="${kind}" data-id="${esc(x.id)}"><span class="art">${artHTML(x.img, x.name)}</span><span class="nm">${esc(label || x.name)}</span></button>`;
+  const ctrls = !now ? '' : live
+    ? `<button class="car-btn2" data-car="prev" aria-label="Rádio anterior">${I.prev}</button><button class="car-play" data-car="toggle" aria-label="${paused ? 'Tocar' : 'Pausar'}">${paused ? I.play : I.pause}</button><button class="car-btn2" data-car="next" aria-label="Próxima rádio">${I.next}</button>`
+    : `<button class="car-btn2" data-car="back" aria-label="Voltar 15 segundos"><b>−15</b></button><button class="car-play" data-car="toggle" aria-label="${paused ? 'Tocar' : 'Pausar'}">${paused ? I.play : I.pause}</button><button class="car-btn2" data-car="fwd" aria-label="Avançar 30 segundos"><b>+30</b></button>`;
+  car.innerHTML = `<div class="car-top"><button class="car-exit" data-car="exit">${I.x}<span>Sair</span></button><span class="car-clock">${clockNow()}</span></div>
+    <div class="car-body">
+      <div class="car-main">
+        ${now ? `<div class="car-now"><div class="art">${artHTML(now.img, now.name)}</div><div class="txt"><strong>${esc(song ? song.title : now.name)}</strong><small>${live ? `<span class="live ${paused ? '' : 'on'}"></span>` : ''}${esc(song ? [song.artist, now.name].filter(Boolean).join(' · ') : (live ? 'Ao vivo' : now.sub || ''))}</small></div></div>
+          <div class="car-ctrls">${ctrls}</div>
+          ${!live && S.queue.length ? `<button class="car-nextq" data-car="qnext">${I.next}<span>Próximo: ${esc(S.queue[0].name)}</span></button>` : ''}`
+          : '<p class="car-empty">Escolha uma rádio ou um episódio para começar.</p>'}
+      </div>
+      <div class="car-grid">
+        ${S.radios.length ? `<h3>Rádios favoritas</h3><div class="car-tiles">${S.radios.map(r => tile('radio', r)).join('')}</div>` : ''}
+        ${going.length ? `<h3>Continuar ouvindo</h3><div class="car-tiles">${going.map(e => tile('ep', e)).join('')}</div>` : ''}
+        ${!S.radios.length && !going.length ? '<p class="car-empty">Favorite rádios e ouça podcasts para ter atalhos grandes aqui.</p>' : ''}
+      </div>
+    </div>`;
+}
+car.addEventListener('click', e => {
+  const b = e.target.closest('[data-car]'); if (!b) return;
+  const id = b.dataset.id;
+  switch (b.dataset.car) {
+    case 'exit': closeCar(false); break;
+    case 'toggle': togglePlay(); break;
+    case 'prev': carRadioStep(-1); break;
+    case 'next': carRadioStep(1); break;
+    case 'back': seekBy(-15); break;
+    case 'fwd': seekBy(30); break;
+    case 'qnext': playNext(); break;
+    case 'radio': { const r = S.radios.find(x => x.id === id); if (r) { if (now && now.id === r.id) togglePlay(); else playItem({ kind: 'radio', id: r.id, name: r.name, sub: r.sub, url: r.url, img: r.img }); } break; }
+    case 'ep': { const ep = S.hist.episodes.find(x => x.id === id); if (ep) playEpisode(ep); break; }
+  }
+});
+audio.addEventListener('play', () => { if (carOpen) renderCar(); });
+audio.addEventListener('pause', () => { if (carOpen) renderCar(); });
+
+/* ---------- Avisos de episódios novos dos podcasts favoritos ----------
+   APK: quem confere é o Android (também com o app fechado, quando o sistema permite).
+   Web: confere enquanto o Ávido está aberto ou tocando; o navegador não acorda um site fechado. */
+S.epNotify = !!S.epNotify; S.epSeen = S.epSeen || {};
+let epBg = false, epChecking = false;
+const notifSupported = () => !!NX || ('Notification' in window);
+const notifBlocked = () => !NX && 'Notification' in window && Notification.permission === 'denied';
+function notifPanel() {
+  if (!notifSupported()) return '<div class="panel glass" style="padding:14px"><p class="hint">Este navegador não mostra notificações. No celular Android, use o APK do Ávido.</p></div>';
+  const hint = !S.epNotify ? 'Receba um aviso quando sair episódio novo de um podcast que você favoritou.'
+    : notifBlocked() ? 'As notificações do Ávido estão bloqueadas nas configurações do navegador.'
+    : NX ? (epBg ? 'O celular confere a cada poucas horas, mesmo com o app fechado.' : 'Por enquanto, o Ávido confere quando está aberto ou tocando algo.')
+    : 'Funciona enquanto o Ávido estiver aberto ou tocando. Para avisos com o app fechado, use o APK.';
+  return `<div class="panel glass" style="padding:14px"><div class="form">
+    <label class="check"><input type="checkbox" data-act="ep-notify" ${S.epNotify ? 'checked' : ''}> Avisar sobre episódios novos dos podcasts favoritos</label>
+    <p class="hint">${hint}${S.epNotify && S.epLastCheck ? ` Última conferência: ${esc(ago(S.epLastCheck))}.` : ''}</p>
+    ${S.epNotify ? `<button class="btn" data-act="ep-check" style="justify-self:start">${I.bell} Conferir agora</button>` : ''}
+  </div></div>`;
+}
+async function notifSync() {
+  if (!NX) return;
+  try {
+    const r = await NX.syncEpisodes({ enabled: S.epNotify, items: S.podcasts.map(p => ({ id: String(p.id), name: p.name || '', img: p.img || '' })) });
+    const bg = !!(r && r.background);
+    if (bg !== epBg) { epBg = bg; if (tab === 'perfil') render(); }
+  } catch (e) {}
+}
+async function setEpNotify(on) {
+  if (on) {
+    let ok = false;
+    try {
+      if (NX) ok = !!(await NX.requestPermission()).granted;
+      else ok = (await Notification.requestPermission()) === 'granted';
+    } catch (e) {}
+    if (!ok) { toast('O celular não deixou o Ávido mostrar notificações'); render(); return; }
+  }
+  S.epNotify = on; save(); await notifSync(); render();
+  if (on) { toast('Pronto: você vai ser avisado dos episódios novos'); checkEpisodes(false); }
+}
+async function webNotify(title, body, icon, podId) {
+  const opts = { body, icon: icon || 'icon-192.png', badge: 'icon-192.png', tag: 'ep-' + podId, data: { pod: podId } };
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.showNotification(title, opts); return; } } catch (e) {}
+  try { const n = new Notification(title, opts); n.onclick = () => { window.focus(); openPodById(podId); }; } catch (e) {}
+}
+async function checkEpisodes(manual) {
+  if (!S.epNotify || epChecking || !S.podcasts.length) { if (manual && !S.podcasts.length) toast('Favorite um podcast primeiro'); return; }
+  epChecking = true;
+  let found = 0;
+  try {
+    if (NX) { const r = await NX.checkNow(); found = (r && r.count) || 0; }
+    else {
+      for (const p of S.podcasts.slice(0, 40)) {
+        try {
+          const res = (await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(p.id)}&entity=podcastEpisode&limit=5&country=BR`)).results
+            .filter(x => x.wrapperType === 'podcastEpisode').sort((a, b) => Date.parse(b.releaseDate) - Date.parse(a.releaseDate));
+          if (!res.length) continue;
+          const newest = Date.parse(res[0].releaseDate) || 0, seen = S.epSeen[p.id];
+          if (seen && newest > seen) {
+            const fresh = res.filter(x => (Date.parse(x.releaseDate) || 0) > seen);
+            await webNotify(fresh.length > 1 ? `${fresh.length} episódios novos · ${p.name}` : `Episódio novo · ${p.name}`, fresh[0].trackName, p.img, String(p.id));
+            found += fresh.length;
+          }
+          if (!seen || newest > seen) S.epSeen[p.id] = newest; // a primeira conferência só marca o ponto de partida
+        } catch (e) {}
+      }
+    }
+    S.epLastCheck = Date.now(); save();
+  } finally { epChecking = false; }
+  if (manual) toast(found ? `${plural(found, 'episódio novo', 'episódios novos')}` : 'Nenhum episódio novo por enquanto');
+  if (tab === 'perfil') render();
+}
+function openPodById(id) {
+  const p = S.podcasts.find(x => String(x.id) === String(id)); if (!p) return;
+  if (carOpen) closeCar(false);
+  if (fullOpen) closeFull(false);
+  registry.set('p:' + p.id, p); openPod = p;
+  if (tab !== 'podcast') { tab = 'podcast'; S.tab = tab; save(); query = ''; $('#q').value = ''; $('#qClear').hidden = true; }
+  render(); window.scrollTo({ top: 0 });
+}
+async function takeOpened() { if (!NX) return; try { const r = await NX.takeOpened(); if (r && r.pod) openPodById(r.pod); } catch (e) {} }
+const maybeCheck = () => { if (S.epNotify && Date.now() - (S.epLastCheck || 0) > 3 * 3600e3) checkEpisodes(false); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { takeOpened(); maybeCheck(); } });
+setInterval(maybeCheck, 20 * 60e3);
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.openPod) openPodById(e.data.openPod); });
 
 /* ---------- Downloads de episódios (ficam no aparelho, tocam sem internet) ---------- */
 const dl = new Map(); // id -> { status: 'loading'|'done', pct, meta }
@@ -2173,7 +2430,7 @@ function renderFull() {
       </div>
       <div class="fp-bottom">
         ${live ? '<span></span>' : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
-        <button class="fp-chip ${S.queue.length ? 'on' : ''}" data-fp="queue" aria-label="Fila de reprodução">${I.queue}<span>${S.queue.length ? `Fila · ${S.queue.length}` : 'Fila'}</span></button>
+        ${live ? '' : `<button class="fp-chip ${S.queue.length ? 'on' : ''}" data-fp="queue" aria-label="Fila de reprodução">${I.queue}<span>${S.queue.length ? `Fila · ${S.queue.length}` : 'Fila'}</span></button>`}
         <button class="fp-chip ${sleepEnd ? 'on' : ''}" data-fp="sleep" aria-label="Timer para desligar">${I.timer}<span id="fpSleep">${sleepLabel()}</span></button>
       </div>
     </div>`;
@@ -2362,9 +2619,9 @@ reader.addEventListener('click', e => {
     const y = reader.scrollTop; paintReader(readerItem, readerBody + (readerNote ? '' : ''), readerNote); reader.scrollTop = y;
   }
 });
-window.addEventListener('popstate', () => { if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
+window.addEventListener('popstate', () => { if (carOpen) closeCar(true); else if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
+  if (e.key === 'Escape') { if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
@@ -2453,6 +2710,9 @@ $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').hidden = true; q
 /* Último áudio fica pronto no player, sem tocar sozinho */
 if (S.last && S.last.url) { now = S.last; renderPlayer(); }
 render();
+try { const pod = new URLSearchParams(location.search).get('pod'); if (pod) { history.replaceState(history.state, '', location.pathname); openPodById(pod); } } catch (e) {}
+notifSync().then(takeOpened);
+setTimeout(maybeCheck, 5000);
 })();
 </script>
 </body>
