@@ -469,6 +469,30 @@ body { overscroll-behavior-y: none; }
   .sheet { margin-bottom: 24px; }
 }
 
+/* Computador: "Suas favoritas" e "Populares no Brasil" em blocos */
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .panel.radio-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px;
+    padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+  }
+  .radio-grid .item {
+    position: relative; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 12px;
+    border: 1px solid var(--glass-line); border-radius: 20px; background: var(--glass); box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+    transition: transform .15s, border-color .15s, background .15s;
+  }
+  .radio-grid .item:first-child { border-top: 1px solid var(--glass-line); }
+  .radio-grid .item:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-line)); }
+  .radio-grid .item .art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; font-size: 30px; }
+  .radio-grid .item .meta { min-height: 52px; }
+  .radio-grid .item .meta strong { font-size: 14.5px; }
+  .radio-grid .item .acts { position: absolute; top: 18px; right: 18px; flex-direction: column; gap: 6px; }
+  .radio-grid .item .acts .icon-btn { width: 36px; height: 36px; background: var(--glass-strong); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .radio-grid .item .acts .icon-btn.play.on { background: var(--accent); }
+  .radio-grid .empty { grid-column: 1 / -1; }
+}
+
 /* Player em tela cheia na horizontal (computador e tablet deitado): capa à esquerda, controles à direita */
 @media (min-width: 820px) and (min-aspect-ratio: 5/4) {
   .fp-inner { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px;
@@ -893,7 +917,7 @@ async function viewRadio(token) {
     } catch (e) { if (!stale(token)) paint(`<h1 class="page">Rádio</h1><p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>`); }
     return;
   }
-  const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
+  const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass radio-grid">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
   const head = `<h1 class="page">Rádio</h1>${favs}<section><h2 class="sec">Populares no Brasil</h2>`;
   if (!cache.popular) {
     paint(head + I.spin + '</section>');
@@ -901,7 +925,7 @@ async function viewRadio(token) {
     catch (e) { if (!stale(token)) paint(head + '<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p></section>'); return; }
     if (stale(token)) return;
   }
-  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.') + '</section>');
+  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.').replace('class="panel glass"', 'class="panel glass radio-grid"') + '</section>');
 }
 
 /* Podcast */
