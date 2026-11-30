@@ -1346,13 +1346,53 @@ function mergeBackup(d) {
   if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
   save(); render();
 }
-function exportBackup() {
-  const data = backupData();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `avido-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Backup exportado');
+// Exporta o backup de um jeito que funcione em cada lugar:
+// APK: salva o arquivo e abre o menu de compartilhar do Android (Drive, Arquivos, WhatsApp…)
+// iPhone: abre o menu de compartilhar, com "Salvar em Arquivos"
+// Android no navegador e computador: baixa o arquivo para a pasta Downloads
+async function exportBackup() {
+  const json = JSON.stringify(backupData(), null, 2);
+  const name = `avido-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  if (NATIVE) {
+    const FS = CAP.Plugins.Filesystem, SH = CAP.Plugins.Share;
+    try {
+      const r = await FS.writeFile({ path: name, data: json, directory: 'CACHE', encoding: 'utf8' });
+      await SH.share({ title: 'Backup do Ávido', text: 'Backup do Ávido', files: [r.uri], dialogTitle: 'Salvar o backup em…' });
+      toast('Escolha onde guardar: Drive, Arquivos ou outro app');
+    } catch (e) {
+      if (/cancel/i.test((e && e.message) || '')) return;
+      showBackupText(json);
+    }
+    return;
+  }
+  const file = new File([json], name, { type: 'application/json' });
+  if (IS_IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Backup do Ávido' }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    toast('Backup salvo na pasta Downloads');
+  } catch (e) { showBackupText(json); }
 }
+// Último recurso: mostra o backup como texto para copiar
+function showBackupText(json) {
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="Backup em texto"><strong>Copie o seu backup</strong>
+    <p>Não consegui salvar o arquivo neste aparelho. Copie o texto abaixo e guarde numa nota ou envie para você mesmo.</p>
+    <textarea id="backupText" readonly style="width:100%;height:160px;border-radius:12px;border:1px solid var(--glass-line);background:var(--glass-strong);color:var(--text);font:12px ui-monospace,monospace;padding:10px">${esc(json)}</textarea>
+    <button class="btn primary" data-copy="1">Copiar</button><button class="btn" data-sheet="cancel">Fechar</button></div>`;
+  sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open'));
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest || !e.target.closest('[data-copy]')) return;
+  const t = $('#backupText'); if (!t) return;
+  try { await navigator.clipboard.writeText(t.value); toast('Backup copiado'); }
+  catch (err) { t.focus(); t.select(); toast('Texto selecionado: toque em Copiar'); }
+});
 $('#fileBackup').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
