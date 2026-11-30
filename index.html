@@ -425,7 +425,38 @@ main { touch-action: pan-y; }
 .fp-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 .fp-chip { border: 0; border-radius: 999px; padding: 9px 14px; background: rgba(255,255,255,.16); color: #fff; font: 700 13px var(--font-body); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .fp-chip.on { background: #fff; color: #111318; }
+.fp-chip svg { width: 16px; height: 16px; }
+.qsheet .qbtns .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .sheet .choice { width: 100%; text-align: left; }
+
+/* Ordem dos episódios */
+.ep-tools { display: grid; gap: 10px; }
+.ep-tools .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ep-tools .btn.link { padding: 6px 2px; font-weight: 700; }
+.ep-tools .btn.small { padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.ep-tools .btn.small svg { width: 15px; height: 15px; }
+.icon-btn.q-on { color: var(--accent); }
+.grip { width: 34px; height: 40px; flex: 0 0 auto; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 10px; -webkit-user-select: none; user-select: none; }
+.grip:active { cursor: grabbing; }
+.sorting { -webkit-user-select: none; user-select: none; }
+.dragging-row { background: var(--chip); border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18); position: relative; z-index: 2; border-top-color: transparent !important; }
+.dragging-row + .item { border-top-color: transparent; }
+.item.reorder { gap: 6px; }
+.item.reorder .meta { cursor: default; }
+.item .num { width: 26px; flex: 0 0 auto; text-align: center; color: var(--muted); font: 700 12px var(--font-body); font-variant-numeric: tabular-nums; }
+
+/* Fila de reprodução */
+.qsheet { max-height: calc(100dvh - 40px - var(--sat, env(safe-area-inset-top, 0px))); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.qsheet .qhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.qsheet .qhead small { color: var(--muted); font-size: 13px; }
+.qlist { overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; min-height: 0; }
+.qlist .item { padding: 8px 0; gap: 8px; }
+.qlist .item .art { width: 44px; height: 44px; }
+.qlist .item.first .meta strong::before { content: "A seguir · "; color: var(--accent); }
+.qsheet .qbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qsheet .qbtns .btn { padding: 12px 8px; }
+.qempty { color: var(--muted); font-size: 14px; padding: 8px 0 14px; margin: 0; }
+.q-next { display: grid; gap: 0; }
 @media (max-height: 640px) { .fp-ctrls { margin: 16px 0 4px; } .fp-prog, .fp-live { margin-top: 14px; } .fp-play { width: 70px; height: 70px; } }
 
 /* iPhone: campos com 16px evitam o zoom automático do Safari ao digitar */
@@ -607,6 +638,14 @@ const I = {
   ext: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
   back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
+  queue: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h11M4 11h11M4 16h7M18 13v7M14.5 16.5h7"/></svg>',
+  queueOn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 11h11M4 16h6M14 17l2.5 2.5L21 14"/></svg>',
+  grip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
+  up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+  dn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  sort: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>',
+  next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.85l9.3-6.4a1 1 0 0 0 0-1.7L6.5 4.75A1 1 0 0 0 5 5.6Z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
 
@@ -616,6 +655,9 @@ const blank = () => ({ radios: [], podcasts: [], feeds: [], cats: [], tab: 'radi
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 S.hist = Object.assign({ radios: [], episodes: [], articles: [] }, S.hist || {});
+S.queue = Array.isArray(S.queue) ? S.queue : [];   // fila de reprodução (episódios de qualquer podcast)
+S.epSort = S.epSort || {};                         // ordem escolhida por podcast: { by: 'date'|'name'|'custom', dir: 'asc'|'desc' }
+S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} };
 
 function toast(msg) {
@@ -678,6 +720,7 @@ function playItem(item) {
   now = item; S.last = Object.assign({}, item, { src: undefined });
   if (item.kind === 'radio') pushHist('radios', { id: item.id, name: item.name, sub: item.sub, url: item.url, img: item.img, at: Date.now() }, 'id');
   else {
+    if (inQueue(item.id)) { S.queue = S.queue.filter(x => x.id !== item.id); setTimeout(queueChanged, 0); }
     const prev = S.hist.episodes.find(x => x.id === item.id);
     pushHist('episodes', { id: item.id, name: item.name, podName: item.sub, url: item.url, img: item.img, pod: item.pod, pos: prev ? prev.pos : 0, dur: prev ? prev.dur : 0, at: Date.now() }, 'id');
     // Continua de onde parou
@@ -739,7 +782,10 @@ $('#pSeek').addEventListener('input', e => {
   if (isFinite(audio.duration)) audio.currentTime = e.target.value / 100 * audio.duration;
 });
 ['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { if (MS) MS.setPlaybackState({ playbackState: audio.paused ? 'paused' : 'playing' }).catch(() => {}); renderPlayer(); refreshPlayButtons(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; }));
-audio.addEventListener('ended', () => { if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } } });
+audio.addEventListener('ended', () => {
+  if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } }
+  if (S.queue.length) playNext(); // a fila segue sozinha
+});
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
 $('#pToggle').onclick = togglePlay;
 $('#pFav').onclick = () => {
@@ -758,9 +804,10 @@ function setMediaSession() {
       acts.seekbackward = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); };
       acts.seekforward = () => { audio.currentTime = audio.currentTime + 30; };
     }
+    acts.nexttrack = () => { if (!playNext()) toast('A fila está vazia'); };
     if (!setMediaSession.wired) {
       setMediaSession.wired = true;
-      ['play', 'pause', 'stop', 'seekbackward', 'seekforward'].forEach(a => { try { MS.setActionHandler({ action: a }, () => (setMediaSession.acts[a] || (() => {}))()); } catch (e) {} });
+      ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'nexttrack'].forEach(a => { try { MS.setActionHandler({ action: a }, () => (setMediaSession.acts[a] || (() => {}))()); } catch (e) {} });
     }
     setMediaSession.acts = acts;
     return;
@@ -775,7 +822,8 @@ function setMediaSession() {
     h.seekbackward = () => audio.currentTime = Math.max(0, audio.currentTime - 15);
     h.seekforward = () => audio.currentTime = audio.currentTime + 30;
   }
-  ['play', 'pause', 'stop', 'seekbackward', 'seekforward'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, h[a] || null); } catch (e) {} });
+  if (S.queue.length) h.nexttrack = () => playNext();
+  ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'nexttrack'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, h[a] || null); } catch (e) {} });
 }
 function refreshPlayButtons() {
   document.querySelectorAll('[data-play]').forEach(b => {
@@ -826,14 +874,200 @@ function podRow(p) {
     <div class="meta" data-act="open-pod" data-key="p:${esc(p.id)}"><strong>${esc(p.name)}</strong><small>${esc(p.author || p.genre || 'Podcast')}</small></div>
     <div class="acts"><button class="icon-btn" data-act="fav-pod" data-key="p:${esc(p.id)}" data-fav="podcast:${esc(p.id)}"></button></div></div>`;
 }
-function epRow(e) {
+const epDate = e => { const d = e.date ? new Date(e.date) : null; if (!d || isNaN(d)) return ''; const o = { day: '2-digit', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('pt-BR', o); };
+function epRow(e, reorder, n) {
   registry.set('e:' + e.id, e);
-  const d = e.date ? new Date(e.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '';
-  return `<div class="item">
-    <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc([d, e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '))}<span class="offline-tag" data-offline="${esc(e.id)}" hidden>Baixado</span></small></div>
-    <div class="acts"><button class="icon-btn" data-act="dl-ep" data-key="e:${esc(e.id)}" data-dl="${esc(e.id)}" aria-label="Baixar episódio"></button><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
+  const sub = esc([epDate(e), e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '));
+  const k = `e:${esc(e.id)}`;
+  if (reorder) return `<div class="item reorder" data-sort-id="${esc(e.id)}">
+    <button class="grip" aria-label="Arrastar para mudar a ordem">${I.grip}</button>
+    <span class="num">${n}</span>
+    <div class="meta"><strong>${esc(e.name)}</strong><small>${sub}</small></div>
+    <div class="acts"><button class="icon-btn" data-act="ep-move" data-dir="-1" aria-label="Subir">${I.up}</button><button class="icon-btn" data-act="ep-move" data-dir="1" aria-label="Descer">${I.dn}</button></div></div>`;
+  return `<div class="item" data-sort-id="${esc(e.id)}">
+    <div class="meta" data-act="play-ep" data-key="${k}"><strong>${esc(e.name)}</strong><small>${sub}<span class="offline-tag" data-offline="${esc(e.id)}" hidden>Baixado</span></small></div>
+    <div class="acts"><button class="icon-btn" data-act="queue-ep" data-key="${k}" data-q="${esc(e.id)}" aria-label="Adicionar à fila"></button><button class="icon-btn" data-act="dl-ep" data-key="${k}" data-dl="${esc(e.id)}" aria-label="Baixar episódio"></button><button class="icon-btn play" data-act="play-ep" data-key="${k}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
 }
 const listPanel = (rows, emptyMsg) => `<div class="panel glass">${rows.length ? rows.join('') : `<div class="empty">${esc(emptyMsg)}</div>`}</div>`;
+
+/* ---------- Ordem dos episódios ---------- */
+const SORTS = { date: 'Data', name: 'A–Z', custom: 'Personalizada' };
+let reorderPod = null; // podcast com a edição de ordem aberta
+const epSortOf = id => Object.assign({ by: 'date', dir: 'desc' }, S.epSort[id] || {});
+const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }); // "Ep. 2" antes de "Ep. 10"
+const dateOf = e => { const t = Date.parse(e.date || ''); return isNaN(t) ? 0 : t; };
+function sortEps(eps, podId) {
+  const s = epSortOf(podId), list = eps.slice();
+  if (s.by === 'custom') {
+    const pos = new Map((S.epOrder[podId] || []).map((id, i) => [id, i]));
+    // Episódios que saíram depois da ordem montada entram no topo, do mais novo para o mais antigo
+    const fresh = list.filter(e => !pos.has(e.id)).sort((a, b) => dateOf(b) - dateOf(a));
+    return fresh.concat(list.filter(e => pos.has(e.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)));
+  }
+  list.sort(s.by === 'name' ? (a, b) => collator.compare(a.name || '', b.name || '') || dateOf(a) - dateOf(b) : (a, b) => dateOf(a) - dateOf(b));
+  return s.dir === 'desc' ? list.reverse() : list;
+}
+function setEpSort(p, by) {
+  if (!p || !SORTS[by]) return;
+  const cur = epSortOf(p.id);
+  if (by === cur.by) { if (by === 'custom') { reorderPod = reorderPod === p.id ? null : p.id; render(); } return; }
+  // A ordem personalizada começa a partir da ordem que está na tela
+  if (by === 'custom' && !(S.epOrder[p.id] || []).length) S.epOrder[p.id] = sortEps(cache.episodes[p.id] || [], p.id).map(e => e.id);
+  S.epSort[p.id] = { by, dir: by === 'name' ? 'asc' : 'desc' };
+  reorderPod = by === 'custom' ? p.id : null;
+  save(); render();
+  if (by === 'custom') toast('Arraste pelos pontinhos ou use as setas');
+}
+function saveOrderFrom(list) {
+  const key = list.dataset.sortable || '';
+  const rows = [...list.querySelectorAll(':scope > [data-sort-id]')], ids = rows.map(x => x.dataset.sortId);
+  rows.forEach((r, i) => { const n = r.querySelector('.num'); if (n) n.textContent = i + 1; r.classList.toggle('first', key === 'queue' && i === 0); });
+  if (key === 'queue') {
+    const m = new Map(S.queue.map(x => [x.id, x]));
+    S.queue = ids.map(id => m.get(id)).filter(Boolean).concat(S.queue.filter(x => !ids.includes(x.id)));
+    save(); queueChanged(true);
+  } else if (key.startsWith('eps:')) { S.epOrder[key.slice(4)] = ids; save(); }
+}
+function moveRow(row, dir) {
+  if (!row) return;
+  const list = row.parentElement, sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+  if (!sib || !sib.dataset.sortId) return;
+  if (dir < 0) list.insertBefore(row, sib); else list.insertBefore(sib, row);
+  saveOrderFrom(list);
+  const btn = row.querySelector(`[data-dir="${dir}"]`); if (btn) btn.focus({ preventScroll: true });
+  row.scrollIntoView({ block: 'nearest' });
+}
+const heardAll = e => { const h = S.hist.episodes.find(x => x.id === e.id); return !!(h && h.dur && h.pos >= h.dur - 20); };
+function playAllInOrder() {
+  const p = openPod; if (!p) return;
+  const all = sortEps(cache.episodes[p.id] || [], p.id), list = all.filter(e => !heardAll(e)), skipped = all.length - list.length;
+  if (!list.length) { toast('Você já ouviu todos estes episódios'); return; }
+  const note = skipped ? ` Os ${skipped} já ouvidos ficaram de fora.` : '';
+  const start = () => {
+    const [first, ...rest] = list;
+    S.queue = rest.map(qItem); save();
+    if (now && now.kind === 'episode' && now.id === first.id) { if (isPausedNow()) togglePlay(); queueChanged(); } else playEpisode(first);
+    toast(`Tocando ${list.length} ${list.length === 1 ? 'episódio' : 'episódios'} nesta ordem.${note}`);
+  };
+  const append = () => {
+    const ids = new Set(list.map(e => e.id));
+    S.queue = S.queue.filter(x => !ids.has(x.id)).concat(list.filter(e => !(now && now.id === e.id)).map(qItem)); save(); queueChanged();
+    toast(`${list.length} episódios foram para o fim da fila.${note}`);
+  };
+  if (!S.queue.length) { start(); return; }
+  openChoices('Tocar nesta ordem', `Sua fila já tem ${S.queue.length} ${S.queue.length === 1 ? 'episódio' : 'episódios'}.`, [
+    { label: 'Tocar agora e substituir a fila', fn: start },
+    { label: 'Adicionar ao fim da fila', fn: append }
+  ]);
+}
+
+/* ---------- Fila de reprodução ---------- */
+const qItem = e => ({ id: e.id, name: e.name, podName: e.podName || (e.pod && e.pod.name) || e.sub || '', url: e.url, img: e.img, pod: e.pod, len: e.len || 0, date: e.date });
+const inQueue = id => S.queue.some(x => x.id === id);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function queueAdd(e, next) {
+  if (!now) { playEpisode(e); return; } // nada no player: já começa a tocar
+  if (now.kind === 'episode' && now.id === e.id) { toast('Este episódio já está tocando'); return; }
+  S.queue = S.queue.filter(x => x.id !== e.id);
+  if (next) S.queue.unshift(qItem(e)); else S.queue.push(qItem(e));
+  save(); queueChanged();
+  toast(next ? 'Vai tocar a seguir' : `Adicionado à fila · ${plural(S.queue.length, 'episódio', 'episódios')}`);
+}
+function queueRemove(id) { S.queue = S.queue.filter(x => x.id !== id); save(); queueChanged(); toast('Tirado da fila'); }
+function playNext() {
+  const n = S.queue[0]; if (!n) return false;
+  if (now && now.kind === 'episode' && now.id === n.id) { S.queue.shift(); save(); return playNext(); }
+  playEpisode(n); // ao tocar, o episódio sai da fila
+  return true;
+}
+function queueMenu(e) {
+  if (!e) return;
+  if (now && now.kind === 'episode' && now.id === e.id) { toast('Este episódio já está tocando'); return; }
+  const on = inQueue(e.id);
+  const items = [
+    { label: 'Tocar a seguir', fn: () => queueAdd(e, true) },
+    { label: on ? 'Mover para o fim da fila' : 'Adicionar ao fim da fila', fn: () => queueAdd(e, false) }
+  ];
+  if (on) items.push({ label: 'Tirar da fila', fn: () => queueRemove(e.id) });
+  if (S.queue.length) items.push({ label: `Ver a fila (${S.queue.length})`, fn: () => setTimeout(openQueue, 200) });
+  openChoices(e.name, e.podName || '', items);
+}
+function refreshQueueButtons() {
+  document.querySelectorAll('[data-q]').forEach(b => {
+    const on = inQueue(b.dataset.q);
+    b.classList.toggle('q-on', on); b.innerHTML = on ? I.queueOn : I.queue;
+    b.setAttribute('aria-label', on ? 'Na fila: ver opções' : 'Adicionar à fila');
+  });
+}
+function queueChanged(fromSheet) {
+  refreshQueueButtons();
+  if (now) setMediaSession();
+  if (fullOpen) renderFull();
+  if (sheet.queueOpen && !fromSheet) paintQueue();
+  if (tab === 'inicio' && !query.trim() && !editingName) render();
+}
+const fmtLong = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+function paintQueue() {
+  const q = S.queue, ms = q.reduce((a, x) => a + (x.len || 0), 0);
+  const old = sheet.querySelector('.qlist'), top = old ? old.scrollTop : 0;
+  sheet.innerHTML = `<div class="sheet glass qsheet" role="dialog" aria-modal="true" aria-label="Fila de reprodução">
+    <div class="qhead"><strong>Fila</strong><small>${q.length ? plural(q.length, 'episódio', 'episódios') + (ms ? ' · ' + fmtLong(ms) : '') : ''}</small></div>
+    ${q.length ? `<div class="qlist" data-sortable="queue">${q.map((e, i) => `<div class="item ${i ? '' : 'first'}" data-sort-id="${esc(e.id)}">
+        <button class="grip" aria-label="Arrastar para mudar a ordem">${I.grip}</button>
+        <div class="art">${artHTML(e.img, e.name)}</div>
+        <div class="meta" data-qa="play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc([e.podName, e.len ? fmt(e.len / 1000) : ''].filter(Boolean).join(' · '))}</small></div>
+        <button class="icon-btn" data-qa="rm" data-id="${esc(e.id)}" aria-label="Tirar da fila">${I.x}</button></div>`).join('')}</div>`
+      : '<p class="qempty">A fila está vazia. Toque no ícone de lista ao lado de qualquer episódio, de qualquer podcast, para escolher o que toca depois.</p>'}
+    ${q.length ? `<div class="qbtns"><button class="btn primary" data-qa="next">${I.next} Próximo</button><button class="btn" data-qa="clear">Limpar fila</button></div>` : ''}
+    <button class="btn" data-sheet="cancel">Fechar</button></div>`;
+  const l = sheet.querySelector('.qlist'); if (l) l.scrollTop = top;
+}
+function openQueue() {
+  sheet.queueOpen = true; sheet.choices = null; paintQueue();
+  sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open'));
+}
+
+/* ---------- Arrastar para reordenar (episódios e fila) ---------- */
+(() => {
+  let drag = null;
+  const scroller = el => { for (let p = el; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight) return p; } return null; };
+  const rowsOf = list => [...list.querySelectorAll(':scope > [data-sort-id]')];
+  function place() {
+    const { row, list, y } = drag;
+    let before = null;
+    for (const s of rowsOf(list)) { if (s === row) continue; const b = s.getBoundingClientRect(); if (y < b.top + b.height / 2) { before = s; break; } }
+    if (before) { if (row.nextElementSibling !== before) list.insertBefore(row, before); }
+    else { const rows = rowsOf(list), last = rows[rows.length - 1]; if (last !== row) last.after(row); }
+  }
+  function tick() {
+    if (!drag) return;
+    const r = drag.sc ? drag.sc.getBoundingClientRect() : { top: 70, bottom: innerHeight - 150 }; // fora da lista: deixa espaço para o topo, o player e as abas
+    const edge = 56; let dy = 0;
+    if (drag.y < r.top + edge) dy = -Math.ceil((r.top + edge - drag.y) / 5);
+    else if (drag.y > r.bottom - edge) dy = Math.ceil((drag.y - (r.bottom - edge)) / 5);
+    if (dy) { dy = Math.max(-18, Math.min(18, dy)); if (drag.sc) drag.sc.scrollTop += dy; else window.scrollBy(0, dy); place(); }
+    drag.raf = requestAnimationFrame(tick);
+  }
+  document.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grip'); if (!g || (e.button && e.button !== 0)) return;
+    const row = g.closest('[data-sort-id]'), list = row && row.parentElement;
+    if (!list || !list.dataset.sortable) return;
+    e.preventDefault();
+    drag = { row, list, g, pid: e.pointerId, y: e.clientY, sc: scroller(list), start: rowsOf(list).indexOf(row) };
+    row.classList.add('dragging-row'); list.classList.add('sorting');
+    try { g.setPointerCapture(e.pointerId); } catch (err) {}
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
+    drag.raf = requestAnimationFrame(tick);
+  });
+  document.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.pid) return; drag.y = e.clientY; place(); });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const { row, list, raf, start } = drag; drag = null; cancelAnimationFrame(raf);
+    row.classList.remove('dragging-row'); list.classList.remove('sorting');
+    if (rowsOf(list).indexOf(row) !== start) saveOrderFrom(list);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
 
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.news')) { e.preventDefault(); e.target.click(); } });
 app.addEventListener('click', e => {
@@ -851,7 +1085,15 @@ app.addEventListener('click', e => {
     case 'dl-ep': if (dl.get(d.id)?.status === 'done') { goTab('inicio'); toast('Seus downloads ficam no Início'); } else downloadEpisode(d); break;
     case 'play-dl': playEpisode(d); break;
     case 'del-dl': deleteDownload(b.dataset.id); break;
-    case 'back': openPod = null; render(); break;
+    case 'back': openPod = null; reorderPod = null; render(); break;
+    case 'queue-ep': queueMenu(d); break;
+    case 'open-queue': openQueue(); break;
+    case 'q-play': { const it = S.queue.find(x => x.id === b.dataset.id); if (it) playEpisode(it); break; }
+    case 'ep-sort': setEpSort(openPod, b.dataset.by); break;
+    case 'ep-dir': { const s = epSortOf(openPod.id); S.epSort[openPod.id] = { by: s.by, dir: s.dir === 'asc' ? 'desc' : 'asc' }; save(); render(); break; }
+    case 'ep-reorder': reorderPod = reorderPod === openPod.id ? null : openPod.id; render(); if (reorderPod) toast('Arraste pelos pontinhos ou use as setas'); break;
+    case 'ep-move': moveRow(b.closest('[data-sort-id]'), +b.dataset.dir); break;
+    case 'ep-playall': playAllInOrder(); break;
     case 'chip': podChip = b.dataset.chip; render(); break;
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
@@ -904,7 +1146,7 @@ function render() {
   $('#q').placeholder = placeholders[tab];
   ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu })[tab](token);
 }
-function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); enhanceRows(); }
+function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
 
 /* Rádio */
@@ -957,12 +1199,21 @@ async function viewEpisodes(token, p) {
   registry.set('p:' + p.id, p);
   paint(head + I.spin);
   try {
-    const eps = cache.episodes[p.id] || (cache.episodes[p.id] = (await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(p.id)}&entity=podcastEpisode&limit=40&country=BR`)).results
+    const eps = cache.episodes[p.id] || (cache.episodes[p.id] = (await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(p.id)}&entity=podcastEpisode&limit=200&country=BR`)).results
       .filter(x => x.wrapperType === 'podcastEpisode' && x.episodeUrl)
       .map(x => ({ id: String(x.trackId), name: x.trackName, url: x.episodeUrl.replace(/^http:/, 'https:'), date: x.releaseDate, len: x.trackTimeMillis, img: x.artworkUrl600 || p.img, podName: p.name, pod: p })));
     if (stale(token)) return;
     registry.set('p:' + p.id, p);
-    paint(head + `<section><h2 class="sec">Episódios recentes</h2>${listPanel(eps.map(epRow), 'Nenhum episódio disponível.')}</section>`);
+    const s = epSortOf(p.id), reorder = reorderPod === p.id && s.by === 'custom';
+    const list = sortEps(eps, p.id);
+    const dirLabel = s.by === 'name' ? (s.dir === 'asc' ? 'A → Z' : 'Z → A') : (s.dir === 'asc' ? 'Mais antigos primeiro' : 'Mais recentes primeiro');
+    const tools = eps.length ? `<div class="ep-tools">
+      <div class="chips" role="group" aria-label="Ordenar episódios">${Object.entries(SORTS).map(([k, v]) => `<button class="chip ${s.by === k ? 'on' : ''}" data-act="ep-sort" data-by="${k}" aria-pressed="${s.by === k}">${v}</button>`).join('')}</div>
+      <div class="row">${s.by === 'custom'
+        ? `<button class="btn ${reorder ? 'primary' : ''} small" data-act="ep-reorder">${reorder ? `${I.check} Concluir` : `${I.sort} Editar ordem`}</button>`
+        : `<button class="btn link" data-act="ep-dir" aria-label="Inverter a ordem">${I.sort} ${dirLabel}</button>`}
+        ${reorder ? '' : `<button class="btn small" data-act="ep-playall">${I.play} Tocar nesta ordem</button>`}</div></div>` : '';
+    paint(head + tools + `<section><h2 class="sec">${eps.length ? `${eps.length} episódios` : 'Episódios'}</h2>${listPanel(list.map((e, i) => epRow(e, reorder, i + 1)), 'Nenhum episódio disponível.').replace('class="panel glass"', `class="panel glass" data-sortable="eps:${esc(p.id)}"`)}</section>`);
   } catch (e) { if (!stale(token)) paint(head + '<p class="hint">Não consegui carregar os episódios agora.</p>'); }
 }
 
@@ -1013,7 +1264,11 @@ async function viewInicio(token) {
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
     : `<h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1>`;
+  const upNext = S.queue.length ? `<section><h2 class="sec">A seguir <button class="btn link" data-act="open-queue">Ver fila (${S.queue.length})</button></h2>${listPanel(S.queue.slice(0, 3).map(e =>
+      `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
+       <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
   paint(`${hello}
+    ${upNext}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
     <section><h2 class="sec">Episódios baixados${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${dlList.length ? listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), '') : `<div class="panel glass empty-cta"><p>Toque na seta ao lado de um episódio para ouvir sem internet.</p>${goBtn('Explorar', 'podcast')}</div>`}</section>
@@ -1410,13 +1665,16 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '' });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder });
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
+  // Ordens dos episódios: o que já existe no aparelho tem prioridade
+  Object.entries(d.epSort || {}).forEach(([k, v]) => { if (!S.epSort[k]) S.epSort[k] = v; });
+  Object.entries(d.epOrder || {}).forEach(([k, v]) => { if (!S.epOrder[k] && Array.isArray(v)) S.epOrder[k] = v; });
   if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
   save(); render();
 }
@@ -1675,16 +1933,28 @@ function deleteCategory(name) {
 const sheet = $('#sheet');
 function openSheet(title, text, actionLabel, onAction) {
   sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong><p>${esc(text)}</p><button class="btn danger" data-sheet="ok">${esc(actionLabel)}</button><button class="btn" data-sheet="cancel">Cancelar</button></div>`;
-  sheet.hidden = false; sheet.onAction = onAction;
+  sheet.hidden = false; sheet.onAction = onAction; sheet.queueOpen = false;
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
-function closeSheet() { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; sheet.innerHTML = ''; }, 180); }
+// Só esvazia se nenhuma outra folha abriu nesse meio-tempo (ex.: "Ver a fila" logo depois de um menu)
+function closeSheet() { sheet.classList.remove('open'); sheet.queueOpen = false; const t = closeSheet.t = Date.now(); setTimeout(() => { if (closeSheet.t !== t || sheet.classList.contains('open')) return; sheet.hidden = true; sheet.innerHTML = ''; }, 180); }
 function openChoices(title, text, items) {
   sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong>${text ? `<p>${esc(text)}</p>` : ''}${items.map((it, i) => `<button class="btn choice ${it.on ? 'primary' : ''}" data-choice="${i}">${esc(it.label)}</button>`).join('')}<button class="btn" data-sheet="cancel">Cancelar</button></div>`;
-  sheet.hidden = false; sheet.choices = items;
+  sheet.hidden = false; sheet.choices = items; sheet.queueOpen = false;
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
 sheet.addEventListener('click', e => {
+  const qa = e.target.closest('[data-qa]');
+  if (qa) {
+    const id = qa.dataset.id;
+    switch (qa.dataset.qa) {
+      case 'play': { const it = S.queue.find(x => x.id === id); if (it) playEpisode(it); break; }
+      case 'rm': queueRemove(id); break;
+      case 'next': playNext(); break;
+      case 'clear': openChoices('Limpar a fila?', `${plural(S.queue.length, 'episódio sai', 'episódios saem')} da fila. O que está tocando continua.`, [{ label: 'Limpar fila', fn: () => { S.queue = []; save(); queueChanged(); toast('Fila limpa'); } }]); break;
+    }
+    return;
+  }
   const c = e.target.closest('[data-choice]');
   if (c) { const it = sheet.choices[+c.dataset.choice]; closeSheet(); it && it.fn(); return; }
   const b = e.target.closest('[data-sheet]');
@@ -1714,7 +1984,7 @@ let longPressAt = 0;
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
 
 /* ---------- Chromecast (Google Cast) ---------- */
-let castCtx = null, castPlayer = null, castCtrl = null, castSavedAt = 0;
+let castCtx = null, castPlayer = null, castCtrl = null, castSavedAt = 0, castLast = { t: 0, d: 0 };
 const isCasting = () => !!(castCtx && castCtx.getCurrentSession());
 const isPausedNow = () => isCasting() ? !castPlayer.isMediaLoaded || castPlayer.isPaused : audio.paused;
 const castDeviceName = () => { try { return isCasting() ? castCtx.getCurrentSession().getCastDevice().friendlyName : ''; } catch (e) { return ''; } };
@@ -1722,6 +1992,7 @@ const castMediaUrl = () => { try { return castCtx.getCurrentSession().getMediaSe
 function castType(url) { return /\.aac(\?|$)|aacp/i.test(url) ? 'audio/aac' : /\.ogg(\?|$)/i.test(url) ? 'audio/ogg' : 'audio/mpeg'; }
 function castLoad(item, startAt) {
   const session = castCtx && castCtx.getCurrentSession(); if (!session || !item) return;
+  castLast = { t: 0, d: 0 };
   const info = new chrome.cast.media.MediaInfo(item.url, castType(item.url)); // sempre a versão online, o Chromecast busca o áudio sozinho
   info.streamType = item.kind === 'radio' ? chrome.cast.media.StreamType.LIVE : chrome.cast.media.StreamType.BUFFERED;
   const md = new chrome.cast.media.MusicTrackMediaMetadata();
@@ -1763,9 +2034,14 @@ function initCast() {
     });
     const E = cast.framework.RemotePlayerEventType;
     castCtrl.addEventListener(E.IS_PAUSED_CHANGED, () => { renderPlayer(); refreshPlayButtons(); });
-    castCtrl.addEventListener(E.IS_MEDIA_LOADED_CHANGED, () => { renderPlayer(); refreshPlayButtons(); });
+    castCtrl.addEventListener(E.IS_MEDIA_LOADED_CHANGED, () => {
+      // Episódio terminou no Chromecast: a fila segue
+      if (!castPlayer.isMediaLoaded && now && now.kind === 'episode' && castLast.d && castLast.t >= castLast.d - 5 && S.queue.length) { castLast = { t: 0, d: 0 }; playNext(); }
+      renderPlayer(); refreshPlayButtons();
+    });
     castCtrl.addEventListener(E.CURRENT_TIME_CHANGED, () => {
       if (!now || now.kind === 'radio' || !castPlayer.duration) return;
+      castLast = { t: castPlayer.currentTime, d: castPlayer.duration };
       $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
       if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
       updateFullTime(castPlayer.currentTime, castPlayer.duration);
@@ -1831,6 +2107,7 @@ function renderFull() {
       </div>
       <div class="fp-bottom">
         ${live ? '<span></span>' : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
+        <button class="fp-chip ${S.queue.length ? 'on' : ''}" data-fp="queue" aria-label="Fila de reprodução">${I.queue}<span>${S.queue.length ? `Fila · ${S.queue.length}` : 'Fila'}</span></button>
         <button class="fp-chip ${sleepEnd ? 'on' : ''}" data-fp="sleep" aria-label="Timer para desligar">${I.timer}<span id="fpSleep">${sleepLabel()}</span></button>
       </div>
     </div>`;
@@ -1885,6 +2162,7 @@ full.addEventListener('click', e => {
     case 'back': seekBy(-15); break;
     case 'fwd': seekBy(30); break;
     case 'fav': $('#pFav').click(); break;
+    case 'queue': openQueue(); break;
     case 'pod': { const p = now.pod; closeFull(false); setTimeout(() => { openPod = p; goTab('podcast'); render(); }, 50); break; }
     case 'speed': {
       const opts = [0.8, 1, 1.25, 1.5, 1.75, 2];
@@ -2050,7 +2328,7 @@ document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { if
   const W = () => window.innerWidth || 360;
   app.addEventListener('touchstart', e => {
     const ex = e.touches[0] && e.touches[0].clientX;
-    if (e.touches.length !== 1 || ex < 24 || ex > window.innerWidth - 24 || e.target.closest('.chips, .sources, .shelf, input, .progress, textarea')) { sx = null; return; }
+    if (e.touches.length !== 1 || ex < 24 || ex > window.innerWidth - 24 || e.target.closest('.chips, .sources, .shelf, input, .progress, textarea, .grip, .sorting')) { sx = null; return; }
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); axis = null; dx = 0; view = app.querySelector('.view');
   }, { passive: true });
   app.addEventListener('touchmove', e => {
