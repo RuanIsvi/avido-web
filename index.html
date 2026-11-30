@@ -469,28 +469,30 @@ body { overscroll-behavior-y: none; }
   .sheet { margin-bottom: 24px; }
 }
 
-/* Computador: "Suas favoritas" e "Populares no Brasil" em blocos */
+/* Computador: rádios (favoritas e populares) e podcasts em blocos */
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .panel.radio-grid {
+  .panel.card-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px;
     padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
   }
-  .radio-grid .item {
+  .card-grid .item {
     position: relative; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 12px;
     border: 1px solid var(--glass-line); border-radius: 20px; background: var(--glass); box-shadow: var(--glass-shadow);
     -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
     transition: transform .15s, border-color .15s, background .15s;
   }
-  .radio-grid .item:first-child { border-top: 1px solid var(--glass-line); }
-  .radio-grid .item:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-line)); }
-  .radio-grid .item .art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; font-size: 30px; }
-  .radio-grid .item .meta { min-height: 52px; }
-  .radio-grid .item .meta strong { font-size: 14.5px; }
-  .radio-grid .item .acts { position: absolute; top: 18px; right: 18px; flex-direction: column; gap: 6px; }
-  .radio-grid .item .acts .icon-btn { width: 36px; height: 36px; background: var(--glass-strong); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
-  .radio-grid .item .acts .icon-btn.play.on { background: var(--accent); }
-  .radio-grid .empty { grid-column: 1 / -1; }
+  .card-grid .item:first-child { border-top: 1px solid var(--glass-line); }
+  .card-grid .item:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-line)); }
+  .card-grid .item .art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; font-size: 30px; }
+  .card-grid .item .meta { min-height: 52px; }
+  .card-grid .item .meta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* o cartão inteiro abre/toca */
+  .card-grid .item .acts { z-index: 1; }
+  .card-grid .item .meta strong { font-size: 14.5px; }
+  .card-grid .item .acts { position: absolute; top: 18px; right: 18px; flex-direction: column; gap: 6px; }
+  .card-grid .item .acts .icon-btn { width: 36px; height: 36px; background: var(--glass-strong); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .card-grid .item .acts .icon-btn.play.on { background: var(--accent); }
+  .card-grid .empty { grid-column: 1 / -1; }
 }
 
 /* Player em tela cheia na horizontal (computador e tablet deitado): capa à esquerda, controles à direita */
@@ -917,7 +919,7 @@ async function viewRadio(token) {
     } catch (e) { if (!stale(token)) paint(`<h1 class="page">Rádio</h1><p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>`); }
     return;
   }
-  const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass radio-grid">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
+  const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass card-grid">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
   const head = `<h1 class="page">Rádio</h1>${favs}<section><h2 class="sec">Populares no Brasil</h2>`;
   if (!cache.popular) {
     paint(head + I.spin + '</section>');
@@ -925,7 +927,7 @@ async function viewRadio(token) {
     catch (e) { if (!stale(token)) paint(head + '<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p></section>'); return; }
     if (stale(token)) return;
   }
-  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.').replace('class="panel glass"', 'class="panel glass radio-grid"') + '</section>');
+  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.').replace('class="panel glass"', 'class="panel glass card-grid"') + '</section>');
 }
 
 /* Podcast */
@@ -944,7 +946,8 @@ async function viewPodcast(token) {
       list = cache.chip[term] || (cache.chip[term] = (await jsonp(`https://itunes.apple.com/search?media=podcast&country=BR&limit=30&term=${encodeURIComponent(term)}`)).results.map(mapPod));
     }
     if (stale(token)) return;
-    paint(`<h1 class="page">${title}</h1>${q ? '' : chips}<section>${listPanel(list.map(podRow), 'Nenhum podcast encontrado.')}</section>`);
+    const panel = listPanel(list.map(podRow), 'Nenhum podcast encontrado.');
+    paint(`<h1 class="page">${title}</h1>${q ? '' : chips}<section>${q ? panel : panel.replace('class="panel glass"', 'class="panel glass card-grid"')}</section>`);
   } catch (e) { if (!stale(token)) paint(`<h1 class="page">${title}</h1>${q ? '' : chips}<p class="hint">Sem conexão com a busca de podcasts agora. Tente de novo em instantes.</p>`); }
 }
 async function viewEpisodes(token, p) {
@@ -1867,7 +1870,13 @@ function setSleep(min) {
   if (fullOpen) renderFull();
 }
 // Tocar no mini player abre a tela cheia
-$('#player .line').addEventListener('click', e => { if (e.target.closest('button, .cast-wrap, google-cast-launcher')) return; openFull(); });
+/* Tela cheia só pelo logo, pelo nome ou pelo espaço livre da barra. O caminho do clique é lido do evento,
+   porque o coração redesenha o próprio ícone e o alvo original pode já ter saído da página. */
+$('#player .line').addEventListener('click', e => {
+  const path = e.composedPath();
+  if (path.some(el => el instanceof Element && el.matches('button, input, a, .cast-wrap, google-cast-launcher'))) return;
+  openFull();
+});
 full.addEventListener('click', e => {
   const b = e.target.closest('[data-fp]'); if (!b) return;
   switch (b.dataset.fp) {
