@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="logo-cervo.png" alt="Logo do Ávido: cabeça de cervo branca em um círculo azul-marinho" width="140" height="140">
+<img src="logo-cervo.svg" alt="Logo do Ávido: cabeça de cervo branca em um círculo azul-marinho" width="140" height="140">
 
 # Ávido
 
