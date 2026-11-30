@@ -330,6 +330,28 @@ nav.tabs .home-btn.on .nav-logo { transform: scale(1.06); box-shadow: 0 0 0 2px 
 .empty-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; }
 .empty-cta p { margin: 0; color: var(--muted); font-size: 14px; }
 .tile.round .art { border-radius: 50%; }
+.row-wrap { position: relative; min-width: 0; }
+.row-nav { display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 56px; padding: 0;
+  border: 0; background: transparent; color: var(--muted); place-items: center; cursor: pointer; opacity: 0; pointer-events: none;
+  transition: opacity .2s, color .15s, transform .15s; border-radius: 10px; }
+.row-nav.prev { left: -6px; } .row-nav.next { right: -6px; }
+.row-wrap.is-shelf .row-nav { top: 52px; }
+.row-wrap.is-sources .row-nav { top: 30px; }
+@media (hover: hover) and (pointer: fine) {
+  .row-nav { display: grid; }
+  .row-nav.show { opacity: .55; pointer-events: auto; }
+  .row-wrap:hover .row-nav.show { opacity: 1; }
+  .row-nav:hover { color: var(--accent); }
+  .row-nav.prev:hover { transform: translate(-2px, -50%); } .row-nav.next:hover { transform: translate(2px, -50%); }
+  /* janela estreita: a seta fica sobre a ponta da faixa, com um leve degradê para não cobrir a capa */
+  .row-nav.prev { background: linear-gradient(90deg, var(--sky-1) 30%, transparent); }
+  .row-nav.next { background: linear-gradient(270deg, var(--sky-1) 30%, transparent); }
+}
+/* tela larga: as setas ficam do lado de fora da faixa, sem fundo nenhum */
+@media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+  .row-nav.prev { left: -48px; background: none; } .row-nav.next { right: -48px; background: none; }
+}
+
 .apk-card { padding: 16px; display: grid; gap: 12px; border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-line)); }
 .apk-top { display: flex; align-items: center; gap: 12px; }
 .apk-logo { width: 48px; height: 48px; border-radius: 50%; flex: 0 0 auto; }
@@ -538,7 +560,7 @@ const NHTTP = NATIVE ? (CAP.Plugins && CAP.Plugins.CapacitorHttp) || (CAP.regist
 const MS = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('MediaSession') : CAP.Plugins.MediaSession) : null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const SKIP = /^(r[aá]dio|radio|web|fm|am|tv|the|a|o|de|da|do)$/i;
-const initials = s => { const w = String(s || '?').split(/[\s\-–|·.]+/).filter(x => x && !SKIP.test(x)); const src = w.length ? w : String(s || '?').split(/\s+/); return (src.length > 1 ? src[0][0] + src[1][0] : src[0].slice(0, 2)).toUpperCase(); };
+const initials = s => { const all = String(s || '?').split(/[\s\-–|·.()\[\]/:,]+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); const w = all.filter(x => !SKIP.test(x)); const src = w.length ? w : all.length ? all : ['?']; return (src.length > 1 ? src[0][0] + src[1][0] : src[0].slice(0, 2)).toUpperCase(); };
 
 /* ---------- Ícones ---------- */
 const I = {
@@ -856,7 +878,7 @@ function render() {
   $('#q').placeholder = placeholders[tab];
   ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu })[tab](token);
 }
-function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); }
+function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
 
 /* Rádio */
@@ -1063,6 +1085,31 @@ async function wipeAll() {
   try { if (dbP) { (await dbP).close(); } indexedDB.deleteDatabase('avido'); } catch (e) {}
   try { if (window.caches) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) {}
   location.reload();
+}
+/* Setas para deslizar as faixas horizontais (favoritos, rádios recentes, fontes e categorias) com o mouse */
+const chevL = '<svg width="26" height="44" viewBox="0 0 16 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 14l9 11"/></svg>';
+const chevR = '<svg width="26" height="44" viewBox="0 0 16 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 3 9 11-9 11"/></svg>';
+function enhanceRows() {
+  app.querySelectorAll('.shelf, .sources, .chips').forEach(row => {
+    if (row.parentElement.classList.contains('row-wrap')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'row-wrap' + (row.classList.contains('shelf') ? ' is-shelf' : '') + (row.classList.contains('sources') ? ' is-sources' : '');
+    row.parentNode.insertBefore(wrap, row); wrap.appendChild(row);
+    const prev = Object.assign(document.createElement('button'), { className: 'row-nav prev', innerHTML: chevL, type: 'button' });
+    const next = Object.assign(document.createElement('button'), { className: 'row-nav next', innerHTML: chevR, type: 'button' });
+    prev.setAttribute('aria-label', 'Ver anteriores'); next.setAttribute('aria-label', 'Ver mais');
+    wrap.append(prev, next);
+    const update = () => {
+      const max = row.scrollWidth - row.clientWidth - 2;
+      prev.classList.toggle('show', row.scrollLeft > 2);
+      next.classList.toggle('show', row.scrollLeft < max);
+    };
+    const go = dir => row.scrollBy({ left: dir * Math.max(160, row.clientWidth * 0.8), behavior: 'smooth' });
+    prev.onclick = () => go(-1); next.onclick = () => go(1);
+    row.addEventListener('scroll', update, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(update).observe(row);
+    requestAnimationFrame(update);
+  });
 }
 /* Feed */
 function parseFeed(xmlText, feed) {
