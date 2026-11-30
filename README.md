@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" alt="Logo do Ávido" width="120" height="120">
+<img src="logo-cervo.png" alt="Logo do Ávido: cabeça de cervo branca em um círculo azul-marinho" width="140" height="140">
 
 # Ávido
 
@@ -20,6 +20,7 @@ Sem cadastro, sem anúncios e sem coletar seus dados.
 | 🏠 **Início** | Saudação com seu nome, rádios e episódios recentes, downloads e artigos lidos |
 | 📻 **Rádio** | As mais ouvidas do Brasil e busca por milhares de emissoras do mundo |
 | 🎙️ **Podcast** | Busca, categorias e episódios que continuam de onde você parou |
+| 🎧 **Player em tela cheia** | Capa grande, fundo com as cores da capa, velocidade e timer para desligar |
 | ⬇️ **Downloads** | Episódios baixados para ouvir sem internet |
 | 📰 **Feed** | Notícias por categoria, fontes em círculos e modo de leitura claro ou escuro |
 | 🔎 **Busca de feeds** | Encontre sites por tema, nome ou endereço, ou importe seu arquivo OPML |

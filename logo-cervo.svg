@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ávido">
+  <title>Ávido</title>
+  <circle cx="256" cy="256" r="240" fill="#0d1f57"/>
+  <g fill="#ffffff" transform="translate(256 262) scale(1.02) translate(-256 -240)">
+    <!-- metade esquerda; a direita é o espelho -->
+    <g id="lado">
+      <!-- chifre principal: sai da cabeça, abre para fora e sobe até a ponta -->
+      <path d="M240 236 C190 226 136 212 118 180 C102 150 116 114 152 70 C138 108 132 138 142 160 C154 186 198 198 254 212 Z"/>
+      <!-- ponta interna, nascendo do chifre principal -->
+      <path d="M166 196 C148 178 148 156 164 138 L202 106 C186 132 180 150 186 166 C190 178 200 186 214 192 Z"/>
+      <!-- orelha -->
+      <path d="M206 264 C186 240 158 232 112 234 C132 272 154 298 202 298 Z"/>
+      <!-- bochecha -->
+      <path d="M202 308 L222 324 L234 382 L224 396 L210 378 Z"/>
+    </g>
+    <use href="#lado" transform="translate(512 0) scale(-1 1)"/>
+    <!-- cabeça -->
+    <path d="M218 252 H294 L306 268 L286 300 L276 360 C274 370 270 376 264 380 H248 C242 376 238 370 236 360 L226 300 L206 268 Z"/>
+    <!-- focinho arredondado -->
+    <path d="M238 372 Q256 362 274 372 Q273 390 262 402 Q256 409 250 402 Q239 390 238 372 Z"/>
+  </g>
+</svg>
