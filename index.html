@@ -477,6 +477,11 @@ main { touch-action: pan-y; }
 .fp-text strong { display: block; font: 700 22px/1.25 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fp-text small { display: block; font-size: 16px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .fp-text small.link { cursor: pointer; }
+/* Título comprido desliza, com uma pausa no começo de cada volta */
+.fp-title .mq { display: inline-flex; gap: 56px; }
+.fp-title.scroll { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 28px), transparent); }
+.fp-title.scroll .mq { will-change: transform; }
+.fp-title:not(.scroll) .mq > span + span { display: none; }
 .fp-round { width: 42px; height: 42px; flex: 0 0 auto; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .fp-round.on { color: #ff7a90; }
 .fp-prog { margin-top: 22px; }
@@ -2403,6 +2408,29 @@ function sleepLabel() {
   const m = Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000));
   return `${m} min`;
 }
+// A tela cheia é redesenhada com frequência; a volta do letreiro continua de onde estava
+const marquee = { text: '', start: 0 };
+function setupMarquee() {
+  const el = full.querySelector('.fp-title'); if (!el) return;
+  el.classList.remove('scroll');
+  const first = el.querySelector('.mq > span');
+  if (!first || getComputedStyle(el).whiteSpace !== 'nowrap') return; // deitado, o título já quebra em duas linhas
+  if (first.offsetWidth - el.clientWidth <= 2) return;  // cabe inteiro: fica parado
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return; // sem animação, mostra as reticências
+  const dist = first.offsetWidth + 56;                   // texto + espaço até a cópia
+  const pause = 2000, move = dist / 42 * 1000;           // 2 s parado no começo, depois ~42 px por segundo
+  const total = pause + move;
+  const key = (now && now.id) + '|' + first.textContent;
+  if (marquee.text !== key) { marquee.text = key; marquee.start = performance.now(); }
+  el.classList.add('scroll');
+  const anim = el.querySelector('.mq').animate([
+    { transform: 'translateX(0)', offset: 0 },
+    { transform: 'translateX(0)', offset: pause / total },
+    { transform: `translateX(${-dist}px)`, offset: 1 }
+  ], { duration: total, iterations: Infinity, easing: 'linear' });
+  anim.currentTime = (performance.now() - marquee.start) % total;
+}
+window.addEventListener('resize', () => { if (fullOpen) setupMarquee(); });
 function renderFull() {
   if (!now) { closeFull(); return; }
   const live = now.kind === 'radio', paused = isPausedNow(), device = castDeviceName();
@@ -2418,7 +2446,7 @@ function renderFull() {
       <div class="fp-top"><button class="fp-btn" data-fp="close" aria-label="Fechar tela cheia">${I.chevDown}</button><span>${live ? 'Ao vivo' : 'Tocando agora'}</span><span class="fp-cast" ${castCtx && !$('#castWrap').hidden ? '' : 'hidden'}></span></div>
       <div class="fp-artwrap"><div class="fp-art">${art}</div></div>
       <div class="fp-meta">
-        <div class="fp-text"><strong>${esc(now.name)}</strong><small class="${!live && now.pod ? 'link' : ''}" ${!live && now.pod ? 'data-fp="pod"' : ''}>${esc(device ? 'Transmitindo para ' + device : (now.sub || (live ? 'Rádio' : '')))}</small></div>
+        <div class="fp-text"><strong class="fp-title" title="${esc(now.name)}"><span class="mq"><span>${esc(now.name)}</span><span aria-hidden="true">${esc(now.name)}</span></span></strong><small class="${!live && now.pod ? 'link' : ''}" ${!live && now.pod ? 'data-fp="pod"' : ''}>${esc(device ? 'Transmitindo para ' + device : (now.sub || (live ? 'Rádio' : '')))}</small></div>
         ${favId ? `<button class="fp-round ${fav ? 'on' : ''}" data-fp="fav" aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${I.heart(fav)}</button>` : ''}
       </div>
       ${live ? `<div class="fp-live"><div class="fp-onair"><span class="live ${paused ? '' : 'on'}"></span>AO VIVO</div>${songNow() ? `<div class="fp-song" aria-live="polite"><span class="note">${I.note}</span><div class="txt"><strong>${esc(songNow().title)}</strong>${songNow().artist ? `<small>${esc(songNow().artist)}</small>` : ''}</div></div>` : ''}</div>`
@@ -2437,6 +2465,7 @@ function renderFull() {
   // O botão de transmitir é o mesmo do mini player: muda de lugar enquanto a tela cheia está aberta
   const slot = full.querySelector('.fp-cast'); const launcher = keepCast || $('#castBtn');
   if (slot && launcher) slot.appendChild(launcher);
+  setupMarquee();
   if (!live) {
     const t = isCasting() ? castPlayer.currentTime : audio.currentTime, d = isCasting() ? castPlayer.duration : audio.duration;
     updateFullTime(t, d);
