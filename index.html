@@ -107,6 +107,31 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 .vcard:hover .rm, .vcard .rm:focus-visible { opacity: 1; }
 .vtips { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 10px 2px 0; }
 
+/* ---------- Música: o app que a pessoa escolher, dentro do Ávido (só no computador) ---------- */
+#mstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
+body.tab-musica #mstage.has { display: block; }
+body.tab-musica main { max-width: 1100px; }
+body.tab-musica #mstage.has + main { padding-top: 18px; }
+.mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mhead h1 { margin: 0; flex: 1; min-width: 0; }
+.mhead h1 small { font: 600 15px var(--font-body); color: var(--muted); margin-left: 10px; }
+.mhead .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); }
+.mframe { position: relative; border-radius: 22px; overflow: hidden; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); }
+.mframe.app { height: calc(100vh - 290px); min-height: 420px; }
+.mframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+.mframe.embed { max-width: 820px; margin: 0 auto; }
+.mframe.embed.video { aspect-ratio: 16 / 9; height: auto !important; }
+.mnote { margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+.msvc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.msvc button { height: 54px; border-radius: 16px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); font: 700 14.5px var(--font-body); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.msvc button:hover { border-color: var(--accent); }
+.msvc button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.mcard { padding: 16px; display: grid; gap: 12px; }
+.mcard p { margin: 0; line-height: 1.55; }
+.mcard .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.mcard .btn { display: inline-flex; align-items: center; gap: 6px; }
+nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; right: 20px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--glass-strong); }
+
 /* Perfil: título com o botão do modo carro */
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-head .car-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); margin-top: 6px; }
@@ -761,6 +786,7 @@ body { overscroll-behavior-y: none; }
 </header>
 
 <section id="vstage" aria-label="Vídeo"></section>
+<section id="mstage" aria-label="Música"></section>
 <main id="app"></main>
 
 <section class="player glass" id="player" hidden aria-label="Tocando agora">
@@ -797,6 +823,7 @@ body { overscroll-behavior-y: none; }
   </button>
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
+  <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
 </nav>
 
@@ -1402,7 +1429,7 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Telas ---------- */
-const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', perfil: 'Buscar nos favoritos…' };
+const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
 let renderToken = 0;
 
 function render() {
@@ -1412,7 +1439,8 @@ function render() {
   setPill(TABS.indexOf(tab));
   $('#q').placeholder = placeholders[tab];
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
-  ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo })[tab](token);
+  document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
+  ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
 }
 function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
@@ -2950,6 +2978,7 @@ document.addEventListener('keydown', e => {
   if (now && now.kind === 'episode' && (e.key === 'ArrowLeft' || e.key === 'j')) { e.preventDefault(); seekBy(-15); return; }
   if (now && now.kind === 'episode' && (e.key === 'ArrowRight' || e.key === 'l')) { e.preventDefault(); seekBy(30); return; }
   if (e.key === 'f' && now) { fullOpen ? closeFull(false) : openFull(); return; }
+  if ((e.key === 'm' || e.key === 'M') && isDesktop() && !fullOpen) { e.preventDefault(); goTab('musica'); return; }
   if ((e.key === 'v' || e.key === 'V') && isDesktop() && !fullOpen) { e.preventDefault(); goTab('video'); setTimeout(() => { const i = $('#vUrl'); if (i && !vNow) i.focus(); }, 50); return; }
   const n = '12345'.indexOf(e.key); if (n >= 0 && !fullOpen) goTab(TABS[n]);
 });
@@ -3046,6 +3075,8 @@ function viewVideo() {
 }
 function startVideo(v) {
   vNow = v; vErr = ''; vDraft = '';
+  if (mNow && mNow.type === 'embed') { mNow = null; paintMStage(); toast('Fechei a música para o vídeo'); }
+  else if (mNow) toast(`Se a música do ${mNow.name} estiver tocando, pause por lá`);
   if (now && !isPausedNow()) { togglePlay(); toast('Pausei o áudio para o vídeo'); }
   S.videos = [v].concat(S.videos.filter(x => watchURL(x) !== watchURL(v))).slice(0, 12); save();
   if (tab !== 'video') goTab('video'); else render();
@@ -3075,8 +3106,182 @@ app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') 
 document.addEventListener('paste', e => {
   if (!isDesktop() || (e.target.closest && e.target.closest('input, textarea, [contenteditable]'))) return;
   const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+  if (/music\.youtube\.com/i.test(t)) { const r = parseMusic(t); if (r.embed) { e.preventDefault(); playEmbed(r.embed); } return; }
+  if (/spotify\.com|music\.apple\.com|deezer\.com|soundcloud\.com|tidal\.com/i.test(t)) { const r = parseMusic(t); if (r.embed) { e.preventDefault(); playEmbed(r.embed); } return; }
   if (!/youtu\.?be/i.test(t)) return;
   const v = parseYouTube(t); if (!v.error) { e.preventDefault(); startVideo(v); }
+});
+
+
+/* ---------- Música: o serviço que a pessoa escolher (só no computador) ----------
+   Sites que deixam ser exibidos dentro de outro (como o BitChord) abrem inteiros aqui.
+   Spotify, Apple Music, Deezer, YouTube Music, SoundCloud, Tidal e Amazon bloqueiam isso:
+   deles, o Ávido toca playlists, álbuns e músicas pelos players oficiais, e abre o app completo numa janela ao lado. */
+const MSVC = [
+  { key: 'spotify',    name: 'Spotify',       home: 'https://open.spotify.com/',      hosts: ['open.spotify.com', 'spotify.com', 'play.spotify.com'] },
+  { key: 'apple',      name: 'Apple Music',   home: 'https://music.apple.com/br/',    hosts: ['music.apple.com', 'embed.music.apple.com'] },
+  { key: 'ytmusic',    name: 'YouTube Music', home: 'https://music.youtube.com/',     hosts: ['music.youtube.com'] },
+  { key: 'deezer',     name: 'Deezer',        home: 'https://www.deezer.com/br/',     hosts: ['deezer.com', 'www.deezer.com', 'widget.deezer.com'] },
+  { key: 'soundcloud', name: 'SoundCloud',    home: 'https://soundcloud.com/',        hosts: ['soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com'] },
+  { key: 'tidal',      name: 'Tidal',         home: 'https://listen.tidal.com/',      hosts: ['tidal.com', 'listen.tidal.com', 'embed.tidal.com'] },
+  { key: 'amazon',     name: 'Amazon Music',  home: 'https://music.amazon.com.br/',   hosts: ['music.amazon.com.br', 'music.amazon.com', 'amazon.com.br'] }
+];
+S.music = Object.assign({ svc: null, recent: [] }, S.music || {});
+let mNow = null, mErr = '', mDraft = '', mOpened = false; // mOpened: o app escolhido já foi carregado nesta sessão
+const mstage = $('#mstage');
+const svcOfHost = h => MSVC.find(x => x.hosts.some(k => h === k || h.endsWith('.' + k)));
+function appName(u) {
+  let h = u.hostname.replace(/^www\./, '').replace(/\.(pages\.dev|vercel\.app|netlify\.app|github\.io|web\.app|firebaseapp\.com|onrender\.com|glitch\.me)$/, '');
+  h = h.split('.')[0].replace(/-[a-z0-9]{3,6}$/i, ''); // tira o código que algumas hospedagens põem no fim (bitchord-8bw → bitchord)
+  return h ? h.charAt(0).toUpperCase() + h.slice(1) : u.hostname;
+}
+// Link de playlist, álbum, música ou artista → player oficial do serviço
+function musicEmbed(u) {
+  const h = u.hostname.replace(/^www\./, ''), p = u.pathname.replace(/\/intl-[a-z-]+\//i, '/').split('/').filter(Boolean);
+  const svc = svcOfHost(h);
+  if (!svc) return null;
+  const k = svc.key;
+  const kinds = { track: 'Música', song: 'Música', album: 'Álbum', playlist: 'Playlist', artist: 'Artista', episode: 'Episódio', show: 'Podcast', sets: 'Playlist' };
+  if (k === 'spotify') {
+    const i = p.findIndex(x => kinds[x]); if (i < 0 || !p[i + 1]) return null;
+    return { svc: k, kind: kinds[p[i]], src: `https://open.spotify.com/embed/${p[i]}/${p[i + 1]}?utm_source=generator`, h: p[i] === 'track' || p[i] === 'episode' ? 152 : 452, link: u.href };
+  }
+  if (k === 'apple') {
+    const t = p.find(x => ['album', 'playlist', 'song', 'artist', 'station'].includes(x)); if (!t || p.length < 3) return null;
+    const song = t === 'song' || u.searchParams.has('i');
+    return { svc: k, kind: song ? 'Música' : kinds[t] || 'Álbum', src: 'https://embed.music.apple.com' + u.pathname + u.search, h: song ? 175 : 450, link: u.href };
+  }
+  if (k === 'deezer') {
+    const i = p.findIndex(x => ['track', 'album', 'playlist', 'artist'].includes(x)); if (i < 0 || !p[i + 1]) return null;
+    return { svc: k, kind: kinds[p[i]], src: `https://widget.deezer.com/widget/auto/${p[i]}/${p[i + 1]}`, h: p[i] === 'track' ? 150 : 420, link: u.href };
+  }
+  if (k === 'tidal') {
+    const i = p.findIndex(x => ['track', 'album', 'playlist', 'video'].includes(x)); if (i < 0 || !p[i + 1]) return null;
+    return { svc: k, kind: kinds[p[i]] || 'Vídeo', src: `https://embed.tidal.com/${p[i]}s/${p[i + 1]}`, h: p[i] === 'track' ? 120 : 400, link: u.href };
+  }
+  if (k === 'soundcloud') {
+    if (p.length < 2 || h === 'on.soundcloud.com') return null;
+    const set = p[1] === 'sets';
+    return { svc: k, kind: set ? 'Playlist' : 'Música', src: 'https://w.soundcloud.com/player/?visual=true&url=' + encodeURIComponent('https://soundcloud.com/' + p.join('/')), h: set ? 450 : 300, link: u.href };
+  }
+  if (k === 'ytmusic') {
+    const v = parseYouTube(u.href); if (v.error) return null;
+    return { svc: k, kind: v.list && !v.id ? 'Playlist' : 'Música', src: embedURL(v), video: true, link: u.href };
+  }
+  return null;
+}
+const svcName = k => (MSVC.find(x => x.key === k) || {}).name || '';
+function parseMusic(raw) {
+  let t = String(raw || '').trim();
+  if (!t) return { error: 'Cole um endereço.' };
+  if (/\s/.test(t) || !/[.\/]/.test(t)) return { error: 'Isso não parece um endereço de site.' };
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { return { error: 'Isso não parece um endereço de site.' }; }
+  const em = musicEmbed(u); if (em) return { embed: em };
+  const svc = svcOfHost(u.hostname.replace(/^www\./, ''));
+  if (svc) return { svc: { key: svc.key, name: svc.name, url: svc.home } };
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) return { youtube: u.href };
+  if (u.protocol !== 'https:') return { error: 'O endereço precisa começar com https:// para abrir dentro do Ávido.' };
+  return { svc: { key: 'web', name: appName(u), url: u.href } };
+}
+const mSvcBlocked = sv => sv && sv.key !== 'web';
+function popupMusic(url) {
+  const w = 460, hgt = Math.max(600, (screen.availHeight || 900) - 80), left = Math.max(0, (screen.availWidth || 1400) - w - 20);
+  const win = window.open(url, 'avido-musica', `popup=yes,width=${w},height=${hgt},left=${left},top=40`);
+  if (!win) { toast('O navegador bloqueou a janela. Abrindo numa aba nova.'); window.open(url, '_blank', 'noopener'); }
+  else try { win.focus(); } catch (e) {}
+}
+function quietOthers() {
+  if (now && !isPausedNow()) { togglePlay(); toast('Pausei o áudio do Ávido para a música'); }
+  if (vNow) vSend('pauseVideo');
+}
+audio.addEventListener('play', () => { if (mNow && mNow.type === 'embed' && mNow.svc === 'ytmusic') { const f = mstage.querySelector('iframe'); try { f && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*'); } catch (e) {} } });
+function paintMStage() {
+  mstage.classList.toggle('has', !!mNow);
+  const b = $('nav.tabs .mus-btn'); if (b) b.classList.toggle('playing', !!mNow && tab !== 'musica');
+  if (!mNow) { mstage.innerHTML = ''; return; }
+  const app = mNow.type === 'app';
+  const src = app ? mNow.url : mNow.src;
+  const title = app ? mNow.name : `${mNow.kind} do ${svcName(mNow.svc)}`;
+  let frame = mstage.querySelector('.mframe iframe');
+  if (!frame || frame.dataset.src !== src) {
+    mstage.innerHTML = `<div class="mhead"></div><div class="mframe ${app ? 'app' : 'embed'} ${mNow.video ? 'video' : ''}" ${!app && !mNow.video ? `style="height:${mNow.h}px"` : ''}>
+      <iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe></div>
+      ${app ? `<p class="mnote">Ficou em branco ou mostrou erro? Esse site não deixa abrir dentro de outros apps. Use <b>Abrir em janela ao lado</b>.</p>` : ''}`;
+  }
+  mstage.querySelector('.mhead').innerHTML = `<h1 class="page">Música<small>${esc(title)}</small></h1>
+    <button class="btn" data-mm="popup" title="Abrir em janela ao lado">${I.ext} ${app ? 'Abrir em janela ao lado' : 'Abrir no ' + esc(svcName(mNow.svc))}</button>
+    ${app ? `<button class="btn" data-mm="change" title="Escolher outro serviço">Trocar serviço</button>` : ''}
+    <button class="btn" data-mm="close" title="Fechar">${I.x} Fechar</button>`;
+}
+function viewMusic() {
+  const sv = S.music.svc, rec = S.music.recent.slice(0, 12);
+  if (sv && !mSvcBlocked(sv) && !mOpened) { mOpened = true; quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; paintMStage(); }
+  const svcButtons = `<div class="msvc">${MSVC.map(x => `<button data-mm="svc" data-k="${x.key}" class="${sv && sv.key === x.key ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>`;
+  const form = (label, ph) => `<form class="vform" data-mm="form"><input id="mUrl" type="url" inputmode="url" placeholder="${ph}" value="${esc(mDraft)}" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">${I.play} ${label}</button></form>
+    ${mErr ? `<p class="verr" role="alert">${esc(mErr)}</p>` : ''}`;
+  let body = '';
+  if (!sv) {
+    body = `<h1 class="page">Música</h1>
+      <p class="hint" style="margin:-4px 0 16px">Escolha o serviço que você usa, ou cole o endereço de outro app de música, como o BitChord.</p>
+      <section>${svcButtons}</section>
+      <section><h2 class="sec">Outro app de música</h2>${form('Abrir', 'https://seu-app-de-musica.com')}</section>`;
+  } else if (mSvcBlocked(sv)) {
+    body = `${mNow ? '' : `<h1 class="page">Música<small style="font:600 15px var(--font-body);color:var(--muted);margin-left:10px">${esc(sv.name)}</small></h1>`}
+      <section><div class="panel glass mcard">
+        <p>O ${esc(sv.name)} não deixa o app completo abrir dentro de outros apps. Ele abre numa janela ao lado, e o Ávido continua aqui.</p>
+        <div class="row"><button class="btn primary" data-mm="popup-svc">${I.ext} Abrir o ${esc(sv.name)}</button><button class="btn" data-mm="change">Trocar serviço</button></div>
+      </div></section>
+      <section><h2 class="sec">Tocar aqui dentro</h2><p class="hint" style="margin:-4px 0 10px">Cole o link de uma playlist, álbum, música ou artista do ${esc(sv.name)}.</p>${form('Tocar', 'Link de playlist, álbum ou música')}
+        <p class="vtips">Com a sua conta conectada no navegador, as músicas tocam completas. Sem login, alguns serviços tocam só uma prévia de 30 segundos.</p></section>`;
+  } else if (mNow && mNow.type === 'app') {
+    body = ''; // o app ocupa a aba; os botões ficam no topo
+  } else {
+    body = `${mNow ? '' : `<h1 class="page">Música</h1>`}
+      <section><div class="panel glass mcard"><p><b>${esc(sv.name)}</b> · ${esc(sv.url)}</p>
+        <div class="row">${mNow ? '' : `<button class="btn primary" data-mm="open-app">${I.play} Abrir ${esc(sv.name)}</button>`}<button class="btn" data-mm="change">Trocar serviço</button></div>
+        <p class="hint">Se você entrar com login no ${esc(sv.name)} aqui dentro, talvez precise entrar de novo: o navegador separa o que um site guarda quando ele aparece dentro de outro.</p></div></section>
+      <section><h2 class="sec">Tocar um link</h2>${form('Tocar', 'Link do Spotify, Deezer, Apple Music, SoundCloud…')}</section>`;
+  }
+  if (rec.length && !(mNow && mNow.type === 'app')) body += `<section><h2 class="sec">Tocados recentemente</h2><div class="panel glass">${rec.map((r, i) => `<div class="item">
+      <div class="meta" data-mm="rec" data-i="${i}" role="button" tabindex="0"><strong>${esc(r.kind)} do ${esc(svcName(r.svc))}</strong><small>${esc(r.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70))}</small></div>
+      <div class="acts"><button class="icon-btn" data-mm="rm" data-i="${i}" aria-label="Tirar da lista">${I.x}</button><button class="icon-btn play" data-mm="rec" data-i="${i}" aria-label="Tocar">${I.play}</button></div></div>`).join('')}</div></section>`;
+  paint(body);
+}
+function setService(sv) {
+  S.music.svc = sv; save(); mErr = ''; mDraft = '';
+  if (mNow && mNow.type === 'app') mNow = null;
+  mOpened = false; paintMStage();
+  if (tab !== 'musica') goTab('musica'); else render();
+}
+function playEmbed(em) {
+  quietOthers(); mNow = Object.assign({ type: 'embed' }, em); mErr = ''; mDraft = '';
+  S.music.recent = [em].concat(S.music.recent.filter(x => x.src !== em.src)).slice(0, 12); save();
+  mOpened = true; paintMStage();
+  if (tab !== 'musica') goTab('musica'); else render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function submitMusic(val) {
+  const r = parseMusic(val);
+  if (r.error) { mErr = r.error; mDraft = val; if (tab !== 'musica') goTab('musica'); else { render(); const i = $('#mUrl'); if (i) i.focus(); } return; }
+  if (r.youtube) { mErr = ''; mDraft = ''; submitVideo(r.youtube); return; }
+  if (r.embed) playEmbed(r.embed); else setService(r.svc);
+}
+app.addEventListener('submit', e => { if (!e.target.matches('[data-mm="form"]')) return; e.preventDefault(); submitMusic($('#mUrl').value); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mm]'); if (!b || b.dataset.mm === 'form') return;
+  const i = +b.dataset.i;
+  switch (b.dataset.mm) {
+    case 'svc': { const x = MSVC.find(m => m.key === b.dataset.k); if (x) setService({ key: x.key, name: x.name, url: x.home }); break; }
+    case 'change': S.music.svc = null; save(); if (mNow && mNow.type === 'app') { mNow = null; paintMStage(); } render(); break;
+    case 'open-app': { const sv = S.music.svc; if (sv) { quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; mOpened = true; paintMStage(); render(); } break; }
+    case 'popup-svc': if (S.music.svc) popupMusic(S.music.svc.url); break;
+    case 'popup': if (mNow) popupMusic(mNow.type === 'app' ? mNow.url : mNow.link); break;
+    case 'reload': { const f = mstage.querySelector('iframe'); if (f) f.src = f.dataset.src; break; }
+    case 'close': mNow = null; paintMStage(); render(); break;
+    case 'rm': e.stopPropagation(); S.music.recent.splice(i, 1); save(); render(); break;
+    case 'rec': if (S.music.recent[i]) playEmbed(S.music.recent[i]); break;
+  }
 });
 
 /* ---------- Navegação e busca ---------- */
@@ -3149,10 +3354,10 @@ $('#q').addEventListener('input', e => {
   $('#qClear').hidden = !e.target.value;
   clearTimeout(qTimer);
   const instant = tab === 'feed' || tab === 'perfil';
-  if (tab === 'video') return; // aqui a barra recebe links, não filtra
+  if (tab === 'video' || tab === 'musica') return; // aqui a barra recebe links, não filtra
   qTimer = setTimeout(() => { query = e.target.value; if (tab === 'podcast') openPod = null; render(); }, instant ? 120 : 450);
 });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'musica') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitMusic(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
 $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); $('#q').focus(); };
 
 /* Último áudio fica pronto no player, sem tocar sozinho */
