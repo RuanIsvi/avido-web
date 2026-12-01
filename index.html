@@ -2300,7 +2300,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 })();
 
 /* ---------- Recursos nativos do APK (tela acesa, avisos de episódios) ---------- */
-const NX = NATIVE && CAP.registerPlugin ? CAP.registerPlugin('AvidoExtras') : null;
+const NX = NATIVE ? ((CAP.Plugins && CAP.Plugins.AvidoExtras) || (CAP.registerPlugin && CAP.registerPlugin('AvidoExtras')) || null) : null; // no APK, os plugins próprios aparecem em Capacitor.Plugins
 
 /* ---------- Modo carro: botões grandes, tela sempre acesa ---------- */
 const car = document.createElement('section');
