@@ -1,0 +1,9 @@
+{
+  "sobre": "Calendário dos temas de época do Ávido. Datas no formato ano-mês-dia. Temas possíveis: natal, reveillon, carnaval, pascoa. A mensagem aparece no Início.",
+  "temas": [
+    { "tema": "natal",     "inicio": "2026-12-01", "fim": "2026-12-26", "mensagem": "🎄 Boas festas!" },
+    { "tema": "reveillon", "inicio": "2026-12-27", "fim": "2027-01-02", "mensagem": "✨ Feliz 2027!" },
+    { "tema": "carnaval",  "inicio": "2027-02-05", "fim": "2027-02-10", "mensagem": "🎭 Bom Carnaval!" },
+    { "tema": "pascoa",    "inicio": "2027-03-21", "fim": "2027-03-29", "mensagem": "🐣 Feliz Páscoa!" }
+  ]
+}

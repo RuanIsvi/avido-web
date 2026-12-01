@@ -1,5 +1,5 @@
 // Ávido: guarda o app no aparelho para abrir sem internet.
-const CACHE = 'avido-v31';
+const CACHE = 'avido-v33';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Arquivos do próprio app e fontes: usa o guardado e atualiza em segundo plano
+  if (url.origin === location.origin && url.pathname.endsWith('/sazonal.json')) return; // calendário sempre direto da internet
   if (url.origin === location.origin || url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(hit => {
       const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => hit);

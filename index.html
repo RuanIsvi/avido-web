@@ -6,7 +6,7 @@
 <title>Ávido</title>
 <meta name="description" content="Rádio, podcasts e leitor RSS">
 <meta name="theme-color" content="#ffffff">
-<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','')}catch(e){}</script>
+<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','');var r=document.documentElement,d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)r.setAttribute('data-dark','');var z=JSON.parse(localStorage.getItem('avido.season')||'null');if(z&&z.tema&&z.fim>=new Date().toISOString().slice(0,10)&&localStorage.getItem('avido.seasonOff')!=='1')r.setAttribute('data-season',z.tema)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -120,6 +120,51 @@
 .pride-burst { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: var(--pride, linear-gradient(90deg, #e40303, #ff8c00, #ffed00, #008026, #24408e, #732982)); opacity: 0; animation: prideBurst .9s ease-out; }
 @keyframes prideBurst { 0% { opacity: 0; } 25% { opacity: .35; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pride-burst { display: none; } }
+
+
+/* ---------- Temas de época ----------
+   As cores só valem sem o tema Pride; decorações, selo no logo e mensagem valem sempre (somam com o Pride). */
+:root[data-season="natal"]:not([data-pride]) { --accent: #c8102e; --accent-2: #e35d6a; --chip: rgba(200,16,46,.10); --orb-a: #fbd5d9; --orb-b: #cfe8d6; --orb-c: #f6e3b4; }
+:root[data-season="natal"][data-dark]:not([data-pride]) { --accent: #ff5a6e; --accent-2: #ff9aa6; --chip: rgba(255,90,110,.16); --orb-a: #4a1420; --orb-b: #123b26; --orb-c: #4a3a12; }
+:root[data-season="reveillon"]:not([data-pride]) { --accent: #a87b00; --accent-2: #d9a925; --accent-ink: #ffffff; --chip: rgba(168,123,0,.12); --orb-a: #f6e6b0; --orb-b: #dde3ee; --orb-c: #f1e9d4; }
+:root[data-season="reveillon"][data-dark]:not([data-pride]) { --accent: #f2c14e; --accent-2: #ffe08a; --accent-ink: #1d1600; --chip: rgba(242,193,78,.16); --orb-a: #4a3a10; --orb-b: #1a2340; --orb-c: #3a3a44; }
+:root[data-season="carnaval"]:not([data-pride]) { --accent: #c2187f; --accent-2: #f062b8; --chip: rgba(194,24,127,.10); --orb-a: #ffe58a; --orb-b: #d9c6ff; --orb-c: #a6eedd; }
+:root[data-season="carnaval"][data-dark]:not([data-pride]) { --accent: #ff5cc4; --accent-2: #ff9bdb; --chip: rgba(255,92,196,.16); --orb-a: #4d3c00; --orb-b: #33195e; --orb-c: #0e4a3d; }
+:root[data-season="pascoa"]:not([data-pride]) { --accent: #7c4dcc; --accent-2: #a98be6; --chip: rgba(124,77,204,.10); --orb-a: #fff1b8; --orb-b: #f9d4e6; --orb-c: #d4f1d9; }
+:root[data-season="pascoa"][data-dark]:not([data-pride]) { --accent: #c4a1ff; --accent-2: #dcc8ff; --accent-ink: #1b1030; --chip: rgba(196,161,255,.16); --orb-a: #4a4216; --orb-b: #4a1e36; --orb-c: #1d4228; }
+
+/* Selo no logo */
+nav.tabs .home-btn { position: relative; }
+:root[data-season] nav.tabs .home-btn::after { content: ""; position: absolute; pointer-events: none; background: no-repeat center / contain; }
+:root[data-season="natal"] nav.tabs .home-btn::after { width: 30px; height: 26px; top: -9px; left: calc(50% - 4px); transform: rotate(18deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 52'%3E%3Cpath d='M6 40C14 14 30 4 44 10c6 3 8 12 7 22L6 40z' fill='%23d4142f'/%3E%3Cpath d='M44 10c6 3 8 12 7 22' stroke='%23a00d23' stroke-width='3' fill='none'/%3E%3Crect x='2' y='36' width='50' height='12' rx='6' fill='%23fff' stroke='%23e6e6e6'/%3E%3Ccircle cx='52' cy='34' r='6.5' fill='%23fff' stroke='%23e6e6e6'/%3E%3C/svg%3E"); }
+:root[data-season="reveillon"] nav.tabs .home-btn::after { width: 20px; height: 20px; top: -5px; left: calc(50% + 8px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 7.1L22 9l-5.8 4.6L18.3 21 12 16.9 5.7 21l2.1-7.4L2 9l7.4-.9z' fill='%23f5c542' stroke='%23b8860b' stroke-width='1'/%3E%3C/svg%3E"); }
+:root[data-season="carnaval"] nav.tabs .home-btn::after { width: 32px; height: 18px; top: -4px; left: calc(50% - 16px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 36'%3E%3Cpath d='M2 8c10-6 20-2 30 2 10-4 20-8 30-2-1 14-8 24-18 24-6 0-9-5-12-9-3 4-6 9-12 9C10 32 3 22 2 8z' fill='%23c2187f'/%3E%3Cellipse cx='19' cy='16' rx='6' ry='4' fill='%23fff'/%3E%3Cellipse cx='45' cy='16' rx='6' ry='4' fill='%23fff'/%3E%3Cpath d='M6 9l-4-7M58 9l4-7' stroke='%23ffd23f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+:root[data-season="pascoa"] nav.tabs .home-btn::after { width: 26px; height: 24px; top: -14px; left: calc(50% - 13px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cellipse cx='12' cy='16' rx='6' ry='15' fill='%23fff' stroke='%23e2d6ee' stroke-width='1.5' transform='rotate(-12 12 16)'/%3E%3Cellipse cx='12' cy='17' rx='2.6' ry='10' fill='%23f8bcd4' transform='rotate(-12 12 17)'/%3E%3Cellipse cx='28' cy='16' rx='6' ry='15' fill='%23fff' stroke='%23e2d6ee' stroke-width='1.5' transform='rotate(12 28 16)'/%3E%3Cellipse cx='28' cy='17' rx='2.6' ry='10' fill='%23f8bcd4' transform='rotate(12 28 17)'/%3E%3C/svg%3E"); }
+@media (min-width: 900px) and (orientation: landscape) { :root[data-season] nav.tabs .home-btn::after { top: 0; } }
+
+/* Mensagem da época no Início */
+.season-note { display: inline-flex; align-items: center; gap: 8px; margin: -4px 0 14px; padding: 7px 14px; border-radius: 999px; background: var(--chip); color: var(--text); font: 600 13.5px var(--font-body); }
+:root[data-pride] .season-note { background: linear-gradient(var(--chip), var(--chip)) padding-box, linear-gradient(var(--sky-1), var(--sky-1)) padding-box, var(--pride) border-box; border: 2px solid transparent; }
+
+/* Partículas de fundo (atrás do conteúdo, nunca bloqueiam toques) */
+.season-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+body.reading .season-fx { display: none; }
+.season-fx i { position: absolute; top: -24px; display: block; will-change: transform; animation: fxFall var(--d, 14s) linear var(--dl, 0s) infinite; }
+@keyframes fxFall { from { transform: translate3d(0, -30px, 0) rotate(0deg); } to { transform: translate3d(var(--sway, 0px), calc(100vh + 60px), 0) rotate(var(--rot, 0deg)); } }
+@keyframes fxRise { from { transform: translate3d(0, 40px, 0); } to { transform: translate3d(var(--sway, 0px), calc(-100vh - 60px), 0); } }
+@keyframes fxTwinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: var(--o, .9); transform: scale(1); } }
+.season-fx .snow { width: var(--s, 6px); height: var(--s, 6px); border-radius: 50%; background: #fff; opacity: var(--o, .8); box-shadow: 0 0 4px rgba(255,255,255,.6); }
+:root:not([data-dark]) .season-fx .snow { background: #b9cbe6; box-shadow: none; }
+.season-fx .conf { width: var(--s, 7px); height: calc(var(--s, 7px) * 1.6); border-radius: 2px; background: var(--c); opacity: .85; }
+.season-fx .egg { top: auto; bottom: 0; width: var(--s, 14px); height: calc(var(--s, 14px) * 1.3); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--c); opacity: .8; box-shadow: inset 0 -3px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08); animation-name: fxRise; }
+:root[data-dark] .season-fx .egg { opacity: .5; }
+.season-fx .spark { top: var(--y); left: var(--x); width: var(--s, 10px); height: var(--s, 10px); animation: fxTwinkle var(--d, 3s) ease-in-out var(--dl, 0s) infinite; opacity: 0;
+  background: radial-gradient(circle, var(--c) 0 18%, transparent 20%), linear-gradient(var(--c), var(--c)) center / 2px 100% no-repeat, linear-gradient(90deg, var(--c), var(--c)) center / 100% 2px no-repeat; }
+@media (prefers-reduced-motion: reduce) { .season-fx { display: none; } }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -1304,6 +1349,7 @@ app.addEventListener('click', e => {
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
     case 'car': openCar(); break;
+    case 'season-toggle': setSeasonOff(!seasonOff); break;
     case 'ep-notify': setEpNotify(!S.epNotify); break;
     case 'ep-check': checkEpisodes(true); break;
     case 'gh-connect': ghConnect(); break;
@@ -1443,7 +1489,7 @@ async function viewInicio(token) {
   const ask = !S.name || editingName;
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
-    : `<h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1>`;
+    : `<h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
   const upNext = S.queue.length ? `<section><h2 class="sec">A seguir <button class="btn link" data-act="open-queue">Ver fila (${S.queue.length})</button></h2>${listPanel(S.queue.slice(0, 3).map(e =>
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
@@ -1798,7 +1844,11 @@ function viewEu() {
     </div></div></section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
-    </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p></section>
+    </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p>
+    <div class="panel glass" style="padding:14px;margin-top:12px"><div class="form">
+      <label class="check"><input type="checkbox" data-act="season-toggle" ${seasonOff ? '' : 'checked'}> Temas de época</label>
+      <p class="hint">${seasonOff ? 'Desligados: o Ávido fica com as cores de sempre o ano todo.' : seasonNow ? `Agora: ${esc(seasonNow.nome)}, até ${esc(new Date(seasonNow.fim + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))}.` : 'Natal, Réveillon, Carnaval e Páscoa enfeitam o app nas datas certas.'}</p>
+    </div></div></section>
     <section><h2 class="sec">Notificações</h2>${notifPanel()}</section>
     <section><h2 class="sec">Backup</h2><div class="panel glass" style="padding:16px 14px">
       <h3 class="sub-h">Arquivo</h3>
@@ -2001,6 +2051,7 @@ function applyTheme() {
   const root = document.documentElement;
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
+  root.toggleAttribute('data-dark', !!dark);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141518' : '#ffffff');
   try { if (NATIVE && CAP.Plugins && CAP.Plugins.StatusBar) CAP.Plugins.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
 }
@@ -2012,6 +2063,102 @@ function setTheme(v) {
 if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
 applyTheme();
 
+/* ---------- Temas de época (Natal, Réveillon, Carnaval, Páscoa) ----------
+   O calendário vem do arquivo sazonal.json do site: basta editá-lo no GitHub para mudar datas e mensagens,
+   e todo mundo recebe, inclusive no APK, sem instalar nada. Sem internet, o app calcula as datas sozinho. */
+const SEASONS = {
+  natal:     { nome: 'Natal',     msg: '🎄 Boas festas!' },
+  reveillon: { nome: 'Réveillon', msg: '✨ Feliz Ano Novo!' },
+  carnaval:  { nome: 'Carnaval',  msg: '🎭 Bom Carnaval!' },
+  pascoa:    { nome: 'Páscoa',    msg: '🐣 Feliz Páscoa!' }
+};
+const SEASON_URL = NATIVE ? 'https://avidoradioapp.online/sazonal.json' : 'sazonal.json';
+const isoDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function easter(y) { // algoritmo de Meeus/Jones/Butcher
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function autoCalendar(y) {
+  const list = [];
+  for (const yy of [y - 1, y]) {
+    list.push({ tema: 'natal', inicio: `${yy}-12-01`, fim: `${yy}-12-26` });
+    list.push({ tema: 'reveillon', inicio: `${yy}-12-27`, fim: `${yy + 1}-01-02` });
+  }
+  const e = easter(y), carnaval = addDays(e, -47); // terça de Carnaval
+  list.push({ tema: 'carnaval', inicio: isoDay(addDays(carnaval, -4)), fim: isoDay(addDays(carnaval, 1)) });
+  list.push({ tema: 'pascoa', inicio: isoDay(addDays(e, -7)), fim: isoDay(addDays(e, 1)) });
+  return list;
+}
+let seasonOff = false, seasonNow = null, seasonCal = null;
+try { seasonOff = localStorage.getItem('avido.seasonOff') === '1'; seasonCal = JSON.parse(localStorage.getItem('avido.seasonCal') || 'null'); } catch (e) {}
+function pickSeason() {
+  const today = isoDay(new Date());
+  const fromFile = seasonCal && Array.isArray(seasonCal.temas) ? seasonCal.temas.filter(x => x && x.fim) : [];
+  // Arquivo vencido (todas as datas já passaram) ou vazio: o app calcula as datas do ano sozinho
+  const cal = fromFile.some(x => x.fim >= today) ? fromFile : autoCalendar(new Date().getFullYear());
+  const hit = cal.find(x => x && SEASONS[x.tema] && x.inicio <= today && today <= x.fim);
+  return hit ? Object.assign({}, SEASONS[hit.tema], hit, { msg: hit.mensagem || SEASONS[hit.tema].msg }) : null;
+}
+function buildFx(tema) {
+  let fx = document.querySelector('.season-fx');
+  if (!tema) { if (fx) fx.remove(); return; }
+  if (fx && fx.dataset.tema === tema && fx.dataset.pride === String(document.documentElement.hasAttribute('data-pride'))) return;
+  if (!fx) { fx = document.createElement('div'); fx.className = 'season-fx'; fx.setAttribute('aria-hidden', 'true'); document.querySelector('.orbs').after(fx); }
+  const pride = document.documentElement.hasAttribute('data-pride');
+  fx.dataset.tema = tema; fx.dataset.pride = String(pride);
+  const R = (a, b) => a + Math.random() * (b - a);
+  const rainbow = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'];
+  const palettes = { carnaval: pride ? rainbow : ['#ff2d95', '#ffd23f', '#00c2a8', '#7b5cff', '#ff7a1a'], pascoa: pride ? rainbow.map(c => c + 'aa') : ['#ffd6e7', '#fff1a8', '#c9f2d0', '#d9c8ff', '#bfe6ff'], reveillon: pride ? rainbow : ['#f5c542', '#ffe9a3', '#ffffff', '#f5c542'] };
+  const pc = arr => arr[Math.floor(Math.random() * arr.length)];
+  const n = innerWidth > 700 ? 26 : 16;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const x = R(0, 100).toFixed(1), dl = (-R(0, 18)).toFixed(1);
+    if (tema === 'natal') html += `<i class="snow" style="left:${x}%;--s:${R(3, 8).toFixed(1)}px;--o:${R(.45, .9).toFixed(2)};--d:${R(11, 20).toFixed(1)}s;--dl:${dl}s;--sway:${R(-50, 50).toFixed(0)}px"></i>`;
+    else if (tema === 'carnaval') html += `<i class="conf" style="left:${x}%;--s:${R(5, 9).toFixed(1)}px;--c:${pc(palettes.carnaval)};--d:${R(9, 16).toFixed(1)}s;--dl:${dl}s;--sway:${R(-70, 70).toFixed(0)}px;--rot:${R(360, 900).toFixed(0)}deg"></i>`;
+    else if (tema === 'pascoa') html += i % 3 === 2 ? '' : `<i class="egg" style="left:${x}%;--s:${R(10, 18).toFixed(1)}px;--c:${pc(palettes.pascoa)};--d:${R(18, 28).toFixed(1)}s;--dl:${(-R(0, 28)).toFixed(1)}s;--sway:${R(-30, 30).toFixed(0)}px"></i>`;
+    else if (tema === 'reveillon') html += `<i class="spark" style="--x:${x}%;--y:${R(4, 70).toFixed(1)}%;--s:${R(8, 16).toFixed(0)}px;--c:${pc(palettes.reveillon)};--o:${R(.5, .95).toFixed(2)};--d:${R(2.4, 4.6).toFixed(1)}s;--dl:${(-R(0, 5)).toFixed(1)}s"></i>`;
+  }
+  fx.innerHTML = html;
+}
+function applySeason() {
+  seasonNow = seasonOff ? null : pickSeason();
+  const root = document.documentElement;
+  if (seasonNow) root.setAttribute('data-season', seasonNow.tema); else root.removeAttribute('data-season');
+  try { if (seasonNow) localStorage.setItem('avido.season', JSON.stringify({ tema: seasonNow.tema, fim: seasonNow.fim })); else localStorage.removeItem('avido.season'); } catch (e) {}
+  buildFx(seasonNow && seasonNow.tema);
+}
+async function loadSeasonCalendar() {
+  try {
+    const url = SEASON_URL + '?t=' + Math.floor(Date.now() / 36e5); // muda a cada hora: evita cópia velha
+    let cal;
+    if (NHTTP) { // APK: conexão nativa do Android, sem depender das regras do navegador
+      const r = await NHTTP.get({ url, responseType: 'json', connectTimeout: 10000, readTimeout: 10000 });
+      if (!r || r.status !== 200) return;
+      cal = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+    } else {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) return;
+      cal = await r.json();
+    }
+    if (!cal || !Array.isArray(cal.temas)) return;
+    seasonCal = cal; try { localStorage.setItem('avido.seasonCal', JSON.stringify(cal)); } catch (e) {}
+    const before = seasonNow && seasonNow.tema + seasonNow.msg;
+    applySeason();
+    if ((seasonNow && seasonNow.tema + seasonNow.msg) !== before && (tab === 'inicio' || tab === 'perfil')) render();
+  } catch (e) {}
+}
+function setSeasonOff(off) {
+  seasonOff = off; try { if (off) localStorage.setItem('avido.seasonOff', '1'); else localStorage.removeItem('avido.seasonOff'); } catch (e) {}
+  applySeason(); render();
+}
+applySeason();
+loadSeasonCalendar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applySeason(); }); // vira o dia com o app aberto
+
 /* ---------- Easter egg: três toques seguidos no logo ---------- */
 (() => {
   let taps = [];
@@ -2022,6 +2169,7 @@ applyTheme();
     const on = !document.documentElement.hasAttribute('data-pride');
     if (on) document.documentElement.setAttribute('data-pride', ''); else document.documentElement.removeAttribute('data-pride');
     try { if (on) localStorage.setItem('avido.pride', '1'); else localStorage.removeItem('avido.pride'); } catch (e) {}
+    if (seasonNow) buildFx(seasonNow.tema);
     if (on) { const b = document.createElement('div'); b.className = 'pride-burst'; document.body.appendChild(b); setTimeout(() => b.remove(), 1000); }
     if (navigator.vibrate) try { navigator.vibrate(on ? [30, 40, 30] : 20); } catch (e) {}
     toast(on ? '🏳️‍🌈 Orgulho! Tema Pride ligado' : 'Tema Pride desligado');
@@ -2739,6 +2887,18 @@ reader.addEventListener('click', e => {
   else if (b.dataset.r === 'aa') { rPanelOpen = !rPanelOpen; paintReaderPanel(); }
 });
 window.addEventListener('popstate', () => { if (carOpen) closeCar(true); else if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
+/* Botão ou gesto de voltar do Android (APK): fecha o que estiver aberto, um passo por vez.
+   Devolve false quando não há mais nada para fechar; aí o app vai para segundo plano, sem parar o áudio. */
+window.__avidoBack = () => {
+  if (!sheet.hidden) { closeSheet(); return true; }
+  if (carOpen) { closeCar(false); return true; }
+  if (!reader.hidden) { closeReader(false); return true; }
+  if (fullOpen) { closeFull(false); return true; }
+  if (tab === 'podcast' && openPod) { openPod = null; reorderPod = null; render(); window.scrollTo({ top: 0 }); return true; }
+  if (query.trim()) { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); return true; }
+  if (tab !== 'inicio') { goTab('inicio'); return true; }
+  return false;
+};
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
