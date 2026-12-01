@@ -1,5 +1,5 @@
 // Ávido: guarda o app no aparelho para abrir sem internet.
-const CACHE = 'avido-v40';
+const CACHE = 'avido-v41';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

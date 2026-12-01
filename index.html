@@ -3206,6 +3206,7 @@ document.addEventListener('paste', e => {
    Spotify, Apple Music, Deezer, YouTube Music, SoundCloud, Tidal e Amazon bloqueiam isso:
    deles, o Ávido toca playlists, álbuns e músicas pelos players oficiais, e abre o app completo numa janela ao lado. */
 const MSVC = [
+  { key: 'bitchord',   name: 'BitChord',      home: 'https://bitchord-8bw.pages.dev/', hosts: ['bitchord-8bw.pages.dev'], inside: true }, // abre inteiro dentro do Ávido
   { key: 'spotify',    name: 'Spotify',       home: 'https://open.spotify.com/',      hosts: ['open.spotify.com', 'spotify.com', 'play.spotify.com'] },
   { key: 'apple',      name: 'Apple Music',   home: 'https://music.apple.com/br/',    hosts: ['music.apple.com', 'embed.music.apple.com'] },
   { key: 'ytmusic',    name: 'YouTube Music', home: 'https://music.youtube.com/',     hosts: ['music.youtube.com'] },
@@ -3272,12 +3273,12 @@ function parseMusic(raw) {
   let u; try { u = new URL(t); } catch (e) { return { error: 'Isso não parece um endereço de site.' }; }
   const em = musicEmbed(u); if (em) return { embed: em };
   const svc = svcOfHost(u.hostname.replace(/^www\./, ''));
-  if (svc) return { svc: { key: svc.key, name: svc.name, url: svc.home } };
+  if (svc) return { svc: { key: svc.key, name: svc.name, url: svc.inside ? u.href : svc.home } }; // o BitChord abre na página colada
   if (/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) return { youtube: u.href };
   if (u.protocol !== 'https:') return { error: 'O endereço precisa começar com https:// para abrir dentro do Ávido.' };
   return { svc: { key: 'web', name: appName(u), url: u.href } };
 }
-const mSvcBlocked = sv => sv && sv.key !== 'web';
+const mSvcBlocked = sv => sv && sv.key !== 'web' && !(MSVC.find(x => x.key === sv.key) || {}).inside;
 function popupMusic(url) {
   const w = 460, hgt = Math.max(600, (screen.availHeight || 900) - 80), left = Math.max(0, (screen.availWidth || 1400) - w - 20);
   const win = window.open(url, 'avido-musica', `popup=yes,width=${w},height=${hgt},left=${left},top=40`);
@@ -3320,7 +3321,7 @@ function viewMusic() {
   let body = '';
   if (!sv) {
     body = `<h1 class="page">Música</h1>
-      <p class="hint" style="margin:-4px 0 16px">Escolha o serviço que você usa, ou cole o endereço de outro app de música, como o BitChord.</p>
+      <p class="hint" style="margin:-4px 0 16px">Escolha o serviço que você usa, ou cole o endereço de outro app de música.</p>
       <section>${svcButtons}</section>
       <section><h2 class="sec">Outro app de música</h2>${form('Abrir', 'https://seu-app-de-musica.com')}</section>`;
   } else if (mSvcBlocked(sv)) {
