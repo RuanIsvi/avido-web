@@ -106,6 +106,25 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 .vcard .rm { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(0,0,0,.6); color: #fff; opacity: 0; transition: opacity .15s; }
 .vcard:hover .rm, .vcard .rm:focus-visible { opacity: 1; }
 .vtips { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 10px 2px 0; }
+/* Controle de volume */
+.vol { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass); }
+.vol .icon-btn { width: 34px; height: 34px; }
+.vol input { -webkit-appearance: none; appearance: none; width: 110px; height: 4px; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent) var(--v, 80%), var(--glass-line) var(--v, 80%)); }
+.vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.vol input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 0; }
+.vol input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.vol-n { min-width: 26px; text-align: right; font: 600 12.5px var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.vinfo .acts { align-items: center; }
+/* Música expandida: o app ocupa a janela toda; Esc ou "Recolher" voltam */
+#mstage.expanded { position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; display: flex !important; flex-direction: column;
+  padding: calc(12px + var(--sat, env(safe-area-inset-top, 0px))) 16px 16px; background: var(--sky-1); }
+#mstage.expanded .mhead { margin-bottom: 10px; }
+#mstage.expanded .mhead h1 { font-size: 22px; }
+#mstage.expanded .mframe { flex: 1; height: auto !important; min-height: 0; max-width: none; width: 100%; aspect-ratio: auto; }
+#mstage.expanded .mnote { display: none; }
+body.m-expanded { overflow: hidden; }
+body.m-expanded .player, body.m-expanded nav.tabs, body.m-expanded header.top { visibility: hidden; }
 
 /* ---------- Música: o app que a pessoa escolher, dentro do Ávido (só no computador) ---------- */
 #mstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
@@ -1439,6 +1458,7 @@ function render() {
   setPill(TABS.indexOf(tab));
   $('#q').placeholder = placeholders[tab];
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
+  if (tab !== 'musica' && mBig) { mBig = false; document.body.classList.remove('m-expanded'); }
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
   ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
 }
@@ -2970,7 +2990,7 @@ window.__avidoBack = () => {
   return false;
 };
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
+  if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
@@ -3044,7 +3064,40 @@ async function vTitle(v) {
   }
   return null;
 }
-const vSend = func => { const f = vstage.querySelector('iframe'); try { f && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch (e) {} };
+const vSend = (func, args = [], f = vstage.querySelector('iframe')) => { try { f && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) {} };
+// Volume do YouTube: 0 a 100, guardado no aparelho. O player só aceita comandos depois de pronto, então reenviamos algumas vezes.
+S.vVol = Number.isFinite(S.vVol) ? S.vVol : 80; S.vMute = !!S.vMute;
+const volIcon = v => v <= 0 ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6"/></svg>'
+  : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>${v > 0 ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/>' : ''}${v > 50 ? '<path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : ''}</svg>`;
+const volNow = () => S.vMute ? 0 : S.vVol;
+function applyVol(f) {
+  if (!f) return;
+  const send = () => { vSend('setVolume', [S.vVol], f); vSend(S.vMute || S.vVol === 0 ? 'mute' : 'unMute', [], f); };
+  send();
+  if (!f.dataset.volHooked) {
+    f.dataset.volHooked = '1';
+    f.addEventListener('load', () => { // o YouTube precisa de um "olá" antes de obedecer
+      try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'avido' }), '*'); } catch (e) {}
+      [300, 1200, 2500, 5000].forEach(ms => setTimeout(send, ms));
+    });
+  }
+}
+const volHTML = scope => `<div class="vol" data-vol="${scope}"><button class="icon-btn" data-volmute aria-label="${volNow() ? 'Silenciar' : 'Ativar som'}" title="${volNow() ? 'Silenciar' : 'Ativar som'}">${volIcon(volNow())}</button>
+  <input type="range" min="0" max="100" step="1" value="${volNow()}" aria-label="Volume" style="--v:${volNow()}%"><span class="vol-n">${volNow()}</span></div>`;
+function setVol(v, mute) {
+  S.vVol = Math.max(0, Math.min(100, Math.round(v))); S.vMute = !!mute; save();
+  document.querySelectorAll('.vol').forEach(el => {
+    const n = volNow(), r = el.querySelector('input'), b = el.querySelector('[data-volmute]');
+    if (r && +r.value !== n) r.value = n; if (r) r.style.setProperty('--v', n + '%');
+    el.querySelector('.vol-n').textContent = n;
+    b.innerHTML = volIcon(n); b.setAttribute('aria-label', n ? 'Silenciar' : 'Ativar som'); b.title = n ? 'Silenciar' : 'Ativar som';
+  });
+  applyVol(vstage.querySelector('iframe'));
+  const mf = mstage.querySelector('.mframe.yt iframe'); if (mf) applyVol(mf);
+}
+document.addEventListener('input', e => { if (e.target.matches('.vol input')) setVol(+e.target.value, false); });
+document.addEventListener('click', e => { if (e.target.closest('[data-volmute]')) { const muted = volNow() === 0; setVol(muted && S.vVol === 0 ? 60 : S.vVol, !muted); } });
+document.addEventListener('wheel', e => { const v = e.target.closest && e.target.closest('.vol'); if (!v) return; e.preventDefault(); setVol(volNow() + (e.deltaY < 0 ? 5 : -5), false); }, { passive: false });
 // Só um áudio por vez: rádio ou podcast começa, o vídeo pausa (e vice-versa)
 audio.addEventListener('play', () => { if (vNow) vSend('pauseVideo'); });
 function paintStage() {
@@ -3056,9 +3109,9 @@ function paintStage() {
   if (!box) { vstage.innerHTML = '<h1 class="page">Vídeo</h1><div class="vplayer"></div><div class="vinfo"></div>'; box = vstage.querySelector('.vplayer'); }
   const frame = box.querySelector('iframe');
   if (!frame || frame.dataset.src !== src) // o iframe só é trocado quando muda o vídeo; nunca é movido de lugar
-    box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    { box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; applyVol(box.querySelector('iframe')); }
   vstage.querySelector('.vinfo').innerHTML = `<div class="tx"><h2>${esc(vNow.title || vKind(vNow))}</h2><small>${esc([vNow.author, vKind(vNow)].filter(Boolean).join(' · '))}</small></div>
-    <div class="acts"><a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
+    <div class="acts">${volHTML('video')}<a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
 }
 function viewVideo() {
   const rec = S.videos.slice(0, 12);
@@ -3127,7 +3180,12 @@ const MSVC = [
   { key: 'amazon',     name: 'Amazon Music',  home: 'https://music.amazon.com.br/',   hosts: ['music.amazon.com.br', 'music.amazon.com', 'amazon.com.br'] }
 ];
 S.music = Object.assign({ svc: null, recent: [] }, S.music || {});
-let mNow = null, mErr = '', mDraft = '', mOpened = false; // mOpened: o app escolhido já foi carregado nesta sessão
+let mNow = null, mErr = '', mDraft = '', mOpened = false, mBig = false;
+const MIC = {
+  big: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+  small: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>'
+};
+function setMBig(on) { mBig = !!on && !!mNow; document.body.classList.toggle('m-expanded', mBig); paintMStage(); } // mOpened: o app escolhido já foi carregado nesta sessão
 const mstage = $('#mstage');
 const svcOfHost = h => MSVC.find(x => x.hosts.some(k => h === k || h.endsWith('.' + k)));
 function appName(u) {
@@ -3205,11 +3263,15 @@ function paintMStage() {
   const title = app ? mNow.name : `${mNow.kind} do ${svcName(mNow.svc)}`;
   let frame = mstage.querySelector('.mframe iframe');
   if (!frame || frame.dataset.src !== src) {
-    mstage.innerHTML = `<div class="mhead"></div><div class="mframe ${app ? 'app' : 'embed'} ${mNow.video ? 'video' : ''}" ${!app && !mNow.video ? `style="height:${mNow.h}px"` : ''}>
+    mstage.innerHTML = `<div class="mhead"></div><div class="mframe ${app ? 'app' : 'embed'} ${mNow.video ? 'video yt' : ''}" ${!app && !mNow.video ? `style="height:${mNow.h}px"` : ''}>
       <iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe></div>
       ${app ? `<p class="mnote">Ficou em branco ou mostrou erro? Esse site não deixa abrir dentro de outros apps. Use <b>Abrir em janela ao lado</b>.</p>` : ''}`;
+    if (mNow.video) applyVol(mstage.querySelector('iframe'));
   }
+  mstage.classList.toggle('expanded', mBig);
   mstage.querySelector('.mhead').innerHTML = `<h1 class="page">Música<small>${esc(title)}</small></h1>
+    ${mNow.video ? volHTML('musica') : ''}
+    <button class="btn" data-mm="big" title="${mBig ? 'Recolher (Esc)' : 'Expandir'}" aria-pressed="${mBig}">${mBig ? MIC.small + ' Recolher' : MIC.big + ' Expandir'}</button>
     <button class="btn" data-mm="popup" title="Abrir em janela ao lado">${I.ext} ${app ? 'Abrir em janela ao lado' : 'Abrir no ' + esc(svcName(mNow.svc))}</button>
     ${app ? `<button class="btn" data-mm="change" title="Escolher outro serviço">Trocar serviço</button>` : ''}
     <button class="btn" data-mm="close" title="Fechar">${I.x} Fechar</button>`;
@@ -3278,7 +3340,8 @@ document.addEventListener('click', e => {
     case 'popup-svc': if (S.music.svc) popupMusic(S.music.svc.url); break;
     case 'popup': if (mNow) popupMusic(mNow.type === 'app' ? mNow.url : mNow.link); break;
     case 'reload': { const f = mstage.querySelector('iframe'); if (f) f.src = f.dataset.src; break; }
-    case 'close': mNow = null; paintMStage(); render(); break;
+    case 'close': mNow = null; setMBig(false); render(); break;
+    case 'big': setMBig(!mBig); break;
     case 'rm': e.stopPropagation(); S.music.recent.splice(i, 1); save(); render(); break;
     case 'rec': if (S.music.recent[i]) playEmbed(S.music.recent[i]); break;
   }
