@@ -6,7 +6,7 @@
 <title>Ávido</title>
 <meta name="description" content="Rádio, podcasts e leitor RSS">
 <meta name="theme-color" content="#ffffff">
-<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','');var r=document.documentElement,d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)r.setAttribute('data-dark','');var z=JSON.parse(localStorage.getItem('avido.season')||'null');if(z&&z.tema&&z.fim>=new Date().toISOString().slice(0,10)&&localStorage.getItem('avido.seasonOff')!=='1')r.setAttribute('data-season',z.tema)}catch(e){}</script>
+<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','');var r=document.documentElement,d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)r.setAttribute('data-dark','');var z=JSON.parse(localStorage.getItem('avido.season')||'null');if(z&&z.tema&&z.fim>=new Date().toISOString().slice(0,10)&&localStorage.getItem('avido.seasonOff')!=='1')r.setAttribute('data-season',z.tema);if(localStorage.getItem('avido.lock')&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))r.setAttribute('data-locked','')}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -150,6 +150,36 @@ body.tab-musica #mstage.has + main { padding-top: 18px; }
 .mcard .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .mcard .btn { display: inline-flex; align-items: center; gap: 6px; }
 nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; right: 20px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--glass-strong); }
+
+/* ---------- Senha do app (web no computador) ---------- */
+:root[data-locked] body > *:not(#lock):not(script) { visibility: hidden !important; }
+:root[data-locked] body { overflow: hidden; }
+#lock { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 24px; background: var(--sky-1); }
+#lock[hidden] { display: none; }
+#lock .lbox { width: min(400px, 100%); display: grid; gap: 14px; justify-items: center; text-align: center; }
+#lock .llogo { width: 84px; height: 84px; border-radius: 50%; box-shadow: 0 8px 30px rgba(13,31,87,.35); }
+#lock h1 { margin: 6px 0 0; font: 700 24px var(--font-display); }
+#lock p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+#lock form { width: 100%; display: grid; gap: 10px; }
+#lock input { height: 50px; border-radius: 16px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); padding: 0 16px; font: 500 16px var(--font-body); text-align: center; }
+#lock input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#lock .btn { height: 48px; justify-content: center; }
+#lock .lmsg { min-height: 20px; color: var(--danger); font-size: 13.5px; }
+#lock .lhint { padding: 10px 14px; border-radius: 14px; background: var(--chip); color: var(--text); font-size: 14px; width: 100%; }
+#lock .llinks { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+#lock .llinks button { border: 0; background: none; color: var(--accent); font: 600 14px var(--font-body); cursor: pointer; padding: 4px; }
+#lock .lforgot { width: 100%; display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--glass-line)); background: color-mix(in srgb, var(--danger) 7%, transparent); text-align: left; }
+#lock .lforgot p { color: var(--text); font-size: 13.5px; }
+.btn.danger, .btn-danger { background: #c4161c !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 4px 14px rgba(196,22,28,.3); }
+#lock .lforgot .btn.danger { height: 48px; justify-content: center; }
+.btn.danger:hover, .btn-danger:hover { filter: brightness(1.08); }
+.sec-pass .form { gap: 10px; }
+.sec-pass input[type=password], .sec-pass input[type=text], .sec-pass select { height: 44px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); padding: 0 14px; font: 500 15px var(--font-body); }
+.sec-pass .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sec-pass .ok { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.sec-pass .ok svg { color: #2fa36b; }
+.sec-pass .msg { color: var(--danger); font-size: 13.5px; margin: 0; min-height: 0; }
+.sec-pass .zone { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--glass-line); display: grid; gap: 8px; }
 
 /* Perfil: título com o botão do modo carro */
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1437,6 +1467,7 @@ app.addEventListener('click', e => {
     case 'theme': setTheme(b.dataset.val); break;
     case 'car': openCar(); break;
     case 'season-toggle': setSeasonOff(!seasonOff); break;
+    case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
     case 'ep-notify': setEpNotify(!S.epNotify); break;
     case 'ep-check': checkEpisodes(true); break;
     case 'gh-connect': ghConnect(); break;
@@ -1681,7 +1712,8 @@ async function wipeAll() {
   try { audio.pause(); audio.removeAttribute('src'); } catch (e) {}
   try { Object.keys(localStorage).filter(k => k.startsWith('avido')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { if (dbP) { (await dbP).close(); } indexedDB.deleteDatabase('avido'); } catch (e) {}
-  try { if (window.caches) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) {}
+  try { if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
   location.reload();
 }
 /* Setas para deslizar as faixas horizontais (favoritos, rádios recentes, fontes e categorias) com o mouse */
@@ -1940,6 +1972,7 @@ function viewEu() {
       <p class="hint">${seasonOff ? 'Desligados: o Ávido fica com as cores de sempre o ano todo.' : seasonNow ? `Agora: ${esc(seasonNow.nome)}, até ${esc(new Date(seasonNow.fim + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))}.` : 'Natal, Réveillon, Carnaval e Páscoa enfeitam o app nas datas certas.'}</p>
     </div></div></section>
     <section><h2 class="sec">Notificações</h2>${notifPanel()}</section>
+    ${securityPanel()}
     <section><h2 class="sec">Backup</h2><div class="panel glass" style="padding:16px 14px">
       <h3 class="sub-h">Arquivo</h3>
       <p class="hint" style="margin-bottom:10px">Baixe um arquivo com seus favoritos e feeds para guardar ou levar para outro celular.</p>
@@ -2990,6 +3023,7 @@ window.__avidoBack = () => {
   return false;
 };
 document.addEventListener('keydown', e => {
+  if (isLocked()) return;
   if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
@@ -3157,6 +3191,7 @@ document.addEventListener('click', e => {
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.vcard')) { e.preventDefault(); e.target.click(); } });
 // Colar um link do YouTube em qualquer tela (fora de campos de texto) já abre o vídeo
 document.addEventListener('paste', e => {
+  if (isLocked()) return;
   if (!isDesktop() || (e.target.closest && e.target.closest('input, textarea, [contenteditable]'))) return;
   const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
   if (/music\.youtube\.com/i.test(t)) { const r = parseMusic(t); if (r.embed) { e.preventDefault(); playEmbed(r.embed); } return; }
@@ -3345,6 +3380,146 @@ document.addEventListener('click', e => {
     case 'rm': e.stopPropagation(); S.music.recent.splice(i, 1); save(); render(); break;
     case 'rec': if (S.music.recent[i]) playEmbed(S.music.recent[i]); break;
   }
+});
+
+
+/* ---------- Senha do app (só na versão web; configurável no computador) ----------
+   A senha nunca é guardada: só um "resumo" (PBKDF2 com sal), que não dá para desfazer.
+   Protege contra quem senta no computador e abre o Ávido. Os dados continuam no navegador sem criptografia. */
+const LOCK_KEY = 'avido.lock';
+const lockCfg = () => { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch (e) { return null; } };
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+async function passHash(pass, saltB64, iter) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations: iter }, key, 256));
+}
+async function passCheck(pass) {
+  const c = lockCfg(); if (!c) return true;
+  const h = await passHash(pass, c.salt, c.iter);
+  let diff = h.length ^ c.hash.length; for (let i = 0; i < Math.min(h.length, c.hash.length); i++) diff |= h.charCodeAt(i) ^ c.hash.charCodeAt(i);
+  return diff === 0;
+}
+async function passSet(pass, hint, idle) {
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16))), iter = 210000;
+  localStorage.setItem(LOCK_KEY, JSON.stringify({ salt, iter, hash: await passHash(pass, salt, iter), hint: hint || '', idle: idle || 0 }));
+}
+const lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.hidden = true; lockEl.setAttribute('role', 'dialog'); lockEl.setAttribute('aria-modal', 'true'); lockEl.setAttribute('aria-label', 'Ávido bloqueado');
+document.body.appendChild(lockEl);
+let lockFails = 0, lockUntil = 0, lockShowHint = false, lockForgot = false, lastActive = Date.now();
+const isLocked = () => document.documentElement.hasAttribute('data-locked');
+function paintLock(msg) {
+  const c = lockCfg() || {};
+  const wait = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+  lockEl.innerHTML = `<div class="lbox">
+    <svg class="llogo" viewBox="0 0 512 512" aria-hidden="true"><use href="#avMark"/></svg>
+    <h1>Ávido bloqueado</h1><p>Digite a sua senha para continuar.</p>
+    <form data-lk="form"><input id="lockPass" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" ${wait ? 'disabled' : ''}>
+      <button class="btn primary" type="submit" ${wait ? 'disabled' : ''}>${wait ? `Aguarde ${wait} s` : 'Entrar'}</button></form>
+    <div class="lmsg" role="alert">${esc(msg || '')}</div>
+    ${lockShowHint && c.hint ? `<div class="lhint">Dica: ${esc(c.hint)}</div>` : ''}
+    <div class="llinks">${c.hint && !lockShowHint ? '<button data-lk="hint">Ver a dica</button>' : ''}<button data-lk="forgot">Esqueci a senha</button></div>
+    ${lockForgot ? `<div class="lforgot"><p><b>Sem a senha, não tem como entrar.</b> Zerar apaga tudo neste navegador: favoritos, feeds, histórico, downloads e a senha. Depois você pode restaurar um backup (arquivo ou GitHub) e criar uma senha nova.</p>
+      <button class="btn danger" data-lk="wipe">Zerar aplicativo</button></div>` : ''}
+  </div>`;
+  if (wait) setTimeout(() => { if (isLocked()) paintLock(); }, 1000);
+  else setTimeout(() => { const i = $('#lockPass'); if (i) i.focus(); }, 30);
+}
+function lockNow() {
+  if (!lockCfg() || NATIVE) return;
+  document.documentElement.setAttribute('data-locked', ''); lockShowHint = false; lockForgot = false;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  lockEl.hidden = false; paintLock();
+}
+function unlock() { document.documentElement.removeAttribute('data-locked'); lockEl.hidden = true; lockEl.innerHTML = ''; lockFails = 0; lastActive = Date.now(); }
+lockEl.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (Date.now() < lockUntil) return;
+  const i = $('#lockPass'), pass = i ? i.value : '';
+  if (!pass) { paintLock('Digite a senha.'); return; }
+  if (await passCheck(pass)) { unlock(); return; }
+  lockFails++;
+  if (lockFails >= 5) { lockUntil = Date.now() + Math.min(300, 15 * 2 ** (lockFails - 5)) * 1000; } // tentativas demais: espera crescente
+  paintLock(lockFails >= 5 ? 'Senha errada. Muitas tentativas: aguarde para tentar de novo.' : 'Senha errada.');
+});
+lockEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-lk]'); if (!b) return;
+  if (b.dataset.lk === 'hint') { lockShowHint = true; paintLock(); }
+  else if (b.dataset.lk === 'forgot') { lockForgot = !lockForgot; paintLock(); }
+  else if (b.dataset.lk === 'wipe') {
+    if (b.dataset.armed) { b.disabled = true; b.textContent = 'Zerando…'; wipeAll(); return; }
+    b.dataset.armed = '1'; b.textContent = 'Toque de novo para apagar tudo'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Zerar aplicativo'; } }, 5000);
+  }
+});
+// Bloqueio automático depois de um tempo sem uso
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { if (!isLocked()) lastActive = Date.now(); }, { passive: true, capture: true }));
+let moveTick = 0; document.addEventListener('pointermove', () => { const t = Date.now(); if (t - moveTick > 5000 && !isLocked()) { moveTick = t; lastActive = t; } }, { passive: true });
+setInterval(() => { const c = lockCfg(); if (c && c.idle && !isLocked() && Date.now() - lastActive > c.idle * 60000) lockNow(); }, 15000);
+if (lockCfg() && !NATIVE) lockNow(); else document.documentElement.removeAttribute('data-locked');
+
+// Perfil → Segurança
+let passMsg = '';
+function securityPanel() {
+  const c = lockCfg();
+  if (NATIVE || (!isDesktop() && !c)) return '';
+  const idleSel = v => `<select id="lkIdle" aria-label="Bloquear sozinho">${[[0, 'Só quando eu abrir o Ávido'], [5, 'Depois de 5 min sem uso'], [15, 'Depois de 15 min sem uso'], [30, 'Depois de 30 min sem uso'], [60, 'Depois de 1 hora sem uso']].map(([m, l]) => `<option value="${m}" ${(+v || 0) === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const inner = !c ? `
+      <p class="hint">Peça uma senha ao abrir o Ávido neste navegador. Ela protege contra quem usar o seu computador.</p>
+      <div class="two"><input id="lkNew" type="password" autocomplete="new-password" placeholder="Nova senha (mínimo 4 caracteres)"><input id="lkNew2" type="password" autocomplete="new-password" placeholder="Repita a senha"></div>
+      <input id="lkHint" type="text" maxlength="80" placeholder="Dica para lembrar (opcional)" autocomplete="off">
+      ${idleSel(15)}
+      ${passMsg ? `<p class="msg" role="alert">${esc(passMsg)}</p>` : ''}
+      <div class="row"><button class="btn primary" data-act="lk-set">Ativar senha</button></div>
+      <p class="hint">A dica aparece para qualquer pessoa na tela de bloqueio: não escreva a própria senha nela. Se esquecer a senha, a única saída é zerar o aplicativo, por isso mantenha um backup em dia.</p>`
+    : `
+      <p class="ok">${I.check} Senha ativada</p>
+      ${c.hint ? `<p class="hint">Dica: ${esc(c.hint)}</p>` : ''}
+      <label class="hint" for="lkIdle">Bloquear sozinho</label>${idleSel(c.idle)}
+      <div class="row"><button class="btn primary" data-act="lk-now">Bloquear agora</button></div>
+      <div class="zone">
+        <input id="lkCur" type="password" autocomplete="current-password" placeholder="Senha atual (para trocar ou remover)">
+        <div class="two"><input id="lkNew" type="password" autocomplete="new-password" placeholder="Nova senha"><input id="lkNew2" type="password" autocomplete="new-password" placeholder="Repita a nova senha"></div>
+        <input id="lkHint" type="text" maxlength="80" placeholder="Nova dica (opcional)" value="${esc(c.hint || '')}" autocomplete="off">
+        ${passMsg ? `<p class="msg" role="alert">${esc(passMsg)}</p>` : ''}
+        <div class="row"><button class="btn" data-act="lk-change">Trocar senha</button><button class="btn" data-act="lk-remove">Remover senha</button></div>
+      </div>`;
+  return `<section><h2 class="sec">Segurança</h2><div class="panel glass sec-pass" style="padding:16px 14px"><div class="form">${inner}
+    <div class="zone"><p class="hint" style="margin:0">Zerar apaga tudo neste navegador: favoritos, feeds, histórico, downloads e a senha.</p>
+      <div class="row"><button class="btn danger" data-act="lk-wipe">Zerar aplicativo</button></div></div>
+  </div></div></section>`;
+}
+async function lockAction(act, btn) {
+  const val = id => { const el = $('#' + id); return el ? el.value : ''; };
+  const c = lockCfg();
+  passMsg = '';
+  if (act === 'lk-now') { lockNow(); return; }
+  if (act === 'lk-wipe') {
+    if (btn.dataset.armed) { btn.disabled = true; btn.textContent = 'Zerando…'; wipeAll(); return; }
+    btn.dataset.armed = '1'; btn.textContent = 'Clique de novo para apagar tudo';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = 'Zerar aplicativo'; } }, 5000); return;
+  }
+  if ((act === 'lk-set' || act === 'lk-change' || act === 'lk-remove') && !(window.crypto && crypto.subtle)) { passMsg = 'Este navegador não permite criar senha aqui. Abra o Ávido pelo endereço com https://.'; render(); return; }
+  if (act === 'lk-set' || act === 'lk-change') {
+    if (act === 'lk-change' && !(await passCheck(val('lkCur')))) passMsg = 'A senha atual está errada.';
+    else if (val('lkNew').length < 4) passMsg = 'A senha precisa ter pelo menos 4 caracteres.';
+    else if (val('lkNew') !== val('lkNew2')) passMsg = 'As duas senhas não são iguais.';
+    else if (val('lkHint') && val('lkHint').toLowerCase().includes(val('lkNew').toLowerCase())) passMsg = 'A dica não pode conter a senha.';
+    else {
+      await passSet(val('lkNew'), val('lkHint').trim(), +val('lkIdle') || 0);
+      toast(act === 'lk-set' ? 'Senha ativada. Ela será pedida ao abrir o Ávido.' : 'Senha trocada');
+    }
+  }
+  if (act === 'lk-remove') {
+    if (!(await passCheck(val('lkCur')))) passMsg = 'Para remover, digite a senha atual.';
+    else { localStorage.removeItem(LOCK_KEY); toast('Senha removida'); }
+  }
+  render();
+}
+app.addEventListener('change', e => {
+  if (e.target.id !== 'lkIdle') return;
+  const c = lockCfg(); if (!c) return;
+  c.idle = +e.target.value || 0; localStorage.setItem(LOCK_KEY, JSON.stringify(c));
+  toast(c.idle ? `O Ávido vai bloquear depois de ${c.idle >= 60 ? '1 hora' : c.idle + ' min'} sem uso` : 'O Ávido vai pedir a senha só ao abrir');
 });
 
 /* ---------- Navegação e busca ---------- */
