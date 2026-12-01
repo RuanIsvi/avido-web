@@ -164,6 +164,7 @@ nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; r
 #lock input { height: 50px; border-radius: 16px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); padding: 0 16px; font: 500 16px var(--font-body); text-align: center; }
 #lock input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 #lock .btn { height: 48px; justify-content: center; }
+#lock .lbio { width: 100%; display: inline-flex; align-items: center; gap: 8px; }
 #lock .btn.primary { background: #0d1f57; color: #fff; border-color: transparent; } /* azul do logo: nunca se confunde com o vermelho do Zerar */
 :root[data-dark] #lock .btn.primary { background: #3d6fd8; }
 #lock input:focus { outline-color: #3d6fd8; }
@@ -934,6 +935,7 @@ const I = {
   car: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3.5a1 1 0 0 1-1-1v-3.2a2 2 0 0 1 .6-1.4L5 9.5l1.6-3.7A2 2 0 0 1 8.4 4.6h7.2a2 2 0 0 1 1.8 1.2L19 9.5l1.9 1.9a2 2 0 0 1 .6 1.4V16a1 1 0 0 1-1 1H19"/><path d="M5 9.5h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
   prev: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.6v12.8a1 1 0 0 1-1.5.85l-9.3-6.4a1 1 0 0 1 0-1.7l9.3-6.4A1 1 0 0 1 19 5.6Z"/><rect x="4.4" y="5" width="2.6" height="14" rx="1"/></svg>',
+  finger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a8 8 0 0 1-1.2 4.2"/><path d="M8.5 7.5A5 5 0 0 1 17 11v1.5a12 12 0 0 1-.6 3.7"/><path d="M5.6 9.4A7 7 0 0 1 6.5 6"/><path d="M5 13a14 14 0 0 0 .5 3"/><path d="M8.6 12v1.2a10 10 0 0 1-1.4 5"/><path d="M15.4 19.6c.3-.6.5-1.3.7-2"/><path d="M9.5 3.6A9 9 0 0 1 21 12v.5"/></svg>',
   spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
 };
 
@@ -1472,6 +1474,7 @@ app.addEventListener('click', e => {
     case 'theme': setTheme(b.dataset.val); break;
     case 'car': openCar(); break;
     case 'season-toggle': setSeasonOff(!seasonOff); break;
+    case 'lk-bio': bioToggle(b); break;
     case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
     case 'ep-notify': setEpNotify(!S.epNotify); break;
     case 'ep-check': checkEpisodes(true); break;
@@ -3411,7 +3414,7 @@ async function passCheck(pass) {
 async function passSet(pass, hint, idle, prev) {
   if (idle === undefined && prev) idle = prev.idle;
   const salt = b64(crypto.getRandomValues(new Uint8Array(16))), iter = 210000;
-  localStorage.setItem(LOCK_KEY, JSON.stringify({ salt, iter, hash: await passHash(pass, salt, iter), hint: hint || '', idle: idle || 0 }));
+  localStorage.setItem(LOCK_KEY, JSON.stringify({ salt, iter, hash: await passHash(pass, salt, iter), hint: hint || '', idle: idle || 0, bio: prev && prev.bio || null }));
 }
 const lockEl = document.createElement('div'); lockEl.id = 'lock'; lockEl.hidden = true; lockEl.setAttribute('role', 'dialog'); lockEl.setAttribute('aria-modal', 'true'); lockEl.setAttribute('aria-label', 'Ávido bloqueado');
 document.body.appendChild(lockEl);
@@ -3426,6 +3429,7 @@ function paintLock(msg) {
     <h1>Ávido bloqueado</h1><p>Digite a sua senha para continuar.</p>
     <form data-lk="form"><input id="lockPass" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" ${wait ? 'disabled' : ''}>
       <button class="btn primary" type="submit" ${wait ? 'disabled' : ''}>${wait ? `Aguarde ${wait} s` : 'Entrar'}</button></form>
+    ${c.bio ? `<button class="btn lbio" data-lk="bio" type="button">${I.finger} Desbloquear com ${esc(bioLabel)}</button>` : ''}
     <div class="lmsg" role="alert">${esc(msg || '')}</div>
     ${lockShowHint && c.hint ? `<div class="lhint">Dica: ${esc(c.hint)}</div>` : ''}
     <div class="llinks">${c.hint && !lockShowHint ? '<button data-lk="hint">Ver a dica</button>' : ''}<button data-lk="forgot">Esqueci a senha</button></div>
@@ -3435,11 +3439,81 @@ function paintLock(msg) {
   if (wait) setTimeout(() => { if (isLocked()) paintLock(); }, 1000);
   else setTimeout(() => { const i = $('#lockPass'); if (i) i.focus(); }, 30);
 }
+/* ---------- Digital, rosto, Face ID, Windows Hello ----------
+   APK: a janela de biometria do próprio Android. Web: o padrão dos navegadores (WebAuthn), com a chave
+   guardada no aparelho; o Ávido confere a assinatura com a chave pública que guardou ao ativar. */
+const UA = navigator.userAgent || '';
+const bioLabel = NATIVE ? 'digital ou rosto' : IS_IOS ? 'Face ID ou Touch ID' : /Macintosh/.test(UA) ? 'Touch ID' : /Windows/.test(UA) ? 'Windows Hello' : /Android/.test(UA) ? 'digital ou rosto' : 'biometria';
+const b64u = buf => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = str => unb64(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4));
+async function bioAvailable() {
+  try {
+    if (NATIVE) { if (!NX || !NX.bioAvailable) return false; const r = await NX.bioAvailable(); return !!(r && r.available); }
+    return !!(window.PublicKeyCredential && crypto.subtle && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  } catch (e) { return false; }
+}
+function derToRaw(der) { // assinatura ECDSA vem em DER; o WebCrypto espera r||s
+  let i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
+  const read = () => { i++; let len = der[i++]; let v = der.slice(i, i + len); i += len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const out = new Uint8Array(32); out.set(v, 32 - v.length); return out; };
+  const r = read(), s2 = read(); const raw = new Uint8Array(64); raw.set(r, 0); raw.set(s2, 32); return raw;
+}
+async function bioEnroll() {
+  if (NATIVE) {
+    const r = await NX.bioAuth({ title: 'Ativar desbloqueio', subtitle: 'Confirme com a digital ou o rosto' });
+    if (!r || !r.ok) throw new Error(r && r.error || 'cancelado');
+    return { type: 'native' };
+  }
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp: { name: 'Ávido' },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'avido', displayName: S.name || 'Ávido' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+    timeout: 60000, attestation: 'none'
+  } });
+  const resp = cred.response;
+  const spki = resp.getPublicKey && resp.getPublicKey(), alg = resp.getPublicKeyAlgorithm && resp.getPublicKeyAlgorithm();
+  return { type: 'webauthn', id: b64u(cred.rawId), spki: spki ? b64(spki) : '', alg: alg || -7 };
+}
+async function bioVerify(bio) {
+  if (bio.type === 'native') {
+    if (!NX || !NX.bioAuth) return false;
+    const r = await NX.bioAuth({ title: 'Desbloquear o Ávido', subtitle: 'Use a digital ou o rosto' });
+    return !!(r && r.ok);
+  }
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const a = await navigator.credentials.get({ publicKey: { challenge, allowCredentials: [{ type: 'public-key', id: unb64u(bio.id), transports: ['internal', 'hybrid'] }], userVerification: 'required', timeout: 60000 } });
+  const r = a.response, cdBytes = new Uint8Array(r.clientDataJSON), auth = new Uint8Array(r.authenticatorData);
+  const cd = JSON.parse(new TextDecoder().decode(cdBytes));
+  if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(challenge) || cd.origin !== location.origin) return false;
+  if ((auth[32] & 0x05) !== 0x05) return false; // presença e verificação do usuário (digital/rosto/PIN do aparelho)
+  if (!bio.spki) return true; // navegador antigo sem chave pública exportável: vale a verificação do próprio aparelho
+  const data = new Uint8Array(auth.length + 32); data.set(auth, 0); data.set(new Uint8Array(await crypto.subtle.digest('SHA-256', cdBytes)), auth.length);
+  const ec = bio.alg === -7;
+  const key = await crypto.subtle.importKey('spki', unb64(bio.spki), ec ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const sig = new Uint8Array(r.signature);
+  return crypto.subtle.verify(ec ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5', key, ec ? derToRaw(sig) : sig, data);
+}
+let bioBusy = false, bioAutoDone = false;
+async function bioUnlock(auto) {
+  const c = lockCfg(); if (!c || !c.bio || bioBusy || !isLocked()) return;
+  bioBusy = true; const b = lockEl.querySelector('[data-lk="bio"]'); if (b) b.disabled = true;
+  try { if (await bioVerify(c.bio)) { unlock(); return; } if (!auto) paintLock('Não deu certo. Tente de novo ou use a senha.'); }
+  catch (e) { if (!auto && !/cancel|NotAllowed|abort/i.test(String(e && (e.name + e.message)))) paintLock('Não deu certo. Tente de novo ou use a senha.'); }
+  finally { bioBusy = false; const b2 = lockEl.querySelector('[data-lk="bio"]'); if (b2) b2.disabled = false; }
+}
+function bioAuto() { // abre a biometria sozinha ao bloquear (no iPhone pelo navegador, só com um toque no botão)
+  const c = lockCfg(); if (!c || !c.bio || bioAutoDone || document.hidden || (!NATIVE && IS_IOS)) return;
+  bioAutoDone = true; setTimeout(() => bioUnlock(true), 350);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && isLocked()) bioAuto(); });
+
 function lockNow() {
   if (!lockCfg()) return;
+  bioAutoDone = false;
   document.documentElement.setAttribute('data-locked', ''); lockShowHint = false; lockForgot = false;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  lockEl.hidden = false; paintLock();
+  lockEl.hidden = false; paintLock(); bioAuto();
 }
 function unlock() { document.documentElement.removeAttribute('data-locked'); lockEl.hidden = true; lockEl.innerHTML = ''; lockFails = 0; lastActive = Date.now(); }
 lockEl.addEventListener('submit', async e => {
@@ -3455,6 +3529,7 @@ lockEl.addEventListener('submit', async e => {
 });
 lockEl.addEventListener('click', e => {
   const b = e.target.closest('[data-lk]'); if (!b) return;
+  if (b.dataset.lk === 'bio') { bioUnlock(false); return; }
   if (b.dataset.lk === 'hint') { lockShowHint = true; paintLock(); }
   else if (b.dataset.lk === 'forgot') { lockForgot = !lockForgot; paintLock(); }
   else if (b.dataset.lk === 'wipe') {
@@ -3476,7 +3551,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Perfil → Segurança
-let passMsg = '';
+let passMsg = '', bioAvail = null;
+bioAvailable().then(v => { bioAvail = v; if (tab === 'perfil' && lockCfg()) render(); });
 function securityPanel() {
   const c = lockCfg();
   const idleSel = v => `<select id="lkIdle" aria-label="Bloquear sozinho">${[[0, 'Só quando eu abrir o Ávido'], [-1, 'Sempre que eu sair do app'], [5, 'Depois de 5 min sem uso'], [15, 'Depois de 15 min sem uso'], [30, 'Depois de 30 min sem uso'], [60, 'Depois de 1 hora sem uso']].map(([m, l]) => `<option value="${m}" ${(+v || 0) === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -3490,6 +3566,9 @@ function securityPanel() {
       <p class="hint">A dica aparece para qualquer pessoa na tela de bloqueio: não escreva a própria senha nela. Se esquecer a senha, a única saída é zerar o aplicativo, por isso mantenha um backup em dia. A rádio e os podcasts continuam tocando com o app bloqueado.</p>`
     : `
       <p class="ok">${I.check} Senha ativada</p>
+      ${bioAvail ? `<label class="check"><input type="checkbox" data-act="lk-bio" ${c.bio ? 'checked' : ''}> Desbloquear com ${esc(bioLabel)}</label>
+        <p class="hint">${c.bio ? `Na tela de bloqueio, o Ávido pede ${esc(bioLabel)} primeiro. A senha continua valendo se a biometria falhar.` : `Mais rápido que digitar a senha. A sua digital ou o seu rosto nunca saem do aparelho.`}</p>`
+        : bioAvail === false && c.bio ? `<p class="hint">A biometria não está disponível agora neste aparelho. Use a senha.</p>` : ''}
       ${c.hint ? `<p class="hint">Dica: ${esc(c.hint)}</p>` : ''}
       <label class="hint" for="lkIdle">Bloquear sozinho</label>${idleSel(c.idle)}
       <div class="row"><button class="btn primary" data-act="lk-now">Bloquear agora</button></div>
@@ -3504,6 +3583,20 @@ function securityPanel() {
     <div class="zone"><p class="hint" style="margin:0">Zerar apaga tudo ${NATIVE ? 'no app' : 'neste navegador'}: favoritos, feeds, histórico, downloads e a senha.</p>
       <div class="row"><button class="btn danger" data-act="lk-wipe">Zerar aplicativo</button></div></div>
   </div></div></section>`;
+}
+async function bioToggle(box) {
+  const c = lockCfg(); if (!c) return;
+  if (c.bio) { c.bio = null; localStorage.setItem(LOCK_KEY, JSON.stringify(c)); toast('Desbloqueio por biometria desligado'); render(); return; }
+  box.disabled = true;
+  try {
+    const bio = await bioEnroll();
+    const now2 = lockCfg(); if (!now2) return;
+    now2.bio = bio; localStorage.setItem(LOCK_KEY, JSON.stringify(now2));
+    toast(`Pronto: o Ávido vai abrir com ${bioLabel}`);
+  } catch (e) {
+    toast(/cancel|NotAllowed|abort/i.test(String(e && (e.name + e.message))) ? 'Cancelado. A biometria não foi ativada.' : 'Não consegui ativar a biometria neste aparelho.');
+  }
+  render();
 }
 async function lockAction(act, btn) {
   const val = id => { const el = $('#' + id); return el ? el.value : ''; };
