@@ -106,6 +106,23 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 .vcard .rm { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; background: rgba(0,0,0,.6); color: #fff; opacity: 0; transition: opacity .15s; }
 .vcard:hover .rm, .vcard .rm:focus-visible { opacity: 1; }
 .vtips { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 10px 2px 0; }
+.vcard .th { position: relative; }
+.vcard .badge { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 8px; background: rgba(0,0,0,.72); color: #fff; font: 700 11.5px var(--font-body); font-style: normal; }
+.vcard.seen .th img { opacity: .55; }
+.ch-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 4px 0 5px; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass); }
+.ch-chip img, .ch-chip i { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--tile); display: grid; place-items: center; font: 700 13px var(--font-body); font-style: normal; color: var(--muted); }
+.ch-chip a { color: var(--text); text-decoration: none; font: 600 14px var(--font-body); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-chip a:hover { text-decoration: underline; }
+.ch-chip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.ch-chip button:hover { background: var(--chip); color: var(--text); }
+.ch-chip button svg { width: 14px; height: 14px; }
+.th-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+.th-pick small { display: inline-flex; align-items: center; gap: 6px; }
+.vcard .th-tag { opacity: .8; font-style: italic; }
+.ch-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13.5px; }
+h2.sec .cnt { color: var(--muted); font-weight: 600; margin-left: 6px; }
+h2.sec .btn.link { float: right; padding: 0; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
 /* Controle de volume */
 .vol { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass); }
 .vol .icon-btn { width: 34px; height: 34px; }
@@ -2028,7 +2045,7 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, ytChannels: S.ytChannels, ytThemes: S.ytThemes });
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
@@ -2036,6 +2053,8 @@ function mergeBackup(d) {
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
   // Ordens dos episódios: o que já existe no aparelho tem prioridade
+  if (Array.isArray(d.ytThemes)) S.ytThemes = [...new Set((S.ytThemes || []).concat(d.ytThemes.filter(k => typeof k === 'string')))];
+  (Array.isArray(d.ytChannels) ? d.ytChannels : []).forEach(c => { if (c && /^UC[\w-]{22}$/.test(c.id || '') && !S.ytChannels.some(x => x.id === c.id)) S.ytChannels.push({ id: c.id, name: c.name || 'Canal', img: c.img || '' }); });
   Object.entries(d.epSort || {}).forEach(([k, v]) => { if (!S.epSort[k]) S.epSort[k] = v; });
   Object.entries(d.epOrder || {}).forEach(([k, v]) => { if (!S.epOrder[k] && Array.isArray(v)) S.epOrder[k] = v; });
   if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
@@ -3103,7 +3122,7 @@ async function vTitle(v) {
   for (const u of tries) {
     try {
       const j = JSON.parse(await fetchWithTimeout(u, 8000));
-      if (j && j.title) return { title: String(j.title).trim(), author: String(j.author_name || '').trim() };
+      if (j && j.title) return { title: String(j.title).trim(), author: String(j.author_name || '').trim(), authorUrl: String(j.author_url || '') };
     } catch (e) {}
   }
   return null;
@@ -3155,7 +3174,191 @@ function paintStage() {
   if (!frame || frame.dataset.src !== src) // o iframe só é trocado quando muda o vídeo; nunca é movido de lugar
     { box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; applyVol(box.querySelector('iframe')); }
   vstage.querySelector('.vinfo').innerHTML = `<div class="tx"><h2>${esc(vNow.title || vKind(vNow))}</h2><small>${esc([vNow.author, vKind(vNow)].filter(Boolean).join(' · '))}</small></div>
-    <div class="acts">${volHTML('video')}<a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
+    <div class="acts">${volHTML('video')}${vNow.id ? (() => { const f = S.ytChannels.find(c => (c.name || '').toLowerCase() === (vNow.author || '').toLowerCase()); return f ? `<button class="btn" data-vv="follow-now" data-id="${esc(f.id)}" title="Deixar de seguir">${I.check} Seguindo</button>` : `<button class="btn" data-vv="follow-now">+ Seguir canal</button>`; })() : ''}<a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
+}
+/* ---------- Canais que a pessoa escolhe ----------
+   Cada canal do YouTube tem um feed público (o mesmo tipo de feed das notícias): sem chave, sem cota.
+   "Para você" junta os vídeos novos desses canais; canais mais assistidos ganham um empurrão na ordem. */
+S.ytChannels = Array.isArray(S.ytChannels) ? S.ytChannels : [];
+const ytCache = {}; // id do canal → { at, items }
+let chErr = '', chDraft = '', chBusy = false, forYouN = 12, ytLoading = false;
+const unHtml = str => { const t = document.createElement('textarea'); t.innerHTML = str; return t.value; };
+const isFollowing = id => S.ytChannels.some(c => c.id === id);
+async function loadChannel(ch, force) {
+  const c = ytCache[ch.id];
+  if (!force && c && Date.now() - c.at < 20 * 60000) return c;
+  ch.url = `https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`;
+  const doc = new DOMParser().parseFromString(await fetchFeedText(ch), 'text/xml');
+  const tag = (el, n) => (el.getElementsByTagName(n)[0] || {});
+  const feedTitle = (tag(doc.documentElement, 'title').textContent || '').trim();
+  const items = [...doc.getElementsByTagName('entry')].map(e => {
+    const link = (tag(e, 'link').getAttribute ? tag(e, 'link').getAttribute('href') : '') || '';
+    return { id: (tag(e, 'yt:videoId').textContent || '').trim(), title: (tag(e, 'title').textContent || '').trim(),
+      t: Date.parse(tag(e, 'published').textContent || '') || 0, channelId: ch.id, author: ch.name || feedTitle, short: /\/shorts\//.test(link) };
+  }).filter(x => /^[\w-]{11}$/.test(x.id));
+  return (ytCache[ch.id] = { at: Date.now(), items, feedTitle });
+}
+async function resolveChannel(raw) {
+  let t = String(raw || '').trim();
+  if (!t) throw new Error('Cole o link de um canal.');
+  if (/^@[\w.\-]+$/.test(t)) t = 'https://www.youtube.com/' + t;
+  if (/^UC[\w-]{22}$/.test(t)) t = 'https://www.youtube.com/channel/' + t;
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { throw new Error('Isso não parece um link.'); }
+  if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)) throw new Error('Cole um link do YouTube.');
+  const parts = u.pathname.split('/').filter(Boolean);
+  let page = '', id = '';
+  if (parts[0] === 'channel' && /^UC[\w-]{22}$/.test(parts[1] || '')) id = parts[1];
+  else if ((parts[0] || '').startsWith('@') || ['c', 'user'].includes(parts[0])) page = `https://www.youtube.com/${parts.slice(0, parts[0].startsWith('@') ? 1 : 2).join('/')}`;
+  else {
+    const v = parseYouTube(u.href); // link de vídeo: o canal sai do próprio vídeo
+    if (v.error || !v.id) throw new Error('Cole o link do canal (youtube.com/@nome) ou de um vídeo dele.');
+    const info = await vTitle(v);
+    if (!info || !info.authorUrl) throw new Error('Não achei o canal desse vídeo agora. Tente de novo em instantes.');
+    return resolveChannel(info.authorUrl);
+  }
+  let name = '', img = '';
+  if (page) {
+    let html = '';
+    try { html = await fetchPage(page); } catch (e) { throw new Error('Não consegui abrir esse canal agora. Tente de novo em instantes.'); }
+    id = (html.match(/"(?:externalId|channelId|browseId)":"(UC[\w-]{22})"/) || html.match(/youtube\.com\/channel\/(UC[\w-]{22})/) || [])[1] || '';
+    name = unHtml((html.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || '');
+    img = unHtml((html.match(/<meta property="og:image" content="([^"]*)"/) || [])[1] || '');
+    if (!id) throw new Error('Não encontrei esse canal. Confira o link.');
+  }
+  const ch = { id, name, img };
+  const feed = await loadChannel(ch, true).catch(() => null);
+  if (!feed) throw new Error('Esse canal não respondeu agora. Tente de novo em instantes.');
+  if (!ch.name) ch.name = feed.feedTitle || 'Canal';
+  feed.items.forEach(x => { x.author = ch.name; });
+  delete ch.url;
+  return ch;
+}
+async function followChannel(raw, btn) {
+  if (chBusy) return; chBusy = true; chErr = '';
+  if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Procurando…'; }
+  try {
+    const ch = await resolveChannel(raw);
+    if (isFollowing(ch.id)) toast(`Você já segue ${ch.name}`);
+    else { S.ytChannels.push(ch); save(); toast(`Seguindo ${ch.name}`); }
+    chDraft = '';
+  } catch (e) { chErr = e.message || 'Não deu certo.'; chDraft = typeof raw === 'string' ? raw : ''; }
+  finally { chBusy = false; if (tab === 'video') render(); paintStage(); }
+}
+function unfollow(id) {
+  const c = S.ytChannels.find(x => x.id === id); S.ytChannels = S.ytChannels.filter(x => x.id !== id); save();
+  if (c) toast(`Você deixou de seguir ${c.name}`); render(); paintStage();
+}
+async function refreshChannels(force) {
+  const list = S.ytChannels.concat(themeChannels()); let i = 0;
+  if (ytLoading || !list.length) return;
+  ytLoading = true;
+  const worker = async () => { while (i < list.length) { const ch = list[i++]; try { const f = await loadChannel(ch, force); f.items.forEach(x => { x.author = ch.name; }); } catch (e) { ytCache[ch.id] = { at: Date.now(), items: (ytCache[ch.id] || {}).items || [], err: true }; } } }; // falha conta como tentativa: nada de repetir sem parar
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  ytLoading = false;
+  if (tab === 'video') render();
+}
+/* ---------- Temas (notícias, música, tecnologia…) ----------
+   Cada tema é uma lista de canais escolhidos a dedo. A lista fica em canais.json (dá para editar
+   sem mexer no app); se o arquivo não carregar, vale a lista abaixo. Canais que não respondem são pulados. */
+const THEMES_FALLBACK = [
+  { key: 'noticias',   name: 'Notícias',   icon: '📰', channels: ['@g1', '@CNNbrasil', '@BBCNewsBrasil', '@ICLNoticias', '@folha'] },
+  { key: 'musica',     name: 'Música',     icon: '🎵', channels: ['@KondZilla', '@gr6explode', '@somlivre', '@NPRMusic', '@COLORSxSTUDIOS'] },
+  { key: 'tecnologia', name: 'Tecnologia', icon: '💻', channels: ['@canaltech', '@tecmundo', '@olhardigital', '@CodigoFonteTV', '@mkbhd'] },
+  { key: 'humor',      name: 'Humor',      icon: '😂', channels: ['UCEWHPFNilsT0IfQfutVzsag', '@whinderssonnunes', '@Podpah'] },
+  { key: 'ciencia',    name: 'Ciência',    icon: '🔬', channels: ['@CienciaTodoDia', '@nerdologia', '@manualdomundo', '@MeteoroBrasil', '@kurzgesagt'] },
+  { key: 'esportes',   name: 'Esportes',   icon: '⚽', channels: ['@CazeTV', '@geglobo', '@ESPNBrasil', '@TNTSportsBR'] },
+  { key: 'games',      name: 'Games',      icon: '🎮', channels: ['@Gaules', '@BRKsEDU', '@alanzoka', '@IGNBrasil'] },
+  { key: 'culinaria',  name: 'Culinária',  icon: '🍳', channels: ['@TastemadeBrasil', '@panelinha', '@AnaMariaBrogui'] }
+];
+S.ytThemes = Array.isArray(S.ytThemes) ? S.ytThemes : [];
+let THEMES = THEMES_FALLBACK, themesLoaded = false, themeBusy = false;
+const TH_KEY = 'avido.ytThemeIds'; // canal do tema → { id, name, img } ou { fail: quando }
+let thIds = {}; try { thIds = JSON.parse(localStorage.getItem(TH_KEY) || '{}') || {}; } catch (e) { thIds = {}; }
+const saveThIds = () => { try { localStorage.setItem(TH_KEY, JSON.stringify(thIds)); } catch (e) {} };
+async function loadThemes() {
+  if (themesLoaded) return; themesLoaded = true;
+  try {
+    const r = await fetch('canais.json?t=' + Math.floor(Date.now() / 36e5), { cache: 'no-store' });
+    const d = await r.json();
+    const list = (Array.isArray(d) ? d : d.temas || []).filter(t => t && t.key && t.name && Array.isArray(t.channels) && t.channels.length)
+      .map(t => ({ key: String(t.key), name: String(t.name), icon: String(t.icon || ''), channels: t.channels.map(String).slice(0, 12) }));
+    if (list.length) { THEMES = list; if (tab === 'video') render(); }
+  } catch (e) { /* fica a lista embutida */ }
+}
+// Canais (já com id) dos temas escolhidos, sem repetir os que a pessoa segue
+function themeChannels() {
+  const out = [], have = new Set(S.ytChannels.map(c => c.id));
+  THEMES.filter(t => S.ytThemes.includes(t.key)).forEach(t => t.channels.forEach(h => {
+    const c = thIds[h]; if (c && c.id && !have.has(c.id)) { have.add(c.id); out.push({ id: c.id, name: c.name, img: c.img, theme: t.name }); }
+  }));
+  return out;
+}
+async function resolveThemes() {
+  if (themeBusy) return; themeBusy = true;
+  const todo = [...new Set(THEMES.filter(t => S.ytThemes.includes(t.key)).flatMap(t => t.channels))]
+    .filter(h => !thIds[h] || (thIds[h].fail && Date.now() - thIds[h].fail > 864e5)); // falhou? tenta de novo só no dia seguinte
+  let i = 0;
+  const worker = async () => { while (i < todo.length) { const h = todo[i++];
+    try { const ch = await resolveChannel(h); thIds[h] = { id: ch.id, name: ch.name, img: ch.img || '' }; }
+    catch (e) { thIds[h] = { fail: Date.now() }; }
+    saveThIds(); if (tab === 'video') render(); } };
+  await Promise.all([worker(), worker(), worker()]);
+  themeBusy = false;
+  if (todo.length) refreshChannels(false);
+}
+function toggleTheme(k) {
+  const on = S.ytThemes.includes(k);
+  S.ytThemes = on ? S.ytThemes.filter(x => x !== k) : S.ytThemes.concat(k); save();
+  const t = THEMES.find(x => x.key === k);
+  if (t) toast(on ? `Tirei ${t.name} do Para você` : `${t.name} entrou no Para você`);
+  forYouN = 12; render();
+  if (!on) resolveThemes();
+}
+function themesHTML() {
+  if (!themesLoaded) setTimeout(loadThemes, 0);
+  return `<div class="th-pick"><span>Temas:</span>${THEMES.map(t => `<button class="chip ${S.ytThemes.includes(t.key) ? 'on' : ''}" data-vv="theme" data-k="${esc(t.key)}" aria-pressed="${S.ytThemes.includes(t.key)}">${t.icon ? esc(t.icon) + ' ' : ''}${esc(t.name)}</button>`).join('')}${themeBusy ? `<small>${I.spin} buscando canais…</small>` : ''}</div>`;
+}
+function forYou() {
+  const watched = new Set(S.videos.map(v => v.id).filter(Boolean));
+  const plays = {}; S.videos.forEach(v => { if (v.author) plays[v.author] = (plays[v.author] || 0) + 1; });
+  const all = S.ytChannels.flatMap(ch => (ytCache[ch.id] ? ytCache[ch.id].items : []));
+  const fromThemes = themeChannels().flatMap(ch => (ytCache[ch.id] ? ytCache[ch.id].items.filter(x => !x.short).slice(0, 3).map(x => Object.assign(x, { theme: ch.theme })) : []));
+  // ordem: mais novos primeiro; cada vídeo assistido do canal adianta os vídeos dele em 6 h (até 1 dia e meio);
+  // canais que a pessoa segue ganham meio dia de vantagem sobre os que vêm dos temas
+  return all.map(x => ({ x, mine: 1 })).concat(fromThemes.map(x => ({ x, mine: 0 })))
+    .map(({ x, mine }) => ({ x, score: x.t + mine * 12 * 3600e3 + Math.min(6, plays[x.author] || 0) * 6 * 3600e3, seen: watched.has(x.id) }))
+    .sort((a, b) => (a.seen - b.seen) || (b.score - a.score));
+}
+function suggestFollow() {
+  const followedNames = new Set(S.ytChannels.map(c => (c.name || '').toLowerCase()));
+  const seen = new Map();
+  S.videos.forEach(v => { if (v.author && v.id && !followedNames.has(v.author.toLowerCase()) && !seen.has(v.author)) seen.set(v.author, v); });
+  return [...seen.values()].slice(0, 4);
+}
+function channelsHTML() {
+  const fy = forYou(), stale = S.ytChannels.concat(themeChannels()).some(ch => !ytCache[ch.id] || Date.now() - ytCache[ch.id].at > 20 * 60000);
+  const pendingThemes = S.ytThemes.length && THEMES.some(t => S.ytThemes.includes(t.key) && t.channels.some(h => !thIds[h]));
+  if (pendingThemes && !themeBusy) setTimeout(resolveThemes, 0);
+  if (stale && !ytLoading) setTimeout(() => refreshChannels(false), 0);
+  const sug = suggestFollow();
+  const card = ({ x, seen }) => `<div class="vcard ${seen ? 'seen' : ''}" data-vv="fy" data-id="${esc(x.id)}" role="button" tabindex="0" aria-label="Assistir ${esc(x.title)}">
+      <span class="th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">${seen ? '<em class="badge">Assistido</em>' : x.short ? '<em class="badge">Short</em>' : ''}</span>
+      <strong>${esc(x.title)}</strong><small>${esc([x.author, ago(x.t)].filter(Boolean).join(' · '))}${x.theme && !isFollowing(x.channelId) ? ` · <span class="th-tag">${esc(x.theme)}</span>` : ''}</small></div>`;
+  const followForm = `<form class="vform" data-vv="follow"><input id="chUrl" type="url" inputmode="url" placeholder="Link do canal, como youtube.com/@ICLNoticias" value="${esc(chDraft)}" autocomplete="off" spellcheck="false"><button class="btn" type="submit" ${chBusy ? 'disabled' : ''}>${chBusy ? 'Procurando…' : '+ Seguir canal'}</button></form>
+    ${chErr ? `<p class="verr" role="alert">${esc(chErr)}</p>` : ''}
+    ${sug.length ? `<div class="ch-sug"><span>Dos vídeos que você viu:</span>${sug.map(v => `<button class="chip" data-vv="sugg" data-url="${esc(watchURL(v))}">+ ${esc(v.author)}</button>`).join('')}</div>` : ''}`;
+  if (!S.ytChannels.length && !S.ytThemes.length) return `<section><h2 class="sec">Para você</h2><div class="panel glass mcard">
+      <p><b>Escolha temas ou siga os seus canais favoritos</b> e veja aqui os vídeos novos deles, sem abrir o YouTube.</p>${themesHTML()}<div style="margin-top:14px">${followForm}</div></div></section>`;
+  const items = fy.slice(0, forYouN);
+  return `<section><h2 class="sec">Para você <button class="btn link" data-vv="reload" title="Atualizar">${ytLoading ? 'Atualizando…' : 'Atualizar'}</button></h2>
+      ${themesHTML()}
+      ${items.length ? `<div class="vgrid">${items.map(card).join('')}</div>${fy.length > forYouN ? '<div class="row" style="margin-top:14px"><button class="btn" data-vv="more">Mostrar mais</button></div>' : ''}`
+        : `<div class="panel glass mcard"><p>${ytLoading || stale ? `${I.spin}` : (themeBusy ? `${I.spin}` : 'Nenhum vídeo encontrado por enquanto. Tente atualizar em instantes.')}</p></div>`}</section>
+    <section><h2 class="sec">Seus canais ${S.ytChannels.length ? `<small class="cnt">${S.ytChannels.length}</small>` : ""}</h2>
+      ${S.ytChannels.length ? '' : '<p class="hint">Siga um canal para ele aparecer sempre no Para você, na frente dos temas.</p>'}
+      <div class="ch-list">${S.ytChannels.map(c => `<span class="ch-chip">${c.img ? `<img src="${esc(c.img)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<i>${esc((c.name || '?').slice(0, 1))}</i>`}<a href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener">${esc(c.name)}</a><button data-vv="unfollow" data-id="${esc(c.id)}" aria-label="Deixar de seguir ${esc(c.name)}">${I.x}</button></span>`).join('')}</div>
+      <div style="margin-top:14px">${followForm}</div></section>`;
 }
 function viewVideo() {
   const rec = S.videos.slice(0, 12);
@@ -3165,6 +3368,7 @@ function viewVideo() {
       ${vErr ? `<p class="verr" role="alert">${esc(vErr)}</p>` : ''}
       ${vNow ? '' : '<p class="vtips">Funciona com vídeos, lives, Shorts e playlists. Dica: colar um link do YouTube em qualquer tela do Ávido já abre o vídeo aqui.</p>'}
     </section>
+    ${channelsHTML()}
     ${rec.length ? `<section><h2 class="sec">Vistos recentemente</h2><div class="vgrid">${rec.map((v, i) => `<div class="vcard ${vNow && watchURL(vNow) === watchURL(v) ? 'on' : ''}" data-vv="play" data-i="${i}" role="button" tabindex="0" aria-label="Assistir ${esc(v.title || vKind(v))}">
         <span class="th">${vThumb(v) ? `<img src="${esc(vThumb(v))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : I.play}</span>
         <strong>${esc(v.title || vKind(v))}</strong><small>${esc([v.author, vKind(v)].filter(Boolean).join(' · '))}</small>
@@ -3190,10 +3394,17 @@ function submitVideo(val) {
   if (v.error) { vErr = v.error; vDraft = val; if (tab === 'video') { render(); const i = $('#vUrl'); if (i) i.focus(); } else goTab('video'); return; }
   startVideo(v);
 }
-app.addEventListener('submit', e => { if (!e.target.matches('[data-vv="form"]')) return; e.preventDefault(); submitVideo($('#vUrl').value); });
+app.addEventListener('submit', e => { if (e.target.matches('[data-vv="follow"]')) { e.preventDefault(); followChannel($('#chUrl').value, e.target.querySelector('button')); return; } if (!e.target.matches('[data-vv="form"]')) return; e.preventDefault(); submitVideo($('#vUrl').value); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-vv]'); if (!b || b.dataset.vv === 'form') return;
   const i = +b.dataset.i;
+  if (b.dataset.vv === 'fy') { const x = forYou().map(o => o.x).find(o => o.id === b.dataset.id); if (x) startVideo({ id: x.id, title: x.title, author: x.author }); return; }
+  if (b.dataset.vv === 'theme') { toggleTheme(b.dataset.k); return; }
+  if (b.dataset.vv === 'unfollow') { unfollow(b.dataset.id); return; }
+  if (b.dataset.vv === 'sugg') { followChannel(b.dataset.url, b); return; }
+  if (b.dataset.vv === 'more') { forYouN += 12; render(); return; }
+  if (b.dataset.vv === 'reload') { Object.keys(thIds).forEach(h => { if (thIds[h].fail) delete thIds[h]; }); saveThIds(); resolveThemes(); refreshChannels(true); render(); return; }
+  if (b.dataset.vv === 'follow-now' && vNow) { if (b.dataset.id) unfollow(b.dataset.id); else followChannel(watchURL(vNow), b); return; }
   if (b.dataset.vv === 'close') { vNow = null; paintStage(); render(); }
   else if (b.dataset.vv === 'rm') { e.stopPropagation(); S.videos.splice(i, 1); save(); render(); }
   else if (b.dataset.vv === 'play' && S.videos[i]) startVideo(S.videos[i]);

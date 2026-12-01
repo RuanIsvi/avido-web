@@ -1,0 +1,95 @@
+{
+  "_como_editar": "Cada tema tem key (sem espaço), name, icon e channels: @nome do canal ou o id que começa com UC. Canais que não respondem são pulados.",
+  "temas": [
+    {
+      "key": "noticias",
+      "name": "Notícias",
+      "icon": "📰",
+      "channels": [
+        "@g1",
+        "@CNNbrasil",
+        "@BBCNewsBrasil",
+        "@ICLNoticias",
+        "@folha"
+      ]
+    },
+    {
+      "key": "musica",
+      "name": "Música",
+      "icon": "🎵",
+      "channels": [
+        "@KondZilla",
+        "@gr6explode",
+        "@somlivre",
+        "@NPRMusic",
+        "@COLORSxSTUDIOS"
+      ]
+    },
+    {
+      "key": "tecnologia",
+      "name": "Tecnologia",
+      "icon": "💻",
+      "channels": [
+        "@canaltech",
+        "@tecmundo",
+        "@olhardigital",
+        "@CodigoFonteTV",
+        "@mkbhd"
+      ]
+    },
+    {
+      "key": "humor",
+      "name": "Humor",
+      "icon": "😂",
+      "channels": [
+        "UCEWHPFNilsT0IfQfutVzsag",
+        "@whinderssonnunes",
+        "@Podpah"
+      ]
+    },
+    {
+      "key": "ciencia",
+      "name": "Ciência",
+      "icon": "🔬",
+      "channels": [
+        "@CienciaTodoDia",
+        "@nerdologia",
+        "@manualdomundo",
+        "@MeteoroBrasil",
+        "@kurzgesagt"
+      ]
+    },
+    {
+      "key": "esportes",
+      "name": "Esportes",
+      "icon": "⚽",
+      "channels": [
+        "@CazeTV",
+        "@geglobo",
+        "@ESPNBrasil",
+        "@TNTSportsBR"
+      ]
+    },
+    {
+      "key": "games",
+      "name": "Games",
+      "icon": "🎮",
+      "channels": [
+        "@Gaules",
+        "@BRKsEDU",
+        "@alanzoka",
+        "@IGNBrasil"
+      ]
+    },
+    {
+      "key": "culinaria",
+      "name": "Culinária",
+      "icon": "🍳",
+      "channels": [
+        "@TastemadeBrasil",
+        "@panelinha",
+        "@AnaMariaBrogui"
+      ]
+    }
+  ]
+}
