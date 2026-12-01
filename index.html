@@ -69,6 +69,43 @@
 :root[data-pride] .fp-play { border: 4px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--pride-ring) border-box; }
 :root[data-pride] #pToggle { background: linear-gradient(var(--accent), var(--accent)) padding-box, var(--pride-ring) border-box; border: 3px solid transparent; }
 :root[data-pride] .chip.on { box-shadow: inset 0 -3px 0 rgba(255,255,255,.35); }
+
+/* ---------- Vídeos do YouTube (só no computador) ---------- */
+nav.tabs .vid-btn { display: none; }
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  :root:not([data-native]) nav.tabs .vid-btn { display: grid; }
+  nav.tabs .vid-btn.on { color: var(--accent); background: var(--chip); }
+}
+.vdlg-wrap { position: fixed; inset: 0; z-index: 72; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .16s; }
+.vdlg-wrap.open { opacity: 1; }
+.vdlg { width: min(620px, 100%); max-height: calc(100vh - 48px); overflow: auto; border-radius: 26px; padding: 22px; display: grid; gap: 14px; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: 0 24px 60px rgba(0,0,0,.3); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); }
+.vdlg h2 { margin: 0; font: 700 20px var(--font-display); }
+.vdlg .vform { display: flex; gap: 8px; }
+.vdlg .vform input { flex: 1; min-width: 0; height: 46px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); padding: 0 14px; font: 500 15px var(--font-body); }
+.vdlg .vform input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vdlg .verr { margin: -4px 0 0; color: var(--danger); font-size: 13.5px; }
+.vdlg .vrec { display: grid; gap: 6px; }
+.vdlg .vrec h3 { margin: 6px 0 2px; font: 700 12px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.vrec .vi { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 14px; cursor: pointer; }
+.vrec .vi:hover { background: var(--chip); }
+.vrec .vi img, .vrec .vi .ph { width: 96px; aspect-ratio: 16/9; border-radius: 10px; object-fit: cover; background: var(--tile); flex: 0 0 auto; display: grid; place-items: center; color: var(--muted); }
+.vrec .vi .tx { min-width: 0; flex: 1; }
+.vrec .vi strong { display: block; font: 600 14.5px/1.3 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrec .vi small { color: var(--muted); font-size: 12.5px; }
+.vdlg .vfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* Janela do vídeo: pequena no canto, ou grande no centro (modo cinema) */
+.vwin { position: fixed; z-index: 34; right: 24px; bottom: 112px; width: clamp(340px, calc(50vw - 300px), 520px); border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 18px 50px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); display: grid; grid-template-rows: auto auto; transition: width .2s, right .2s, bottom .2s; }
+.vwin .vbar { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; background: #111317; color: #e8e9ec; cursor: default; }
+.vwin .vbar strong { flex: 1; min-width: 0; font: 600 13px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vwin .vbar button, .vwin .vbar a { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: #cfd2d8; display: grid; place-items: center; cursor: pointer; }
+.vwin .vbar button:hover, .vwin .vbar a:hover { background: rgba(255,255,255,.1); color: #fff; }
+.vwin .vbox { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.vwin iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vwin.big { right: 50%; bottom: 50%; transform: translate(50%, 50%); width: min(1100px, calc(100vw - 260px), calc((100vh - 150px) * 16 / 9)); }
+.vshade { position: fixed; inset: 0; z-index: 33; background: rgba(0,0,0,.6); }
+.vwin.min .vbox { display: none; }
+
 /* Perfil: título com o botão do modo carro */
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-head .car-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); margin-top: 6px; }
@@ -756,6 +793,7 @@ body { overscroll-behavior-y: none; }
   </g></g></svg>
   </button>
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
+  <button class="vid-btn" type="button" aria-label="Assistir vídeo do YouTube" title="Assistir vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
 </nav>
 
@@ -2900,7 +2938,7 @@ window.__avidoBack = () => {
   return false;
 };
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
+  if (e.key === 'Escape') { if (!vdlg.hidden) { closeVideoDialog(); return; } if (vNow && vBig) { vBig = false; paintVideoWin(); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
@@ -2908,8 +2946,169 @@ document.addEventListener('keydown', e => {
   if (now && now.kind === 'episode' && (e.key === 'ArrowLeft' || e.key === 'j')) { e.preventDefault(); seekBy(-15); return; }
   if (now && now.kind === 'episode' && (e.key === 'ArrowRight' || e.key === 'l')) { e.preventDefault(); seekBy(30); return; }
   if (e.key === 'f' && now) { fullOpen ? closeFull(false) : openFull(); return; }
+  if ((e.key === 'v' || e.key === 'V') && isDesktop() && !fullOpen) { e.preventDefault(); openVideoDialog(); return; }
   const n = '12345'.indexOf(e.key); if (n >= 0 && !fullOpen) goTab(TABS[n]);
 });
+
+
+/* ---------- Vídeos do YouTube (só no computador) ----------
+   Aceita link de vídeo, live, Shorts e playlist. O vídeo toca numa janela que fica aberta ao trocar de aba. */
+if (NATIVE) document.documentElement.setAttribute('data-native', '');
+const desktopQuery = matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)');
+const isDesktop = () => !NATIVE && desktopQuery.matches;
+S.videos = Array.isArray(S.videos) ? S.videos : [];
+let vNow = null, vBig = false, vMin = false;
+function parseYouTube(raw) {
+  let t = String(raw || '').trim();
+  if (!t) return { error: 'Cole um link do YouTube.' };
+  if (/^[\w-]{11}$/.test(t)) return { id: t };
+  if (/\s/.test(t) || !/[.\/]/.test(t)) return { error: 'Isso não parece um link.' };
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { return { error: 'Isso não parece um link.' }; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  if (!['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) return { error: 'Por enquanto, só links do YouTube.' };
+  const list = u.searchParams.get('list') || '';
+  const tt = u.searchParams.get('t') || u.searchParams.get('start') || '';
+  let start = 0;
+  if (/^\d+$/.test(tt)) start = +tt;
+  else if (tt) { const m = tt.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
+  let id = '';
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (host === 'youtu.be') id = parts[0] || '';
+  else if (u.searchParams.get('v')) id = u.searchParams.get('v');
+  else if (['live', 'shorts', 'embed', 'v'].includes(parts[0])) id = parts[1] || '';
+  if (id && !/^[\w-]{11}$/.test(id)) id = '';
+  if (id) return { id, list, start };
+  if (list) return { list };
+  if (parts[0] === 'channel' && /^UC[\w-]{22}$/.test(parts[1] || '')) return { channel: parts[1] }; // live do canal
+  if ((parts[0] || '').startsWith('@') || parts[0] === 'c' || parts[0] === 'user')
+    return { error: 'Links de canal não funcionam aqui. Abra a live ou o vídeo no YouTube e copie o link dele.' };
+  return { error: 'Não encontrei um vídeo nesse link.' };
+}
+function embedURL(v) {
+  const p = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1', enablejsapi: '1', origin: location.origin });
+  if (v.start) p.set('start', v.start);
+  let path;
+  if (v.id) { path = v.id; if (v.list) p.set('list', v.list); }
+  else if (v.list) { path = 'videoseries'; p.set('list', v.list); }
+  else { path = 'live_stream'; p.set('channel', v.channel); }
+  return `https://www.youtube-nocookie.com/embed/${path}?${p}`;
+}
+const watchURL = v => v.id ? `https://www.youtube.com/watch?v=${v.id}${v.list ? '&list=' + v.list : ''}${v.start ? '&t=' + v.start + 's' : ''}`
+  : v.list ? `https://www.youtube.com/playlist?list=${v.list}` : `https://www.youtube.com/channel/${v.channel}/live`;
+const vKind = v => v.channel ? 'Live do canal' : v.id && v.list ? 'Vídeo de uma playlist' : v.list ? 'Playlist' : 'Vídeo';
+const vThumb = v => v.id ? `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` : '';
+async function vTitle(v) {
+  const url = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(watchURL(v));
+  const tries = [url].concat(PROXIES.map((p, i) => isDirect(i) ? null : p(url)).filter(Boolean)); // direto; se o YouTube recusar, pelos intermediários do Feed
+  for (const u of tries) {
+    try {
+      const j = JSON.parse(await fetchWithTimeout(u, 8000));
+      if (j && j.title) return { title: String(j.title).trim(), author: String(j.author_name || '').trim() };
+    } catch (e) {}
+  }
+  return null;
+}
+const vSend = func => { const f = document.querySelector('.vwin iframe'); try { f && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch (e) {} };
+// Só um áudio por vez: rádio ou podcast começa, o vídeo pausa (e vice-versa)
+audio.addEventListener('play', () => { if (vNow) vSend('pauseVideo'); });
+
+const vdlg = document.createElement('div'); vdlg.className = 'vdlg-wrap'; vdlg.hidden = true; document.body.appendChild(vdlg);
+function paintVideoDialog(err, value) {
+  const rec = S.videos.slice(0, 8);
+  vdlg.innerHTML = `<div class="vdlg" role="dialog" aria-modal="true" aria-labelledby="vdlgT">
+    <h2 id="vdlgT">Assistir no YouTube</h2>
+    <p class="hint" style="margin:-6px 0 0">Cole o link de um vídeo, de uma live ou de uma playlist.</p>
+    <form class="vform" data-v="form"><input id="vUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" value="${esc(value || '')}" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">${I.play} Assistir</button></form>
+    ${err ? `<p class="verr" role="alert">${esc(err)}</p>` : ''}
+    ${rec.length ? `<div class="vrec"><h3>Vistos recentemente</h3>${rec.map((v, i) => `<div class="vi" data-v="play" data-i="${i}" role="button" tabindex="0">
+        ${vThumb(v) ? `<img src="${esc(vThumb(v))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph">${I.play}</span>`}
+        <span class="tx"><strong>${esc(v.title || vKind(v))}</strong><small>${esc([v.author, vKind(v)].filter(Boolean).join(' · '))}</small></span>
+        <button class="icon-btn" data-v="rm" data-i="${i}" aria-label="Tirar da lista">${I.x}</button></div>`).join('')}</div>` : ''}
+    <div class="vfoot"><span class="kbd-hint">Atalho: <kbd>V</kbd></span><button class="btn" data-v="close">Fechar</button></div>
+  </div>`;
+}
+function openVideoDialog() {
+  if (!isDesktop()) return;
+  paintVideoDialog(); vdlg.hidden = false; requestAnimationFrame(() => vdlg.classList.add('open'));
+  setTimeout(() => { const i = $('#vUrl'); if (i) i.focus(); }, 30);
+}
+function closeVideoDialog() { vdlg.classList.remove('open'); setTimeout(() => { if (!vdlg.classList.contains('open')) vdlg.hidden = true; }, 160); }
+function startVideo(v) {
+  vNow = v; vMin = false;
+  if (now && !isPausedNow()) { togglePlay(); toast('Pausei o áudio para o vídeo'); }
+  S.videos = [v].concat(S.videos.filter(x => watchURL(x) !== watchURL(v))).slice(0, 12); save();
+  closeVideoDialog(); paintVideoWin();
+  if (!v.title) vTitle(v).then(t => {
+    if (!t || !t.title) return;
+    Object.assign(v, t); const h = S.videos.find(x => watchURL(x) === watchURL(v)); if (h) Object.assign(h, t); save();
+    const el = document.querySelector('.vwin .vbar strong'); if (el && vNow === v) el.textContent = t.title;
+  });
+}
+const vIcons = {
+  big: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+  small: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>',
+  min: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+  up: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>'
+};
+function paintVideoWin() {
+  let win = document.querySelector('.vwin'), shade = document.querySelector('.vshade');
+  if (!vNow) { if (win) win.remove(); if (shade) shade.remove(); refreshVidBtn(); return; }
+  if (!win) {
+    win = document.createElement('div'); win.className = 'vwin'; win.setAttribute('role', 'region'); win.setAttribute('aria-label', 'Vídeo do YouTube');
+    win.innerHTML = '<div class="vbar"></div><div class="vbox"></div>';
+    document.body.appendChild(win);
+  }
+  // Só a barra é redesenhada; o iframe fica onde está (movê-lo faria o vídeo recomeçar)
+  win.querySelector('.vbar').innerHTML = `<strong title="${esc(vNow.title || '')}">${esc(vNow.title || vKind(vNow))}</strong>
+      <button data-vw="min" aria-label="${vMin ? 'Mostrar vídeo' : 'Recolher vídeo'}" title="${vMin ? 'Mostrar' : 'Recolher'}">${vMin ? vIcons.up : vIcons.min}</button>
+      <button data-vw="big" aria-label="${vBig ? 'Janela pequena' : 'Modo cinema'}" title="${vBig ? 'Janela pequena' : 'Modo cinema'}">${vBig ? vIcons.small : vIcons.big}</button>
+      <a href="${esc(watchURL(vNow))}" target="_blank" rel="noopener" aria-label="Abrir no YouTube" title="Abrir no YouTube">${I.ext}</a>
+      <button data-vw="close" aria-label="Fechar vídeo" title="Fechar">${I.x}</button>`;
+  const src = embedURL(vNow), box = win.querySelector('.vbox'), frame = box.querySelector('iframe');
+  if (!frame || frame.dataset.src !== src)
+    box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  const big = vBig && !vMin;
+  win.classList.toggle('big', big); win.classList.toggle('min', vMin);
+  if (big && !shade) { shade = document.createElement('div'); shade.className = 'vshade'; shade.onclick = () => { vBig = false; paintVideoWin(); }; document.body.insertBefore(shade, win); }
+  if (!big && shade) shade.remove();
+  refreshVidBtn();
+}
+function refreshVidBtn() { const b = $('nav.tabs .vid-btn'); if (b) b.classList.toggle('on', !!vNow); }
+document.addEventListener('click', e => {
+  const w = e.target.closest('[data-vw]');
+  if (w) {
+    if (w.dataset.vw === 'close') { vNow = null; vBig = false; paintVideoWin(); }
+    else if (w.dataset.vw === 'big') { vBig = !vBig; vMin = false; paintVideoWin(); }
+    else if (w.dataset.vw === 'min') { vMin = !vMin; paintVideoWin(); }
+  }
+});
+vdlg.addEventListener('submit', e => {
+  e.preventDefault();
+  const val = $('#vUrl').value, v = parseYouTube(val);
+  if (v.error) { paintVideoDialog(v.error, val); $('#vUrl').focus(); return; }
+  startVideo(v);
+});
+vdlg.addEventListener('click', e => {
+  if (e.target === vdlg) { closeVideoDialog(); return; }
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const i = +b.dataset.i;
+  if (b.dataset.v === 'close') closeVideoDialog();
+  else if (b.dataset.v === 'rm') { e.stopPropagation(); S.videos.splice(i, 1); save(); paintVideoDialog(); }
+  else if (b.dataset.v === 'play' && S.videos[i]) startVideo(S.videos[i]);
+});
+vdlg.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeVideoDialog(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.vi')) { e.preventDefault(); e.target.click(); }
+});
+// Colar um link do YouTube em qualquer lugar do app (fora de campos de texto) já abre o vídeo
+document.addEventListener('paste', e => {
+  if (!isDesktop() || (e.target.closest && e.target.closest('input, textarea, [contenteditable]'))) return;
+  const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+  if (!/youtu\.?be/i.test(t)) return;
+  const v = parseYouTube(t); if (!v.error) { e.preventDefault(); startVideo(v); }
+});
+$('nav.tabs .vid-btn').addEventListener('click', openVideoDialog);
 
 /* ---------- Navegação e busca ---------- */
 function setPill(i) { const n = $('nav.tabs'); if (n) n.style.setProperty('--i', Math.max(-0.2, Math.min(TABS.length - 0.8, i))); }
@@ -2922,7 +3121,7 @@ function goTab(t) {
   const v = app.querySelector('.view'); if (v) v.classList.add(to > from ? 'in-r' : 'in-l');
 }
 let navDragAt = 0;
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { if (Date.now() - navDragAt < 350) return; goTab(b.dataset.tab); });
+document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = () => { if (Date.now() - navDragAt < 350) return; goTab(b.dataset.tab); });
 
 // Deslizar pelo conteúdo: o conteúdo acompanha o dedo e o indicador da barra também
 (() => {
