@@ -680,7 +680,7 @@ body { overscroll-behavior-y: none; }
 @media (min-width: 1000px) {
   body { padding-left: 112px; padding-right: 112px; } /* margens iguais: o conteúdo fica no centro da tela */
   nav.tabs {
-    left: 16px; right: auto; top: 16px; bottom: 16px; width: 84px; max-width: none; margin: 0;
+    left: 16px; right: auto; top: 90px; bottom: 16px; width: 84px; max-width: none; margin: 0; /* começa abaixo da faixa do topo (72px), com respiro */
     display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; border-radius: 26px;
   }
   nav.tabs .pill { display: none; }
@@ -689,6 +689,7 @@ body { overscroll-behavior-y: none; }
   nav.tabs .home-btn { order: -1; margin-bottom: auto; background: transparent !important; } /* logo fixo no topo */
   nav.tabs button[data-tab="perfil"] { margin-bottom: auto; }
   nav.tabs::after { content: ""; flex: 0 0 64px; } /* contrapeso do logo: os botões ficam no centro exato da coluna */
+  :root[data-pride] nav.tabs::after { position: static; height: auto; background: none; opacity: 1; } /* no Pride, a faixa do topo já basta */
   nav.tabs .home-btn .nav-logo { width: 52px; height: 52px; }
   header.top { justify-content: center; padding-top: 18px; margin-inline: -112px; padding-inline: 112px; } /* faixa do topo ocupa a largura toda */
   .search { flex: 0 1 760px; }
