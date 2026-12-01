@@ -3153,9 +3153,9 @@ function paintStage() {
   if (!box) { vstage.innerHTML = '<h1 class="page">Vídeo</h1><div class="vplayer"></div><div class="vinfo"></div>'; box = vstage.querySelector('.vplayer'); }
   const frame = box.querySelector('iframe');
   if (!frame || frame.dataset.src !== src) // o iframe só é trocado quando muda o vídeo; nunca é movido de lugar
-    { box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; applyVol(box.querySelector('iframe')); }
+    { box.innerHTML = `<iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(vNow.title || 'Vídeo do YouTube')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; }
   vstage.querySelector('.vinfo').innerHTML = `<div class="tx"><h2>${esc(vNow.title || vKind(vNow))}</h2><small>${esc([vNow.author, vKind(vNow)].filter(Boolean).join(' · '))}</small></div>
-    <div class="acts">${volHTML('video')}<a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
+    <div class="acts"><a class="btn" href="${esc(watchURL(vNow))}" target="_blank" rel="noopener">${I.ext} Abrir no YouTube</a><button class="btn" data-vv="close">${I.x} Fechar</button></div>`;
 }
 function viewVideo() {
   const rec = S.videos.slice(0, 12);
@@ -3312,11 +3312,9 @@ function paintMStage() {
     mstage.innerHTML = `<div class="mhead"></div><div class="mframe ${app ? 'app' : 'embed'} ${mNow.video ? 'video yt' : ''}" ${!app && !mNow.video ? `style="height:${mNow.h}px"` : ''}>
       <iframe data-src="${esc(src)}" src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe></div>
       ${app ? `<p class="mnote">Ficou em branco ou mostrou erro? Esse site não deixa abrir dentro de outros apps. Use <b>Abrir em janela ao lado</b>.</p>` : ''}`;
-    if (mNow.video) applyVol(mstage.querySelector('iframe'));
   }
   mstage.classList.toggle('expanded', mBig);
   mstage.querySelector('.mhead').innerHTML = `<h1 class="page">Música<small>${esc(title)}</small></h1>
-    ${mNow.video ? volHTML('musica') : ''}
     <button class="btn" data-mm="big" title="${mBig ? 'Recolher (Esc)' : 'Expandir'}" aria-pressed="${mBig}">${mBig ? MIC.small + ' Recolher' : MIC.big + ' Expandir'}</button>
     <button class="btn" data-mm="popup" title="Abrir em janela ao lado">${I.ext} ${app ? 'Abrir em janela ao lado' : 'Abrir no ' + esc(svcName(mNow.svc))}</button>
     ${app ? `<button class="btn" data-mm="change" title="Escolher outro serviço">Trocar serviço</button>` : ''}
