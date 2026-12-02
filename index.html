@@ -428,6 +428,9 @@ details.move[open] summary::before { content: '− '; }
 .recap-card .btn svg, .recap-sheet .btn svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
 .recap-sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .segment.two { grid-template-columns: 1fr 1fr; }
+.segment button:disabled { opacity: .38; cursor: default; }
+.segment.two:has(> :nth-child(3)) { border-radius: 22px; }
+.segment.two:has(> :nth-child(3)) button { border-radius: 18px; }
 .recap-prev { display: grid; place-items: center; min-height: 200px; }
 .recap-prev img { display: block; max-width: 100%; max-height: min(52dvh, 560px); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; }
@@ -2143,13 +2146,28 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue });
+// Recentes no backup: sem o texto dos artigos (fica pesado); só título, link e site
+function histBackup() {
+  return { radios: S.hist.radios, episodes: S.hist.episodes,
+    articles: S.hist.articles.map(a => ({ title: a.title, link: a.link, source: a.source, t: a.t, at: a.at })) };
+}
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
+  // Recentes: junta os dois lados; no mesmo item vale o que foi tocado/lido por último
+  if (d.hist && typeof d.hist === 'object') [['radios', 'id'], ['episodes', 'id'], ['articles', 'link']].forEach(([list, k]) => {
+    const inc = Array.isArray(d.hist[list]) ? d.hist[list].filter(x => x && x[k]) : [];
+    const all = new Map();
+    S.hist[list].concat(inc).forEach(x => { const o = all.get(x[k]);
+      if (!o || (x.at || 0) > (o.at || 0) || ((x.at || 0) === (o.at || 0) && (x.pos || 0) > (o.pos || 0))) all.set(x[k], o && list === 'articles' && !x.text ? Object.assign({}, x, { text: o.text, html: o.html }) : x); });
+    S.hist[list] = [...all.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  });
+  // Fila: o que já está no aparelho fica na frente; do backup entra só o que falta
+  if (Array.isArray(d.queue)) { const had = S.queue.length; d.queue.forEach(x => { if (x && x.id && x.url && !S.queue.some(q => q.id === x.id)) S.queue.push(x); }); if (S.queue.length !== had) setTimeout(queueChanged, 0); }
   if (d.stats && typeof d.stats === 'object') Object.keys(d.stats).forEach(k => { if (/^\d{4}-\d{2}$/.test(k) && !S.stats[k]) S.stats[k] = d.stats[k]; });
   // Ordens dos episódios: o que já existe no aparelho tem prioridade
   Object.entries(d.epSort || {}).forEach(([k, v]) => { if (!S.epSort[k]) S.epSort[k] = v; });
@@ -2237,7 +2255,9 @@ async function ghPush(silent) {
   if (!GH.token || !GH.repo || ghBusy) return;
   const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats };
   const sig = JSON.stringify(payload);
-  if (silent && sig === ghLastSent) return;
+  // Favoritos e feeds vão na hora; recentes, fila e retrospectiva mudam o tempo todo, então vão no máximo a cada 6 h
+  const soft = JSON.stringify([S.hist.radios.map(x => x.id), S.hist.episodes.map(x => x.id + ':' + x.pos), S.hist.articles.map(x => x.link), S.queue.map(x => x.id), S.stats]);
+  if (silent && sig === ghLastSent && (soft === ghLastSoft || Date.now() - (GH.lastPush || 0) < 6 * 3600e3)) return;
   ghBusy = true;
   if (!silent) toast('Enviando backup…');
   try {
@@ -2247,14 +2267,14 @@ async function ghPush(silent) {
       return gh(ghFileUrl(), { method: 'PUT', body: JSON.stringify({ message: 'Backup do Ávido ' + new Date().toLocaleString('pt-BR'), content, ...(cur && cur.sha ? { sha: cur.sha } : {}) }) });
     };
     try { await put(); } catch (e) { if (e.status === 409 || e.status === 422) await put(); else throw e; }
-    ghLastSent = sig; GH.lastPush = Date.now(); ghSave();
+    ghLastSent = sig; ghLastSoft = soft; GH.lastPush = Date.now(); ghSave();
     if (!silent) toast('Backup enviado para o GitHub');
     if (tab === 'perfil') render();
   } catch (e) {
     toast(silent ? 'O backup automático no GitHub falhou: ' + e.message : e.message || 'Não consegui enviar o backup.');
   } finally { ghBusy = false; }
 }
-let ghTimer;
+let ghTimer, ghLastSoft = '';
 function ghAutoQueue() {
   if (!GH.auto || !GH.token || !GH.repo) return;
   clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(true), 4000);
@@ -2513,8 +2533,11 @@ const notifBlocked = () => !NX && 'Notification' in window && Notification.permi
 /* ---------- Retrospectiva: cartão na página inicial + imagem para Story (9:16) e Feed (4:5) ---------- */
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 function statSummary(period) {
-  const d = new Date(), y = String(d.getFullYear()), mk = monthKey(d);
-  const keys = Object.keys(S.stats).filter(k => period === 'month' ? k === mk : k.startsWith(y + '-'));
+  // month = este mês · prevMonth = mês passado · year = este ano · prevYear = ano passado
+  const t = new Date(), d = period === 'prevMonth' ? new Date(t.getFullYear(), t.getMonth() - 1, 1) : t;
+  const y = String(period === 'prevYear' ? t.getFullYear() - 1 : d.getFullYear()), mk = monthKey(d);
+  const monthly = period === 'month' || period === 'prevMonth';
+  const keys = Object.keys(S.stats).filter(k => monthly ? k === mk : k.startsWith(y + '-'));
   const pod = {}, radio = {}, src = {}; let eps = 0;
   keys.forEach(k => { const m = S.stats[k] || {};
     [['pod', pod], ['radio', radio]].forEach(([t, out]) => Object.entries(m[t] || {}).forEach(([id, v]) => {
@@ -2524,20 +2547,26 @@ function statSummary(period) {
   const sum = o => Object.values(o).reduce((a, x) => a + x.s, 0);
   const top = o => Object.values(o).filter(x => x.s >= 60).sort((a, b) => b.s - a.s).slice(0, 3);
   return {
-    period, label: period === 'month' ? MONTHS[d.getMonth()] : y, year: y,
+    period, monthly, key: monthly ? mk : y, label: monthly ? MONTHS[d.getMonth()] : y, year: y,
     podSec: sum(pod), radioSec: sum(radio), reads: Object.values(src).reduce((a, x) => a + x, 0), eps,
     pods: top(pod), radios: top(radio),
     srcs: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => ({ n, c }))
   };
 }
 const recapHas = r => r.podSec + r.radioSec >= 60 || r.reads > 0;
+// Período que aparece primeiro: o mês atual; nos primeiros dias do mês, ou se ele ainda estiver vazio, o mês passado;
+// em janeiro (até o dia 15) o ano passado ganha a vez, que é quando todo mundo posta a retrospectiva
+function recapDefault() {
+  const day = new Date().getDate(), jan = new Date().getMonth() === 0;
+  const order = jan && day <= 15 ? ['prevYear', 'prevMonth', 'month', 'year'] : day <= 3 ? ['prevMonth', 'month', 'year', 'prevYear'] : ['month', 'prevMonth', 'year', 'prevYear'];
+  for (const p of order) { const r = statSummary(p); if (recapHas(r)) return r; }
+  return null;
+}
 const fmtHours = s => { const m = Math.round(s / 60); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return h >= 10 || !r ? `${h} h` : `${h} h ${r} min`; };
 function recapCardHTML() {
-  const m = statSummary('month'), y = statSummary('year');
-  if (!recapHas(m) && !recapHas(y)) return '';
-  const r = recapHas(m) ? m : y;
+  const r = recapDefault(); if (!r) return '';
   const bits = [r.podSec >= 60 && `${fmtHours(r.podSec)} de podcast`, r.radioSec >= 60 && `${fmtHours(r.radioSec)} de rádio`, r.reads && plural(r.reads, 'artigo lido', 'artigos lidos')].filter(Boolean);
-  return `<div class="panel glass recap-card"><div><strong>${r.period === 'month' ? `Seu ${esc(r.label)} no Ávido` : `Seu ${esc(r.label)} no Ávido`}</strong><small>${esc(bits.join(' · '))}</small></div>
+  return `<div class="panel glass recap-card"><div><strong>Seu ${esc(r.label)} no Ávido</strong><small>${esc(bits.join(' · '))}</small></div>
     <button class="btn primary" data-act="recap">${I.share || ''}Compartilhar</button></div>`;
 }
 
@@ -2608,12 +2637,12 @@ async function drawRecap(r, fmt) {
   if (logo) x.drawImage(logo, P, y - 4, 76, 76);
   x.fillStyle = '#fff'; x.font = '700 46px Sora, sans-serif'; x.fillText('Ávido', P + 96, y + 52);
   x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '500 32px Manrope, sans-serif'; x.textAlign = 'right';
-  x.fillText(r.period === 'month' ? `${r.label} de ${r.year}` : `retrospectiva ${r.year}`, W - P, y + 50); x.textAlign = 'left';
+  x.fillText(r.monthly ? `${r.label} de ${r.year}` : `retrospectiva ${r.year}`, W - P, y + 50); x.textAlign = 'left';
   y += story ? 190 : 150;
   // título
   x.fillStyle = '#fff'; x.font = `700 ${story ? 80 : 64}px Sora, sans-serif`;
   const who = S.name ? `${S.name.split(' ')[0]}, ` : '';
-  const title = r.period === 'month' ? `${who}seu ${r.label} no Ávido` : `${who}seu ${r.year} no Ávido`;
+  const title = `${who}seu ${r.monthly ? r.label : r.year} no Ávido`;
   const words = title.split(' '), lines = []; let line = '';
   words.forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > W - P * 2 && line) { lines.push(line); line = w; } else line = t; });
   lines.push(line);
@@ -2682,10 +2711,11 @@ async function drawRecap(r, fmt) {
 const recapOpt = { period: 'month', fmt: 'story' };
 let recapCanvas = null, recapSeq = 0;
 function openRecap() {
-  if (!recapHas(statSummary('month'))) recapOpt.period = 'year';
-  const seg = (name, opts) => `<div class="segment glass two">${opts.map(([v, l]) => `<button class="${recapOpt[name] === v ? 'on' : ''}" data-sh="${name}" data-v="${v}" aria-pressed="${recapOpt[name] === v}">${l}</button>`).join('')}</div>`;
+  const first = recapDefault(); recapOpt.period = first ? first.period : 'month';
+  const seg = (name, opts) => `<div class="segment glass two">${opts.map(([v, l]) => { const off = name === 'period' && !recapHas(statSummary(v));
+    return `<button class="${recapOpt[name] === v ? 'on' : ''}" data-sh="${name}" data-v="${v}" aria-pressed="${recapOpt[name] === v}" ${off ? 'disabled title="Sem nada ouvido ou lido nesse período"' : ''}>${l}</button>`; }).join('')}</div>`;
   sheet.innerHTML = `<div class="sheet glass recap-sheet" role="dialog" aria-modal="true" aria-label="Compartilhar resumo"><strong>Compartilhar seu resumo</strong>
-    ${seg('period', [['month', 'Este mês'], ['year', 'Este ano']])}${seg('fmt', [['story', 'Story (9:16)'], ['feed', 'Feed (4:5)']])}
+    ${seg('period', [['month', 'Este mês'], ['prevMonth', 'Mês passado'], ['year', 'Este ano'], ['prevYear', 'Ano passado']])}${seg('fmt', [['story', 'Story (9:16)'], ['feed', 'Feed (4:5)']])}
     <div class="recap-prev" id="recapPrev">${I.spin}</div>
     <button class="btn primary" data-sh="share">${I.share || ''}Compartilhar</button>${NATIVE ? '' : '<button class="btn" data-sh="save">Baixar imagem</button>'}
     <button class="btn" data-sheet="cancel">Fechar</button></div>`;
@@ -2705,7 +2735,7 @@ async function paintRecap() {
 }
 async function shareRecap(download) {
   if (!recapCanvas) return;
-  const name = `avido-${recapOpt.period === 'month' ? monthKey() : new Date().getFullYear()}-${recapOpt.fmt}.png`;
+  const name = `avido-${statSummary(recapOpt.period).key}-${recapOpt.fmt}.png`;
   const text = 'Meu resumo no Ávido 🎧 avidoradioapp.online';
   if (NATIVE) {
     const FS = CAP.Plugins.Filesystem, SH = CAP.Plugins.Share;
