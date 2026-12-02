@@ -1149,12 +1149,49 @@ if (ICY) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && now && now.kind === 'radio' && !isPausedNow()) pollIcy(); });
 }
 
+/* Capa na tela de bloqueio (APK). O plugin nativo baixaria a imagem sozinho, mas sem limite de tempo e no tamanho
+   original (imagem grande demais derruba a notificação). Então o app baixa pela conexão nativa, reduz para 300×300
+   e manda pronta. Sem capa, vai o logo do Ávido (também apaga a capa do item anterior). */
+const artMemo = new Map();
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function artJpeg(img) {
+  const n = 300, c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'); x.fillStyle = '#0d1f57'; x.fillRect(0, 0, n, n);
+  const w = img.naturalWidth || n, h = img.naturalHeight || n, k = Math.max(n / w, n / h);
+  x.drawImage(img, (n - w * k) / 2, (n - h * k) / 2, w * k, h * k);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+async function lockArt(src) {
+  if (artMemo.has(src)) return artMemo.get(src);
+  let out = null;
+  if (src && NHTTP) try {
+    const r = await NHTTP.get({ url: src, responseType: 'blob', connectTimeout: 8000, readTimeout: 8000 });
+    if (r && r.status < 400 && typeof r.data === 'string' && r.data) {
+      const hd = r.headers || {}, type = String(hd['Content-Type'] || hd['content-type'] || 'image/jpeg').split(';')[0];
+      out = artJpeg(await loadImg(r.data.startsWith('data:') ? r.data : `data:${type};base64,${r.data}`));
+    }
+  } catch (e) { out = null; }
+  if (!out) try {
+    const mark = document.getElementById('avMark');
+    out = artMemo.get('') || artJpeg(await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${mark.outerHTML}</svg>`)));
+    artMemo.set('', out);
+  } catch (e) { return null; }
+  if (artMemo.size > 40) artMemo.delete(artMemo.keys().next().value);
+  artMemo.set(src, out);
+  return out;
+}
+if (MS) setTimeout(() => lockArt(''), 1200); // deixa o logo pronto para o primeiro uso
 function setMediaSession() {
   if (!now) return;
   if (MS) {
     // "artwork" vai sempre, mesmo vazio: sem ele o plugin nativo fecha o app
-    const md = msMeta();
-    MS.setMetadata({ title: md.title, artist: md.artist, album: 'Ávido', artwork: [] }).catch(() => {});
+    const md = msMeta(), src = now.img || '';
+    const ready = artMemo.get(src) || artMemo.get('');
+    MS.setMetadata({ title: md.title, artist: md.artist, album: 'Ávido', artwork: ready ? [{ src: ready }] : [] }).catch(() => {});
+    if (!artMemo.has(src)) lockArt(src).then(a => {
+      if (!a || !now || (now.img || '') !== src) return;
+      const m = msMeta(); MS.setMetadata({ title: m.title, artist: m.artist, album: 'Ávido', artwork: [{ src: a }] }).catch(() => {});
+    });
     const acts = { play: () => togglePlay(), pause: () => audio.pause(), stop: () => audio.pause() };
     if (now.kind !== 'radio') {
       acts.seekbackward = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); };
