@@ -1906,22 +1906,27 @@ async function fetchWithTimeout(url, ms) {
   finally { clearTimeout(t); }
 }
 async function fetchFeedText(f) {
-  const order = [...PROXIES.keys()];
-  if (Number.isInteger(f.via) && f.via < order.length && !S.proxy) order.unshift(...order.splice(order.indexOf(f.via), 1));
-  for (const i of order) {
-    if (!NATIVE && isDirect(i) && f.url.startsWith('http://')) continue; // HTTP direto é bloqueado em site HTTPS
-    try {
-      const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? (NATIVE ? 25000 : 8000) : 20000);
-      if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
-      if (f.via !== i) { f.via = i; save(); }
-      return txt;
-    } catch (e) {}
-  }
-  throw new Error('bloqueado');
+  const order = [...PROXIES.keys()].filter(i => NATIVE || !(isDirect(i) && f.url.startsWith('http://'))); // HTTP direto é bloqueado em site HTTPS
+  if (Number.isInteger(f.via) && order.includes(f.via) && !S.proxy) order.unshift(...order.splice(order.indexOf(f.via), 1));
+  const tryOne = async i => {
+    const txt = await fetchWithTimeout(PROXIES[i](f.url), isDirect(i) ? (NATIVE ? 25000 : 8000) : 15000);
+    if (!/<(rss|feed|rdf:RDF|channel)[\s>]/i.test(txt)) throw new Error('não é feed');
+    return [i, txt];
+  };
+  const got = ([i, txt]) => { if (f.via !== i) { f.via = i; save(); } return txt; };
+  // 1º o caminho preferido (seu servidor, ou o que funcionou da última vez); se falhar,
+  // todos os outros ao mesmo tempo, e vale o primeiro que responder. Assim ninguém espera mais de ~30 s.
+  if (!order.length) throw new Error('bloqueado');
+  try { return got(await tryOne(order[0])); } catch (e) {}
+  if (order.length < 2) throw new Error('bloqueado');
+  try { return got(await Promise.any(order.slice(1).map(tryOne))); } catch (e) { throw new Error('bloqueado'); }
 }
 // Notícias por feed, carregadas aos poucos (no máximo 4 ao mesmo tempo) e mostradas assim que chegam
 const feedCache = {};   // url -> { ok, items, at }
 const inflight = new Set();
+// A tela de Feed aberta agora: é avisada quando qualquer feed termina, mesmo um pedido por outra tela
+// (antes, trocar de categoria ou fonte no meio do carregamento deixava "Carregando…" para sempre)
+let feedWatcher = null;
 const ALL = 'Tudo';
 let feedCat = ALL;
 let addingCat = false;
@@ -1941,7 +1946,7 @@ async function loadFeeds(list, onProgress) {
         if (parsed.site && f.site !== parsed.site) { f.site = parsed.site; save(); }
         feedCache[f.url] = { ok: true, items: parsed.items.slice(0, 25).map(x => ({ ...x, source: f.title || parsed.title, feed: f.url })), at: Date.now() };
       } catch (e) { feedCache[f.url] = { ok: false, items: [], at: Date.now() }; }
-      inflight.delete(f.url); onProgress();
+      inflight.delete(f.url); onProgress(); if (feedWatcher && feedWatcher !== onProgress) feedWatcher();
     }
   };
   await Promise.all([0, 1, 2, 3].map(worker));
@@ -2005,7 +2010,7 @@ function viewFeed(token) {
     lastPaint = Date.now();
   };
   const throttled = () => { clearTimeout(timer); const wait = Math.max(0, 500 - (Date.now() - lastPaint)); timer = setTimeout(draw, wait); };
-  draw();
+  draw(); feedWatcher = throttled;
   if (chosen.some(f => !feedCache[f.url])) loadFeeds(chosen, throttled).then(throttled);
 }
 function resetFeeds(list) { (list || S.feeds).forEach(f => delete feedCache[f.url]); }
