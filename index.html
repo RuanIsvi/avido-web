@@ -632,6 +632,7 @@ nav.tabs .home-btn.on .nav-logo { transform: scale(1.06); box-shadow: 0 0 0 2px 
   .row-nav.prev { left: -48px; background: none; } .row-nav.next { right: -48px; background: none; }
 }
 
+.ios-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
 .apk-card { padding: 16px; display: grid; gap: 12px; border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-line)); }
 .apk-top { display: flex; align-items: center; gap: 12px; }
 .apk-logo { width: 48px; height: 48px; border-radius: 50%; flex: 0 0 auto; }
@@ -639,7 +640,6 @@ nav.tabs .home-btn.on .nav-logo { transform: scale(1.06); box-shadow: 0 0 0 2px 
 .apk-top small { color: var(--muted); }
 .apk-card ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
 .apk-card .btn { text-decoration: none; text-align: center; }
-.ios-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
 .apk-card .row:has(> :only-child) .btn { flex: 0 0 auto; }
 .tile { min-width: 0; width: 104px; }
 .empty-cta .btn { white-space: nowrap; flex: 0 0 auto; }
@@ -1559,7 +1559,6 @@ app.addEventListener('click', e => {
     case 'goto': goTab(b.dataset.tab); break;
     case 'install-hide': S.installHide = true; save(); render(); break;
     case 'install': if (installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); } break;
-    case 'apk-hide': S.apkHide = true; save(); render(); toast('Você pode baixar o app depois pelo site do Ávido'); break;
     case 'wipe': openSheet('Apagar todos os dados?', 'Favoritos, feeds, categorias, histórico, downloads, nome e a conexão com o GitHub saem deste aparelho. O backup no seu GitHub não é apagado.', 'Apagar tudo', wipeAll); break;
     case 'proxy-save': saveProxy(($('#proxyUrl').value || '').trim()); break;
     case 'proxy-clear': S.proxy = ''; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); render(); toast('Voltando aos intermediários públicos'); break;
@@ -2049,18 +2048,6 @@ $('#fileOpml').addEventListener('change', async e => {
 });
 
 /* Eu */
-// No site aberto pelo Android, o topo do Perfil oferece o app instalável
-const APK_URL = 'https://github.com/RuanIsvi/avido-web/releases/latest';
-function apkBanner() {
-  if (NATIVE || !/Android/i.test(navigator.userAgent || '') || S.apkHide) return '';
-  return `<div class="panel glass apk-card">
-    <div class="apk-top"><svg class="apk-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#avMark"/></svg>
-      <div><strong>Ávido para Android</strong><small>Instale o app no seu celular</small></div></div>
-    <ul><li>Notícias do Feed carregam mais rápido</li><li>Mais rádios disponíveis</li><li>Ícone na tela inicial, como qualquer app</li></ul>
-    <div class="row"><a class="btn primary" href="${APK_URL}" target="_blank" rel="noopener">Baixar o app</a><button class="btn" data-act="apk-hide">Agora não</button></div>
-    <p class="hint">Na página, toque no arquivo <b>.apk</b> em <i>Assets</i> e depois abra o download para instalar.</p>
-  </div>`;
-}
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // Aberto pelo ícone da tela de início (iPhone) ou instalado (Android/computador): não mostra o convite para instalar
 const isStandalone = () => navigator.standalone === true ||
@@ -2087,7 +2074,7 @@ function viewEu() {
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
   pods.forEach(p => registry.set('p:' + p.id, p)); radios.forEach(r => registry.set('r:' + r.id, r));
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
-  paint(`<div class="page-head"><h1 class="page">Perfil</h1>${!NATIVE && matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)').matches ? `<button class="icon-btn car-btn" data-act="quick-lock" aria-label="Bloquear o Ávido agora" title="Bloquear agora">${I.padlock}</button>` : `<button class="icon-btn car-btn" data-act="car" aria-label="Abrir o modo carro" title="Modo carro">${I.car}</button>`}</div>${apkBanner() || installBanner()}
+  paint(`<div class="page-head"><h1 class="page">Perfil</h1>${!NATIVE && matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)').matches ? `<button class="icon-btn car-btn" data-act="quick-lock" aria-label="Bloquear o Ávido agora" title="Bloquear agora">${I.padlock}</button>` : `<button class="icon-btn car-btn" data-act="car" aria-label="Abrir o modo carro" title="Modo carro">${I.car}</button>`}</div>${installBanner()}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
