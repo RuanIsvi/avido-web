@@ -579,6 +579,8 @@ body.reading { overflow: hidden; }
 .status-line strong { color: var(--text); word-break: break-word; }
 .status-line .ok-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34c38f; margin-right: 6px; vertical-align: 1px; }
 .status-line .ok-dot.bad { background: #f0a020; }
+.key-row { display: flex; gap: 8px; }
+.key-row input { flex: 1; min-width: 0; }
 .sync-qr { width: 220px; height: 220px; margin: 6px auto 2px; padding: 10px; border-radius: 16px; background: #fff; display: grid; place-items: center; }
 .sync-qr svg { width: 100%; height: 100%; display: block; }
 .sync-qr .hint { color: #555; text-align: center; }
@@ -1593,8 +1595,10 @@ app.addEventListener('click', e => {
     case 'install-hide': S.installHide = true; save(); render(); break;
     case 'install': if (installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); } break;
     case 'wipe': openSheet('Apagar todos os dados?', 'Favoritos, feeds, categorias, histórico, downloads, nome e a conexão com o GitHub saem deste aparelho. O backup no seu GitHub não é apagado.', 'Apagar tudo', wipeAll); break;
-    case 'proxy-save': saveProxy(($('#proxyUrl').value || '').trim()); break;
-    case 'proxy-clear': S.proxy = ''; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); render(); toast('Voltando aos intermediários públicos'); break;
+    case 'proxy-save': saveProxy(($('#proxyUrl').value || '').trim(), ($('#proxyKey') || {}).value || ''); break;
+    case 'proxy-genkey': { const i = $('#proxyKey'); if (i) { i.value = newKey(); i.type = 'text'; i.select(); try { navigator.clipboard.writeText(i.value); toast('Chave nova copiada. Cole no segredo CHAVE do Cloudflare.'); } catch (e) {} } break; }
+    case 'proxy-showkey': { const i = $('#proxyKey'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; break; }
+    case 'proxy-clear': S.proxy = ''; setProxyKey(''); S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); render(); toast('Voltando aos intermediários públicos'); break;
     case 'name-save': saveName(); break;
     case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
     case 'name-cancel': editingName = false; render(); break;
@@ -1855,16 +1859,18 @@ function webSection() {
   return head + `<p class="hint" style="margin-bottom:8px">Toque no + para seguir.${dest}${onlyGoogle ? ' A busca por sites está lenta agora; tente o endereço do site, como tecnoblog.net.' : ''}</p>${listPanel(rows, 'Não encontrei feeds com esse termo.')}</section>`;
 }
 
-async function saveProxy(url) {
+async function saveProxy(url, key) {
   if (!/^https:\/\/[^\s/]+/i.test(url)) { toast('Cole o endereço completo, começando com https://'); return; }
   toast('Testando o servidor…');
+  key = String(key || '').trim();
   try {
     const base = url.replace(/\/+$/, '');
-    const t = await fetchWithTimeout(base + '/?url=' + encodeURIComponent('https://g1.globo.com/rss/g1/'), 12000);
+    const t = await fetchWithTimeout(base + '/?url=' + encodeURIComponent('https://g1.globo.com/rss/g1/') + (key ? '&k=' + encodeURIComponent(key) : ''), 12000);
     if (!/<(rss|feed|channel)[\s>]/i.test(t)) throw new Error('resposta');
-    S.proxy = base; S.feeds.forEach(f => delete f.via); save(); applyProxy(); resetFeeds(); webFeeds.q = '';
-    render(); toast('Servidor funcionando. Feeds e busca agora passam por ele.');
-  } catch (e) { toast('Não consegui usar esse servidor. Confira o endereço e se o Worker foi publicado.'); }
+    S.proxy = base; S.feeds.forEach(f => delete f.via); setProxyKey(key); save(); applyProxy(); resetFeeds(); webFeeds.q = '';
+    render(); toast(key ? 'Servidor funcionando, com chave.' : 'Servidor funcionando. Feeds e busca agora passam por ele.');
+    if (typeof syncNow === 'function') syncNow();
+  } catch (e) { toast(String(e && e.message) === '401' ? 'O servidor recusou a chave. Confira se é a mesma do segredo CHAVE no Cloudflare.' : 'Não consegui usar esse servidor. Confira o endereço e se o Worker foi publicado.'); }
 }
 async function wipeAll() {
   try { if (typeof NX !== 'undefined' && NX) await NX.syncEpisodes({ enabled: false, items: [] }); } catch (e) {}
@@ -1922,9 +1928,15 @@ const BASE_PROXIES = [
 ];
 let PROXIES = BASE_PROXIES;
 const isDirect = i => PROXIES[i] === BASE_PROXIES[0];
+// Chave do servidor: fica só neste aparelho (não vai no backup). Sem ela, um servidor trancado recusa os pedidos.
+const PKEY = 'avido.chave';
+let proxyKey = ''; try { proxyKey = localStorage.getItem(PKEY) || ''; } catch (e) {}
+function setProxyKey(k) { proxyKey = String(k || '').trim(); try { if (proxyKey) localStorage.setItem(PKEY, proxyKey); else localStorage.removeItem(PKEY); } catch (e) {} applyProxy(); }
+const kq = () => proxyKey ? '&k=' + encodeURIComponent(proxyKey) : '';
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => 'abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 55]).join('');
 function applyProxy() {
   const base = (S.proxy || '').trim().replace(/\/+$/, '');
-  PROXIES = base ? [u => base + '/?url=' + encodeURIComponent(u), ...BASE_PROXIES] : BASE_PROXIES;
+  PROXIES = base ? [u => base + '/?url=' + encodeURIComponent(u) + kq(), ...BASE_PROXIES] : BASE_PROXIES;
 }
 applyProxy();
 async function fetchWithTimeout(url, ms) {
@@ -2114,6 +2126,9 @@ function viewEu() {
     <section><h2 class="sec">Servidor de feeds</h2><div class="panel glass" style="padding:14px"><div class="form">
       <p class="hint">${S.proxy ? 'O Ávido está usando o seu servidor para ler feeds e buscar na internet.' : 'Opcional. Com um servidor próprio (Cloudflare Worker), feeds, busca e leitura ficam mais rápidos e confiáveis.'}</p>
       <input id="proxyUrl" type="url" inputmode="url" placeholder="https://avido-feeds.seu-usuario.workers.dev" value="${esc(S.proxy || '')}" autocapitalize="off">
+      <span class="lbl">Chave do servidor <span style="text-transform:none;letter-spacing:0;font-weight:400">(deixa o servidor só para você)</span></span>
+      <div class="key-row"><input id="proxyKey" type="password" placeholder="${proxyKey ? '' : 'Sem chave'}" value="${esc(proxyKey)}" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn" data-act="proxy-showkey" aria-label="Mostrar ou esconder a chave">Ver</button><button class="btn" data-act="proxy-genkey">Gerar</button></div>
+      ${proxyKey ? '<p class="hint">A chave fica só neste aparelho, como o token do GitHub. Ela não vai no arquivo de backup.</p>' : ''}
       <div class="row"><button class="btn primary" data-act="proxy-save">Salvar</button>${S.proxy ? '<button class="btn" data-act="proxy-clear">Remover</button>' : ''}</div>
     </div></div></section>
     ${NATIVE ? '' : `<section><h2 class="sec">Sincronização</h2><div class="panel glass" style="padding:16px 14px">${syncPanel()}</div></section>`}
@@ -2466,11 +2481,11 @@ function syncDoc() {
 }
 
 async function syncCall(method, body) {
-  const r = await fetch(S.proxy + '/sync', { method, headers: { 'X-Avido-Sync': SY.code, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!body && JSON.stringify(body).length < 60000 && document.hidden });
+  const r = await fetch(S.proxy + '/sync', { method, headers: { 'X-Avido-Sync': SY.code, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!body && JSON.stringify(body).length < 60000 && document.hidden });
   let data = null; try { data = await r.json(); } catch (e) {}
   return { status: r.status, data: data || {} };
 }
-const SY_ERR = { 'sem-banco': 'O banco de dados ainda não está ligado ao servidor no Cloudflare.', 'nao-existe': 'Esse código de sincronização não existe mais. Conecte de novo com o código atual.', 'grande-demais': 'Seus dados passaram do tamanho que a sincronização aceita.' };
+const SY_ERR = { 'chave': 'O servidor recusou a chave deste aparelho. Confira em Servidor de feeds, logo acima.', 'sem-banco': 'O banco de dados ainda não está ligado ao servidor no Cloudflare.', 'nao-existe': 'Esse código de sincronização não existe mais. Conecte de novo com o código atual.', 'grande-demais': 'Seus dados passaram do tamanho que a sincronização aceita.' };
 
 // Um ciclo: busca a nuvem, junta e envia o que for novo. Nunca roda dois ao mesmo tempo.
 let syBusy = false, syAgain = false, syLastPut = 0, syPuts = [];
@@ -2529,7 +2544,7 @@ function syncNewCode() {
   return Array.from(b, x => abc[x % abc.length]).join('').match(/.{5}/g).join('-');
 }
 const normCode = v => String(v || '').trim().toLowerCase().replace(/^.*#sync=/, '').replace(/&.*$/, '').replace(/[^a-z0-9]/g, '').replace(/(.{5})(?=.)/g, '$1-');
-const syncLink = () => `${location.origin}${location.pathname}#sync=${SY.code}&s=${encodeURIComponent(S.proxy)}`;
+const syncLink = () => `${location.origin}${location.pathname}#sync=${SY.code}&s=${encodeURIComponent(S.proxy)}${proxyKey ? '&k=' + encodeURIComponent(proxyKey) : ''}`;
 
 async function syncCreate() {
   if (!S.proxy) { toast('Configure primeiro o servidor de feeds'); return; }
@@ -2540,7 +2555,8 @@ async function syncCreate() {
   if (SY.err) { toast(SY.err); if (/banco/.test(SY.err)) { SY.code = prev; syncSave(); } render(); return; }
   toast('Sincronização ligada'); render(); syncShowLink();
 }
-async function syncJoin(code, server) {
+async function syncJoin(code, server, key) {
+  if (key) setProxyKey(key);
   code = normCode(code);
   if (!/^[a-z0-9]{5}(-[a-z0-9]{5}){4}$/.test(code)) { toast('Esse código não parece certo. Confira e tente de novo.'); return; }
   if (server && !S.proxy) { S.proxy = server.replace(/\/+$/, ''); save(); applyProxy(); resetFeeds(); }
@@ -2567,7 +2583,7 @@ async function syncRotate() {
   SY.code = syncNewCode(); SY.ver = 0; syncResnap(); syncSave();
   await syncNow();
   if (SY.err) { SY.code = old; syncSave(); toast(SY.err); render(); return; }
-  try { await fetch(S.proxy + '/sync', { method: 'DELETE', headers: { 'X-Avido-Sync': old } }); } catch (e) {}
+  try { await fetch(S.proxy + '/sync', { method: 'DELETE', headers: { 'X-Avido-Sync': old, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}) } }); } catch (e) {}
   toast('Código novo criado. Conecte os outros aparelhos com ele.'); render(); syncShowLink();
 }
 // Link e QR code para levar ao outro aparelho
@@ -2627,13 +2643,13 @@ function syncPanel() {
 // Chegou pelo link de outro aparelho: #sync=código&s=servidor
 function syncFromLink() {
   const h = location.hash; if (!h.startsWith('#sync=')) return;
-  const p = new URLSearchParams(h.slice(1)), code = normCode(p.get('sync')), server = p.get('s') || '';
+  const p = new URLSearchParams(h.slice(1)), code = normCode(p.get('sync')), server = p.get('s') || '', key = p.get('k') || '';
   try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   if (NATIVE) return;
-  if (SY.code === code) { toast('Este aparelho já está sincronizado'); return; }
+  if (SY.code === code) { if (key && key !== proxyKey) { setProxyKey(key); toast('Chave do servidor atualizada neste aparelho'); syncNow(); render(); } else toast('Este aparelho já está sincronizado'); return; }
   const okServer = !server || /^https:\/\/[^\s/]+\/?$|^http:\/\/localhost(:\d+)?\/?$/i.test(server);
   if (!okServer) { toast('Esse link de sincronização está incompleto. Copie de novo no outro aparelho.'); return; }
-  openSheet('Sincronizar este aparelho?', `O que já está aqui é juntado com o que está na nuvem.${SY.code ? ' Este aparelho sai da sincronização atual.' : ''}`, 'Sincronizar', () => syncJoin(code, server), 'primary');
+  openSheet('Sincronizar este aparelho?', `O que já está aqui é juntado com o que está na nuvem.${SY.code ? ' Este aparelho sai da sincronização atual.' : ''}`, 'Sincronizar', () => syncJoin(code, server, key), 'primary');
 }
 window.addEventListener('hashchange', syncFromLink); // link colado numa aba em que o Ávido já estava aberto
 function syncBoot() {
@@ -2922,7 +2938,7 @@ async function recapImg(src) {
     }
   } catch (e) { img = null; }
   // web: 1º pelo seu servidor (se houver), depois direto, depois um serviço público de imagens
-  if (!img && !NATIVE && S.proxy) img = await imgCors(S.proxy + '/?url=' + encodeURIComponent(src));
+  if (!img && !NATIVE && S.proxy) img = await imgCors(S.proxy + '/?url=' + encodeURIComponent(src) + kq());
   if (!img && !NATIVE) img = await imgCors(src) || await imgCors(`https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//, ''))}&w=300&h=300&fit=cover&output=png`);
   recapImgs.set(src, img);
   return img;

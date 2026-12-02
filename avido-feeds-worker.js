@@ -3,6 +3,8 @@
 //    porque a maioria dos sites não deixa o navegador ler essas coisas direto.
 // 2) Guarda a sincronização entre aparelhos (rota /sync), num banco D1 ligado com o nome DB.
 // Só responde a pedidos vindos dos endereços do Ávido.
+// Se houver um segredo chamado CHAVE nas configurações do Worker, só atende quem mandar essa chave:
+// assim o servidor fica só para os seus aparelhos.
 
 const ORIGENS_PERMITIDAS = [
   'https://avidoradioapp.online',
@@ -20,7 +22,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': permitida ? origem : ORIGENS_PERMITIDAS[0],
       'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Avido-Sync',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Avido-Sync, X-Avido-Chave',
       'Access-Control-Max-Age': '86400',
       'Access-Control-Expose-Headers': 'X-Avido-Servidor',
       'Vary': 'Origin',
@@ -28,6 +30,14 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (!permitida) return new Response('Origem não permitida', { status: 403, headers: cors });
+
+    if (env && env.CHAVE) {
+      const url = new URL(request.url);
+      const enviada = request.headers.get('X-Avido-Chave') || url.searchParams.get('k') || '';
+      if (!(await mesmaChave(enviada, env.CHAVE))) {
+        return new Response(JSON.stringify({ erro: 'chave' }), { status: 401, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+    }
 
     if (new URL(request.url).pathname === '/sync') return sincronizar(request, env, cors);
     if (request.method !== 'GET') return new Response('Método não permitido', { status: 405, headers: cors });
@@ -148,6 +158,11 @@ async function sincronizar(request, env, cors) {
   }
 
   return json({ erro: 'metodo' }, 405);
+}
+
+// Compara as impressões das duas chaves, para a resposta não revelar quantas letras estavam certas
+async function mesmaChave(a, b) {
+  return (await impressao('chave:' + a)) === (await impressao('chave:' + b));
 }
 
 async function impressao(texto) {
