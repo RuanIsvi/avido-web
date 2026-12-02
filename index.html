@@ -78,6 +78,12 @@ nav.tabs .vid-btn { display: none; }
   :root:not([data-native]) nav.tabs .vid-btn { display: grid; }
 }
 nav.tabs .vid-btn { position: relative; }
+/* Cadeado na base da barra lateral: só no computador */
+nav.tabs .lock-btn { display: none; }
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  :root:not([data-native]) nav.tabs .lock-btn { display: grid; flex: 0 0 64px; align-content: center; } /* mesma altura do contrapeso: os botões seguem no centro */
+  :root:not([data-native]) nav.tabs::after { display: none; }
+}
 nav.tabs .vid-btn.playing::before { content: ""; position: absolute; top: 9px; right: 20px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--glass-strong); }
 #vstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
 body.tab-video #vstage.has { display: block; }
@@ -941,6 +947,7 @@ body { overscroll-behavior-y: none; }
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
+  <button class="lock-btn" type="button" aria-label="Bloquear o Ávido agora" title="Bloquear agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Bloquear</button>
 </nav>
 
 <section class="fullplayer" id="full" hidden aria-label="Tocando agora, tela cheia"></section>
@@ -1630,10 +1637,7 @@ app.addEventListener('click', e => {
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
     case 'car': openCar(); break;
-    case 'quick-lock':
-      if (lockCfg()) lockNow();
-      else { toast('Crie uma senha primeiro para poder bloquear'); const sp = document.querySelector('.sec-pass'); if (sp) { sp.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { const i = document.getElementById('lkNew'); if (i) i.focus({ preventScroll: true }); }, 450); } }
-      break;
+    case 'quick-lock': quickLock(); break;
     case 'season-toggle': setSeasonOff(!seasonOff); break;
     case 'lk-bio': bioToggle(b); break;
     case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
@@ -2127,7 +2131,7 @@ function viewEu() {
   const radios = S.radios.filter(m), pods = S.podcasts.filter(m), feeds = S.feeds.filter(m);
   pods.forEach(p => registry.set('p:' + p.id, p)); radios.forEach(r => registry.set('r:' + r.id, r));
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
-  paint(`<div class="page-head"><h1 class="page">Perfil</h1>${!NATIVE && matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)').matches ? `<button class="icon-btn car-btn" data-act="quick-lock" aria-label="Bloquear o Ávido agora" title="Bloquear agora">${I.padlock}</button>` : `<button class="icon-btn car-btn" data-act="car" aria-label="Abrir o modo carro" title="Modo carro">${I.car}</button>`}</div>${installBanner()}
+  paint(`<div class="page-head"><h1 class="page">Perfil</h1>${!NATIVE && matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)').matches ? '' : `<button class="icon-btn car-btn" data-act="car" aria-label="Abrir o modo carro" title="Modo carro">${I.car}</button>`}</div>${installBanner()}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>
@@ -4358,6 +4362,16 @@ function bioAuto() { // abre a biometria sozinha ao bloquear (no iPhone pelo nav
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && isLocked()) bioAuto(); });
 
+function quickLock() { // botão Bloquear (base da barra lateral, no computador)
+  if (lockCfg()) { lockNow(); return; }
+  toast('Crie uma senha primeiro para poder bloquear');
+  if (tab !== 'perfil') goTab('perfil');
+  setTimeout(() => {
+    const sp = document.querySelector('.sec-pass'); if (!sp) return;
+    sp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { const i = document.getElementById('lkNew'); if (i) i.focus({ preventScroll: true }); }, 450);
+  }, 120);
+}
 function lockNow() {
   if (!lockCfg()) return;
   bioAutoDone = false;
@@ -4494,6 +4508,7 @@ function goTab(t) {
 }
 let navDragAt = 0;
 document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = () => { if (Date.now() - navDragAt < 350) return; goTab(b.dataset.tab); });
+{ const lb = $('nav.tabs .lock-btn'); if (lb) lb.onclick = quickLock; }
 
 // Deslizar pelo conteúdo: o conteúdo acompanha o dedo e o indicador da barra também
 (() => {
