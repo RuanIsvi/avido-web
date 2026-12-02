@@ -765,6 +765,8 @@ main { touch-action: pan-y; }
 
 /* Ordem dos episódios */
 .ep-tools { display: grid; gap: 10px; }
+.chev { display: grid; place-items: center; width: 40px; height: 40px; color: var(--muted); }
+.item[data-act="dl-pod"] { cursor: pointer; }
 .sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sec-row .sec { margin-bottom: 0; }
 .sec-row { margin-bottom: 10px; }
@@ -1066,7 +1068,8 @@ const mapPod = p => ({ id: String(p.collectionId), name: p.collectionName, autho
 const TABS = ['feed', 'radio', 'inicio', 'podcast', 'perfil'];
 let tab = 'inicio'; // o app sempre abre no Início
 let query = '';
-let openPod = null;           // podcast aberto (lista de episódios)
+let openPod = null;
+let dlPod = null;             // podcast aberto em Início → Episódios baixados           // podcast aberto (lista de episódios)
 let podChip = 'Em alta';
 const cache = { popular: null, trending: null, chip: {}, episodes: {}, news: null };
 
@@ -1591,6 +1594,10 @@ app.addEventListener('click', e => {
     case 'dl-ep': if (dl.get(d.id)?.status === 'done') { goTab('inicio'); toast('Seus downloads ficam no Início'); } else downloadEpisode(d); break;
     case 'play-dl': playEpisode(d); break;
     case 'del-dl': deleteDownload(b.dataset.id); break;
+    case 'dl-pod': dlPod = b.dataset.pid; render(); window.scrollTo({ top: 0 }); break;
+    case 'dl-back': dlPod = null; render(); window.scrollTo({ top: 0 }); break;
+    case 'dl-del-pod': { const ids = [...dl.values()].filter(x => x.status === 'done' && x.meta && dlKeyOf(x.meta) === dlPod).map(x => x.meta.id);
+      openSheet('Apagar estes downloads?', `Os ${ids.length} episódios saem deste aparelho. Você pode baixar de novo depois.`, 'Apagar', async () => { for (const id of ids) await deleteDownload(id, true); dlPod = null; toast('Downloads apagados'); render(); }); break; }
     case 'back': openPod = null; reorderPod = null; render(); break;
     case 'queue-ep': queueMenu(d); break;
     case 'open-queue': openQueue(); break;
@@ -1746,7 +1753,27 @@ function saveName() {
 }
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 const goBtn = (label, t) => `<button class="btn" data-act="goto" data-tab="${t}">${label}</button>`;
+// Baixados agrupados por podcast
+const dlKeyOf = x => (x.pod && x.pod.id) ? 'p' + x.pod.id : 'n' + (x.podName || '');
+function dlGroups(list) {
+  const m = new Map();
+  list.forEach(x => { const k = dlKeyOf(x); if (!m.has(k)) m.set(k, { key: k, name: x.podName || (x.pod && x.pod.name) || 'Outros', img: (x.pod && x.pod.img) || x.img, eps: [], size: 0, last: 0 }); const g = m.get(k); g.eps.push(x); g.size += x.size || 0; g.last = Math.max(g.last, x.savedAt || 0); });
+  return [...m.values()].sort((a, b) => b.last - a.last); // o podcast baixado por último fica em cima
+}
+function viewDlPod() {
+  const list = [...dl.values()].filter(x => x.status === 'done' && x.meta).map(x => x.meta).filter(x => dlKeyOf(x) === dlPod);
+  if (!list.length) { dlPod = null; return false; }
+  const g = dlGroups(list)[0];
+  // Ordem dos episódios: data de lançamento, do mais antigo ao mais novo (T1E1, T1E2…)
+  const eps = g.eps.slice().sort((a, b) => (Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0) || collator.compare(a.name || '', b.name || ''));
+  paint(`<button class="btn link" data-act="dl-back">${I.back} Voltar</button>
+    <div class="pod-head glass">${g.img ? `<img src="${esc(g.img)}" alt="">` : ''}<div><strong>${esc(g.name)}</strong><small>${esc(plural(eps.length, 'episódio baixado', 'episódios baixados'))} · ${esc(fmtSize(g.size))}</small></div></div>
+    <section>${listPanel(eps.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc([epDate(x), fmtSize(x.size)].filter(Boolean).join(' · '))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar episódio"></button></div></div>`; }), '')}</section>
+    <button class="btn link" data-act="dl-del-pod">Apagar os ${eps.length} downloads deste podcast</button>`);
+  return true;
+}
 async function viewInicio(token) {
+  if (dlPod && !query.trim() && viewDlPod()) return;
   const q = query.trim();
   if (q) {
     paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>${I.spin}`);
@@ -1792,7 +1819,7 @@ async function viewInicio(token) {
     ${upNext}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
-    <section><h2 class="sec">Episódios baixados${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${dlList.length ? listPanel(dlList.map(x => { registry.set('e:' + x.id, x); return `<div class="item"><div class="art">${artHTML(x.img, x.name)}</div><div class="meta" data-act="play-dl" data-key="e:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc(x.podName || '')} · ${esc(fmtSize(x.size))}</small></div><div class="acts"><button class="icon-btn" data-act="del-dl" data-id="${esc(x.id)}" aria-label="Apagar download">${I.trash}</button><button class="icon-btn play" data-act="play-dl" data-key="e:${esc(x.id)}" data-play="${esc(x.url)}" aria-label="Tocar"></button></div></div>`; }), '') : `<div class="panel glass empty-cta"><p>Toque na seta ao lado de um episódio para ouvir sem internet.</p>${goBtn('Explorar', 'podcast')}</div>`}</section>
+    <section><h2 class="sec">Episódios baixados${dlList.length ? ` <span style="text-transform:none;letter-spacing:0">${esc(fmtSize(dlList.reduce((a, x) => a + (x.size || 0), 0)))}</span>` : ''}</h2>${dlList.length ? listPanel(dlGroups(dlList).map(g => `<div class="item" role="button" tabindex="0" data-act="dl-pod" data-pid="${esc(g.key)}"><div class="art">${artHTML(g.img, g.name)}</div><div class="meta"><strong>${esc(g.name)}</strong><small>${esc(plural(g.eps.length, 'episódio', 'episódios'))} · ${esc(fmtSize(g.size))}</small></div><div class="acts"><span class="chev" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></div></div>`), '') : `<div class="panel glass empty-cta"><p>Toque na seta ao lado de um episódio para ouvir sem internet.</p>${goBtn('Explorar', 'podcast')}</div>`}</section>
     <section><h2 class="sec">Lidos recentemente</h2>${arts}</section>
     ${any ? '<button class="btn link" data-act="clear-hist">Limpar histórico</button>' : ''}`);
 }
@@ -3324,11 +3351,11 @@ async function downloadAll(p, list) {
   else if (b.stop) toast(`Download cancelado. ${plural(b.ok, 'episódio baixado', 'episódios baixados')}.`);
   else toast(`Pronto: ${plural(b.ok, 'episódio baixado', 'episódios baixados')}${b.fail ? `, ${b.fail === 1 ? '1 não deu certo (toque em Baixar todos para tentar de novo)' : b.fail + ' não deram certo (toque em Baixar todos para tentar de novo)'}` : ''}.`);
 }
-async function deleteDownload(id) {
+async function deleteDownload(id, quiet) {
   try {
     await tx('audio', 'readwrite', s => s.delete(id)); await tx('meta', 'readwrite', s => s.delete(id));
     if (objUrls[id]) { URL.revokeObjectURL(objUrls[id]); delete objUrls[id]; }
-    dl.delete(id); toast('Download apagado'); render();
+    dl.delete(id); if (!quiet) { toast('Download apagado'); render(); }
   } catch (e) { toast('Não consegui apagar esse download.'); }
 }
 (async () => {
@@ -3830,6 +3857,7 @@ window.__avidoBack = () => {
   if (!reader.hidden) { closeReader(false); return true; }
   if (fullOpen) { closeFull(false); return true; }
   if (tab === 'podcast' && openPod) { openPod = null; reorderPod = null; render(); window.scrollTo({ top: 0 }); return true; }
+  if (tab === 'inicio' && dlPod) { dlPod = null; render(); window.scrollTo({ top: 0 }); return true; }
   if (query.trim()) { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); return true; }
   if (tab !== 'inicio') { goTab('inicio'); return true; }
   return false;
@@ -4500,7 +4528,7 @@ app.addEventListener('change', e => {
 function setPill(i) { const n = $('nav.tabs'); if (n) n.style.setProperty('--i', Math.max(-0.2, Math.min(TABS.length - 0.8, i))); }
 function goTab(t) {
   const from = TABS.indexOf(tab), to = TABS.indexOf(t);
-  if (t === tab) { if (t === 'podcast' && openPod) { openPod = null; render(); } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (t === tab) { if (t === 'podcast' && openPod) { openPod = null; render(); } if (t === 'inicio' && dlPod) { dlPod = null; render(); } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   tab = t; S.tab = tab; save();
   query = ''; $('#q').value = ''; $('#qClear').hidden = true;
   render(); window.scrollTo({ top: 0 });
