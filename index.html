@@ -2581,6 +2581,8 @@ async function recapImg(src) {
       img = await loadImg(r.data.startsWith('data:') ? r.data : `data:${type};base64,${r.data}`);
     }
   } catch (e) { img = null; }
+  // web: 1º pelo seu servidor (se houver), depois direto, depois um serviço público de imagens
+  if (!img && !NATIVE && S.proxy) img = await imgCors(S.proxy + '/?url=' + encodeURIComponent(src));
   if (!img && !NATIVE) img = await imgCors(src) || await imgCors(`https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//, ''))}&w=300&h=300&fit=cover&output=png`);
   recapImgs.set(src, img);
   return img;
