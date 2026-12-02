@@ -536,6 +536,32 @@ details.move[open] summary::before { content: '− '; }
 .reader .r-open { display: inline-block; margin-top: 16px; font: 700 14px var(--font-body); color: var(--r-bg); background: var(--r-fg); padding: 10px 18px; border-radius: 999px; text-decoration: none; }
 .reader .spinner { border-color: var(--r-line); border-top-color: var(--r-link); margin: 40px auto; }
 body.reading { overflow: hidden; }
+/* Computador: a matéria abre num painel no centro, com o app visível (escurecido) em volta.
+   O botão de expandir leva para a leitura em tela inteira, e a escolha fica salva. */
+.reader .r-sheet { display: contents; }
+.reader .r-sheet:focus { outline: none; }
+.reader .r-wide { display: none; }
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  :root:not([data-native]) .reader .r-wide { display: grid; }
+  :root:not([data-native]) .reader:not(.wide) {
+    background: rgba(8, 10, 14, .55); -webkit-backdrop-filter: blur(6px) saturate(115%); backdrop-filter: blur(6px) saturate(115%);
+    overflow: hidden; display: grid; place-items: center; padding: 3vh 24px; animation: rFade .18s ease;
+  }
+  :root:not([data-native]) .reader:not(.wide)[hidden] { display: none; }
+  :root:not([data-native]) .reader:not(.wide) .r-sheet {
+    display: block; width: min(820px, 100%); height: 94vh; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--r-bg); color: var(--r-fg); border: 1px solid var(--r-line); border-radius: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.2); animation: rPop .22s cubic-bezier(.2,.8,.25,1);
+  }
+  :root:not([data-native]) .reader:not(.wide) .bar { padding: 10px 14px; border-radius: 22px 22px 0 0; }
+  :root:not([data-native]) .reader:not(.wide) .r-article { padding: 26px 56px 60px; max-width: none; }
+  :root:not([data-native]) .reader:not(.wide) h1 { font-size: 32px; }
+  .reader .r-sheet::-webkit-scrollbar { width: 10px; }
+  .reader .r-sheet::-webkit-scrollbar-thumb { background: var(--r-line); border-radius: 10px; border: 3px solid var(--r-bg); }
+}
+@keyframes rFade { from { background: rgba(8,10,14,0); } }
+@keyframes rPop { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .reader, .reader .r-sheet { animation: none !important; } }
 
 /* Notícias */
 .news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
@@ -950,6 +976,8 @@ const I = {
   grip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
   up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
   dn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  expand: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>',
+  shrink: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l6.5-6.5M10 14l-6.5 6.5"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   sort: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>',
   next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.85l9.3-6.4a1 1 0 0 0 0-1.7L6.5 4.75A1 1 0 0 0 5 5.6Z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
@@ -3247,6 +3275,14 @@ try {
   else { const old = localStorage.getItem('avido.readerTheme'); if (old === 'dark' || old === 'light') rPrefs.bg = old; } // escolha antiga de claro/escuro
 } catch (e) {}
 let rPanelOpen = false;
+let rWide = false; try { rWide = localStorage.getItem('avido.readerWide') === '1'; } catch (e) {} // computador: leitura em tela inteira em vez do painel
+const readerModal = () => isDesktop() && !rWide;
+function applyReaderWide() {
+  reader.classList.toggle('wide', rWide);
+  const w = reader.querySelector('.r-wide');
+  if (w) { w.innerHTML = rWide ? I.shrink : I.expand; w.setAttribute('aria-label', rWide ? 'Voltar ao painel' : 'Expandir para tela inteira'); w.title = rWide ? 'Voltar ao painel' : 'Expandir'; }
+  const c = reader.querySelector('[data-r="close"]'); if (c) c.innerHTML = readerModal() ? I.x : I.close;
+}
 const appIsDark = () => document.documentElement.getAttribute('data-theme') === 'dark' || (document.documentElement.getAttribute('data-theme') !== 'light' && darkQuery && darkQuery.matches);
 const readerIsDark = () => ['dark', 'black', 'gray'].includes(rPrefs.bg) || (rPrefs.bg === 'auto' && appIsDark());
 let extraFonts = false;
@@ -3328,12 +3364,14 @@ function cleanHTML(html, base) {
 }
 function paintReader(n, bodyHTML, note) {
   applyReaderPrefs();
+  const oldSheet = reader.querySelector('.r-sheet'), keep = oldSheet ? oldSheet.scrollTop : 0, hadFocus = oldSheet && document.activeElement === oldSheet;
   const date = n.t ? new Date(n.t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
-  reader.innerHTML = `<div class="bar">
-      <button class="r-btn" data-r="close" aria-label="Voltar">${I.close}</button>
+  reader.innerHTML = `<div class="r-sheet" tabindex="-1"><div class="bar">
+      <button class="r-btn" data-r="close" aria-label="Fechar">${readerModal() ? I.x : I.close}</button>
       <span class="src-name">${esc(n.source || '')}</span>
       <button class="r-btn r-aa ${rPanelOpen ? 'on' : ''}" data-r="aa" aria-expanded="${rPanelOpen}" aria-label="Aparência da leitura: fundo e fonte">A<small>a</small></button>
-      ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site">${I.ext}</a>` : ''}
+      ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site" title="Abrir no site">${I.ext}</a>` : ''}
+      <button class="r-btn r-wide" data-r="wide" aria-label="${rWide ? 'Voltar ao painel' : 'Expandir para tela inteira'}" title="${rWide ? 'Voltar ao painel' : 'Expandir'}">${rWide ? I.shrink : I.expand}</button>
       ${rPanelOpen ? readerPanelHTML() : ''}
     </div>
     <article class="r-article">
@@ -3341,15 +3379,18 @@ function paintReader(n, bodyHTML, note) {
       <div class="byline">${esc([n.byline, n.source, date].filter(Boolean).join(' · '))}</div>
       <div class="content">${bodyHTML}</div>
       ${note ? `<p class="r-note">${esc(note)}</p>${n.link ? `<a class="r-open" href="${esc(n.link)}" target="_blank" rel="noopener">Abrir no site</a>` : ''}` : ''}
-    </article>`;
+    </article></div>`;
+  reader.classList.toggle('wide', rWide);
+  const sheet2 = reader.querySelector('.r-sheet'); sheet2.scrollTop = keep; // a matéria completa chega sem pular para o topo
+  if (readerModal() && (!oldSheet || hadFocus)) sheet2.focus({ preventScroll: true }); // setas e Page Down rolam o painel
 }
 let readerToken = 0, readerItem = null, readerBody = '', readerNote = '';
 async function openReader(n) {
   if (!n) return;
   if (!S.hist.articles.some(x => x.link === n.link)) statRead(n.source); // reabrir o mesmo artigo não conta de novo
   pushHist('articles', { title: n.title, link: n.link, source: n.source, t: n.t, text: n.text, html: (n.html || '').length < 20000 ? n.html : '', at: Date.now() }, 'link'); save();
-  const token = ++readerToken; readerItem = n;
-  reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0;
+  const token = ++readerToken; readerItem = n; { const os = reader.querySelector('.r-sheet'); if (os) os.scrollTop = 0; }
+  reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0; reader.classList.toggle('wide', rWide);
   if (!history.state || !history.state.reader) history.pushState({ reader: 1 }, '');
   const feedHTML = n.html || '';
   const feedText = feedHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -3391,6 +3432,7 @@ reader.addEventListener('click', e => {
   const b = e.target.closest('[data-r]');
   if (!b) { if (rPanelOpen && !e.target.closest('.bar')) { rPanelOpen = false; paintReaderPanel(); } return; } // tocar no texto fecha o painel
   if (b.dataset.r === 'close') closeReader(false);
+  else if (b.dataset.r === 'wide') { rWide = !rWide; try { localStorage.setItem('avido.readerWide', rWide ? '1' : '0'); } catch (e) {} applyReaderWide(); }
   else if (b.dataset.r === 'aa') { rPanelOpen = !rPanelOpen; paintReaderPanel(); }
 });
 window.addEventListener('popstate', () => { if (carOpen) closeCar(true); else if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
@@ -3482,6 +3524,7 @@ document.addEventListener('keydown', e => {
 if (NATIVE) document.documentElement.setAttribute('data-native', '');
 const desktopQuery = matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)');
 const isDesktop = () => !NATIVE && desktopQuery.matches;
+if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', () => { if (!reader.hidden) applyReaderWide(); });
 S.videos = Array.isArray(S.videos) ? S.videos : [];
 let vNow = null, vErr = '', vDraft = '';
 const vstage = $('#vstage');
