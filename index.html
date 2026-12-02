@@ -759,6 +759,12 @@ main { touch-action: pan-y; }
 
 /* Ordem dos episódios */
 .ep-tools { display: grid; gap: 10px; }
+.sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sec-row .sec { margin-bottom: 0; }
+.sec-row { margin-bottom: 10px; }
+.dl-all { display: inline-flex; align-items: center; gap: 6px; padding: 6px 2px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dl-all svg { width: 16px; height: 16px; }
+.dl-all[disabled] { opacity: .6; cursor: default; }
 .ep-tools .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ep-tools .btn.link { padding: 6px 2px; font-weight: 700; }
 .ep-tools .btn.small { padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
@@ -1587,6 +1593,8 @@ app.addEventListener('click', e => {
     case 'ep-reorder': reorderPod = reorderPod === openPod.id ? null : openPod.id; render(); if (reorderPod) toast('Arraste pelos pontinhos ou use as setas'); break;
     case 'ep-move': moveRow(b.closest('[data-sort-id]'), +b.dataset.dir); break;
     case 'ep-playall': playAllInOrder(); break;
+    case 'ep-dlall': askDownloadAll(d); break;
+    case 'ep-dlall-stop': if (dlBatch) { dlBatch.stop = true; dlBatch.ctl.abort(); } break;
     case 'chip': podChip = b.dataset.chip; render(); break;
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
@@ -1721,7 +1729,7 @@ async function viewEpisodes(token, p) {
         ? `<button class="btn ${reorder ? 'primary' : ''} small" data-act="ep-reorder">${reorder ? `${I.check} Concluir` : `${I.sort} Editar ordem`}</button>`
         : `<button class="btn link" data-act="ep-dir" aria-label="Inverter a ordem">${I.sort} ${dirLabel}</button>`}
         ${reorder ? '' : `<button class="btn small" data-act="ep-playall">${I.play} Tocar nesta ordem</button>`}</div></div>` : '';
-    paint(head + tools + `<section><h2 class="sec">${eps.length ? `${eps.length} episódios` : 'Episódios'}</h2>${listPanel(list.map((e, i) => epRow(e, reorder, i + 1)), 'Nenhum episódio disponível.').replace('class="panel glass"', `class="panel glass" data-sortable="eps:${esc(p.id)}"`)}</section>`);
+    paint(head + tools + `<section><div class="sec-row"><h2 class="sec">${eps.length ? `${eps.length} episódios` : 'Episódios'}</h2>${eps.length && !reorder ? `<span id="dlAllSlot" data-pod="${esc(p.id)}">${dlAllBtn(p.id)}</span>` : ''}</div>${listPanel(list.map((e, i) => epRow(e, reorder, i + 1)), 'Nenhum episódio disponível.').replace('class="panel glass"', `class="panel glass" data-sortable="eps:${esc(p.id)}"`)}</section>`);
   } catch (e) { if (!stale(token)) paint(head + '<p class="hint">Não consegui carregar os episódios agora.</p>'); }
 }
 
@@ -3236,12 +3244,12 @@ function refreshDlButtons() {
   });
   document.querySelectorAll('[data-offline]').forEach(t => t.hidden = dl.get(t.dataset.offline)?.status !== 'done');
 }
-async function downloadEpisode(e) {
-  if (dl.has(e.id)) return;
+async function downloadEpisode(e, opt = {}) {
+  if (dl.has(e.id)) return 'skip';
   dl.set(e.id, { status: 'loading', pct: 0 }); refreshDlButtons();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (err) {}
   try {
-    const r = await fetch(e.url, { mode: 'cors' });
+    const r = await fetch(e.url, { mode: 'cors', signal: opt.signal });
     if (!r.ok) throw new Error('http ' + r.status);
     const total = +r.headers.get('content-length') || 0;
     let blob;
@@ -3258,14 +3266,59 @@ async function downloadEpisode(e) {
     const meta = { id: e.id, name: e.name, podName: e.podName, url: e.url, img: e.img, len: e.len, date: e.date, pod: e.pod, size: blob.size, savedAt: Date.now() };
     await tx('audio', 'readwrite', s => s.put(blob, e.id));
     await tx('meta', 'readwrite', s => s.put(meta));
-    dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); toast('Episódio baixado. Ele toca mesmo sem internet.');
+    dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); if (!opt.quiet) toast('Episódio baixado. Ele toca mesmo sem internet.');
     if (tab === 'inicio') render();
+    return 'ok';
   } catch (err) {
     dl.delete(e.id); refreshDlButtons();
-    if (err && err.name === 'QuotaExceededError') { toast('Sem espaço no aparelho. Apague alguns downloads no Início.'); return; }
+    if (err && err.name === 'AbortError') return 'cancel';
+    if (err && err.name === 'QuotaExceededError') { if (!opt.quiet) toast('Sem espaço no aparelho. Apague alguns downloads no Início.'); return 'quota'; }
+    if (opt.quiet) return 'fail';
     toast('Este podcast não permite salvar o áudio dentro do app. Vou abrir o arquivo para você baixar pelo navegador.');
     setTimeout(() => { const a = document.createElement('a'); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }, 1200);
   }
+}
+/* Baixar todos os episódios de um podcast: um de cada vez, na ordem da lista, pulando os já baixados */
+let dlBatch = null; // { podId, n, i, ok, fail, stop, ctl }
+const pendingEps = podId => sortEps(cache.episodes[podId] || [], podId).filter(e => dl.get(e.id)?.status !== 'done');
+function dlAllBtn(podId) {
+  if (dlBatch && dlBatch.podId === podId) return `<button class="btn link dl-all" data-act="ep-dlall-stop">Baixando ${Math.min(dlBatch.i + 1, dlBatch.n)} de ${dlBatch.n} · Cancelar</button>`;
+  if (!pendingEps(podId).length) return `<button class="btn link dl-all" disabled>${I.check} Todos baixados</button>`;
+  return `<button class="btn link dl-all" data-act="ep-dlall" data-key="p:${esc(podId)}">${I.down} Baixar todos</button>`;
+}
+function paintDlAll() { const s = document.getElementById('dlAllSlot'); if (s) s.innerHTML = dlAllBtn(s.dataset.pod); }
+async function askDownloadAll(p) {
+  if (!p) return;
+  if (dlBatch) { toast('Já estou baixando outro podcast. Espere terminar ou cancele.'); return; }
+  const list = pendingEps(p.id);
+  if (!list.length) { toast('Todos os episódios já estão baixados'); return; }
+  // Estimativa: cerca de 16 kB por segundo de áudio (128 kbps); sem duração, conta 45 min
+  const bytes = list.reduce((a, e) => a + (e.len ? e.len / 1000 : 2700) * 16000, 0);
+  let warn = '';
+  try { const q = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate(); if (q && q.quota && q.quota - (q.usage || 0) < bytes * 1.1) warn = ` Pode faltar espaço: o navegador libera cerca de ${fmtSize(q.quota - (q.usage || 0))} para o Ávido.`; } catch (e) {}
+  openSheet(`Baixar ${plural(list.length, 'episódio', 'episódios')}?`,
+    `São cerca de ${fmtSize(bytes)} (estimativa). Eles tocam sem internet. Baixam um de cada vez, então deixe o Ávido aberto até terminar, de preferência no Wi-Fi.${warn}`,
+    'Baixar todos', () => downloadAll(p, list), 'primary');
+}
+async function downloadAll(p, list) {
+  dlBatch = { podId: p.id, n: list.length, i: 0, ok: 0, fail: 0, stop: false, ctl: new AbortController() };
+  paintDlAll();
+  let motivo = '';
+  for (const e of list) {
+    if (dlBatch.stop) break;
+    paintDlAll();
+    const r = await downloadEpisode(e, { quiet: true, signal: dlBatch.ctl.signal });
+    if (r === 'ok') dlBatch.ok++;
+    else if (r === 'quota') { motivo = 'quota'; break; }
+    else if (r === 'cancel') break;
+    else if (r === 'fail') { dlBatch.fail++; if (!dlBatch.ok && dlBatch.fail >= 2) { motivo = 'bloqueado'; break; } } // os dois primeiros falharam: o podcast não deixa baixar
+    dlBatch.i++;
+  }
+  const b = dlBatch; dlBatch = null; paintDlAll();
+  if (motivo === 'quota') toast(`Acabou o espaço depois de ${plural(b.ok, 'episódio', 'episódios')}. Apague alguns downloads no Início.`);
+  else if (motivo === 'bloqueado') toast('Este podcast não permite salvar o áudio dentro do app.');
+  else if (b.stop) toast(`Download cancelado. ${plural(b.ok, 'episódio baixado', 'episódios baixados')}.`);
+  else toast(`Pronto: ${plural(b.ok, 'episódio baixado', 'episódios baixados')}${b.fail ? `, ${b.fail === 1 ? '1 não deu certo (toque em Baixar todos para tentar de novo)' : b.fail + ' não deram certo (toque em Baixar todos para tentar de novo)'}` : ''}.`);
 }
 async function deleteDownload(id) {
   try {
