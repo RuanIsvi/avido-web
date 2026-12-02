@@ -1,6 +1,7 @@
 // Servidor de feeds do Ávido (Cloudflare Worker)
-// Busca feeds RSS, páginas de artigos e a pesquisa de feeds para o app,
-// porque a maioria dos sites não deixa o navegador ler essas coisas direto.
+// 1) Busca feeds RSS, páginas de artigos e a pesquisa de feeds para o app,
+//    porque a maioria dos sites não deixa o navegador ler essas coisas direto.
+// 2) Guarda a sincronização entre aparelhos (rota /sync), num banco D1 ligado com o nome DB.
 // Só responde a pedidos vindos dos endereços do Ávido.
 
 const ORIGENS_PERMITIDAS = [
@@ -9,23 +10,27 @@ const ORIGENS_PERMITIDAS = [
   'https://ruanisvi.github.io',
 ];
 
-const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
+const TAMANHO_MAXIMO = 5 * 1024 * 1024;       // 5 MB por feed ou página
+const TAMANHO_MAXIMO_SYNC = 1500 * 1024;      // 1,5 MB por sincronização (o banco aceita até 2 MB)
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origem = request.headers.get('Origin') || '';
     const permitida = ORIGENS_PERMITIDAS.includes(origem);
     const cors = {
       'Access-Control-Allow-Origin': permitida ? origem : ORIGENS_PERMITIDAS[0],
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Avido-Sync',
       'Access-Control-Max-Age': '86400',
       'Access-Control-Expose-Headers': 'X-Avido-Servidor',
       'Vary': 'Origin',
     };
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (request.method !== 'GET') return new Response('Método não permitido', { status: 405, headers: cors });
     if (!permitida) return new Response('Origem não permitida', { status: 403, headers: cors });
+
+    if (new URL(request.url).pathname === '/sync') return sincronizar(request, env, cors);
+    if (request.method !== 'GET') return new Response('Método não permitido', { status: 405, headers: cors });
 
     const alvo = new URL(request.url).searchParams.get('url');
     if (!alvo || !/^https?:\/\//i.test(alvo)) {
@@ -75,7 +80,7 @@ export default {
           ...cors,
           'Content-Type': resposta.headers.get('Content-Type') || 'text/plain; charset=utf-8',
           'Cache-Control': 'public, max-age=300',
-          'X-Avido-Servidor': '2',
+          'X-Avido-Servidor': '3',
         },
       });
     } catch (erro) {
@@ -83,3 +88,69 @@ export default {
     }
   },
 };
+
+/* ---------- Sincronização entre aparelhos ----------
+   O app manda o código de sincronização no cabeçalho X-Avido-Sync. O banco nunca guarda o código,
+   só uma impressão dele (SHA-256), então quem olhar o banco não descobre o código.
+   Cada gravação tem um número de versão: se outro aparelho gravou antes, o servidor responde 409
+   com a versão nova, e o app junta as duas antes de tentar de novo. Assim nada se perde. */
+let tabelaPronta = false;
+
+async function sincronizar(request, env, cors) {
+  const json = (dados, status = 200) => new Response(JSON.stringify(dados), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Avido-Servidor': '3' },
+  });
+  if (!env || !env.DB) return json({ erro: 'sem-banco' }, 501);
+
+  const codigo = (request.headers.get('X-Avido-Sync') || '').trim();
+  if (!/^[a-z0-9-]{24,80}$/.test(codigo)) return json({ erro: 'codigo' }, 400);
+  const id = await impressao(codigo);
+
+  if (!tabelaPronta) {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS sync (id TEXT PRIMARY KEY, ver INTEGER NOT NULL, doc TEXT NOT NULL, atualizado INTEGER NOT NULL)').run();
+    tabelaPronta = true;
+  }
+
+  if (request.method === 'GET') {
+    const linha = await env.DB.prepare('SELECT ver, doc FROM sync WHERE id = ?').bind(id).first();
+    if (!linha) return json({ erro: 'nao-existe' }, 404);
+    return json({ ver: linha.ver, doc: JSON.parse(linha.doc) });
+  }
+
+  if (request.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM sync WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  }
+
+  if (request.method === 'PUT') {
+    const texto = await request.text();
+    if (texto.length > TAMANHO_MAXIMO_SYNC) return json({ erro: 'grande-demais' }, 413);
+    let pedido;
+    try { pedido = JSON.parse(texto); } catch (e) { return json({ erro: 'formato' }, 400); }
+    if (!pedido || typeof pedido.doc !== 'object' || !Number.isInteger(pedido.base)) return json({ erro: 'formato' }, 400);
+    const doc = JSON.stringify(pedido.doc), agora = Date.now();
+
+    let mudou;
+    if (pedido.base === 0) {
+      // Primeira gravação: só cria se ainda não existir
+      const r = await env.DB.prepare('INSERT OR IGNORE INTO sync (id, ver, doc, atualizado) VALUES (?, 1, ?, ?)').bind(id, doc, agora).run();
+      mudou = r.meta.changes > 0;
+    } else {
+      const r = await env.DB.prepare('UPDATE sync SET ver = ver + 1, doc = ?, atualizado = ? WHERE id = ? AND ver = ?').bind(doc, agora, id, pedido.base).run();
+      mudou = r.meta.changes > 0;
+    }
+    if (mudou) return json({ ver: pedido.base + 1 });
+
+    // Outro aparelho gravou antes (ou o código foi apagado): devolve o que está lá para o app juntar
+    const linha = await env.DB.prepare('SELECT ver, doc FROM sync WHERE id = ?').bind(id).first();
+    if (!linha) return json({ erro: 'nao-existe' }, 404);
+    return json({ ver: linha.ver, doc: JSON.parse(linha.doc) }, 409);
+  }
+
+  return json({ erro: 'metodo' }, 405);
+}
+
+async function impressao(texto) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('avido-sync:' + texto));
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+}

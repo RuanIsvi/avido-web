@@ -578,6 +578,11 @@ body.reading { overflow: hidden; }
 .status-line { font-size: 13px; color: var(--muted); margin: 2px 0 10px; line-height: 1.5; }
 .status-line strong { color: var(--text); word-break: break-word; }
 .status-line .ok-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34c38f; margin-right: 6px; vertical-align: 1px; }
+.status-line .ok-dot.bad { background: #f0a020; }
+.sync-qr { width: 220px; height: 220px; margin: 6px auto 2px; padding: 10px; border-radius: 16px; background: #fff; display: grid; place-items: center; }
+.sync-qr svg { width: 100%; height: 100%; display: block; }
+.sync-qr .hint { color: #555; text-align: center; }
+.sync-code { display: block; text-align: center; font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .5px; color: var(--muted); margin: 6px 0 10px; word-break: break-all; }
 .divider { height: 1px; background: var(--glass-line); margin: 14px 0; }
 .form input:not([type="checkbox"]) {
   width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass-strong);
@@ -1000,7 +1005,7 @@ S.hist = Object.assign({ radios: [], episodes: [], articles: [] }, S.hist || {})
 S.queue = Array.isArray(S.queue) ? S.queue : [];   // fila de reprodução (episódios de qualquer podcast)
 S.epSort = S.epSort || {};                         // ordem escolhida por podcast: { by: 'date'|'name'|'custom', dir: 'asc'|'desc' }
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} try { syncQueue(); } catch (e) {} };
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
@@ -1594,7 +1599,7 @@ app.addEventListener('click', e => {
     case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
     case 'name-cancel': editingName = false; render(); break;
     case 'recap': openRecap(); break;
-    case 'clear-hist': openSheet('Limpar histórico?', 'Some a lista de rádios, episódios e artigos recentes. Favoritos e downloads continuam.', 'Limpar histórico', () => { S.hist = { radios: [], episodes: [], articles: [] }; save(); render(); toast('Histórico limpo'); }); break;
+    case 'clear-hist': openSheet('Limpar histórico?', 'Some a lista de rádios, episódios e artigos recentes. Favoritos e downloads continuam.', 'Limpar histórico', () => { S.hist = { radios: [], episodes: [], articles: [] }; S.histClear = Date.now(); save(); render(); toast('Histórico limpo'); }); break;
     case 'feed-cat': if (Date.now() - longPressAt < 600) break; feedCat = b.dataset.cat; feedSrc = null; addingCat = false; render(); window.scrollTo({ top: 0 }); break;
     case 'cat-new': addingCat = true; render(); break;
     case 'cat-cancel': addingCat = false; render(); break;
@@ -2111,6 +2116,7 @@ function viewEu() {
       <input id="proxyUrl" type="url" inputmode="url" placeholder="https://avido-feeds.seu-usuario.workers.dev" value="${esc(S.proxy || '')}" autocapitalize="off">
       <div class="row"><button class="btn primary" data-act="proxy-save">Salvar</button>${S.proxy ? '<button class="btn" data-act="proxy-clear">Remover</button>' : ''}</div>
     </div></div></section>
+    ${NATIVE ? '' : `<section><h2 class="sec">Sincronização</h2><div class="panel glass" style="padding:16px 14px">${syncPanel()}</div></section>`}
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p>
@@ -2130,9 +2136,9 @@ function viewEu() {
     </div></section>
     ${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<section><h2 class="sec">Atalhos de teclado</h2><div class="panel glass" style="padding:14px"><p class="kbd-hint"><kbd>Espaço</kbd> tocar ou pausar · <kbd>←</kbd> <kbd>→</kbd> voltar 15 s e avançar 30 s · <kbd>F</kbd> tela cheia · <kbd>/</kbd> buscar · <kbd>1</kbd>–<kbd>5</kbd> trocar de aba · <kbd>Esc</kbd> fechar</p></div></section>` : ''}
     <section><h2 class="sec">Privacidade</h2><div class="panel glass privacy">
-      <p><strong>O Ávido não tem servidor próprio e não recebe nenhuma informação sua.</strong> Não há cadastro, login, anúncios nem rastreamento.</p>
-      <p>Seus favoritos, feeds, categorias, histórico, nome e downloads ficam guardados <strong>só neste aparelho</strong>. Nada disso é enviado para nós.</p>
-      <p>O único envio de dados acontece se você ativar o <strong>backup no GitHub</strong>: aí uma cópia vai para o <strong>seu</strong> repositório, na sua conta, e só você tem acesso. O mesmo vale para o servidor de feeds, se você criar um: ele fica na sua conta do Cloudflare.</p>
+      <p><strong>O Ávido não tem um servidor central e não recebe nenhuma informação sua.</strong> Não há cadastro, login, anúncios nem rastreamento.</p>
+      <p>Seus favoritos, feeds, categorias, histórico, nome e downloads ficam guardados <strong>neste aparelho</strong>. Nada disso é enviado para nós.</p>
+      <p>O único envio de dados acontece se você ativar o <strong>backup no GitHub</strong>: aí uma cópia vai para o <strong>seu</strong> repositório, na sua conta, e só você tem acesso. O mesmo vale para o servidor de feeds e para a <strong>sincronização</strong>, se você ativar: tudo fica no seu servidor, na sua conta do Cloudflare. Lá o código de sincronização não é guardado, só uma impressão dele, e quem não tiver o código não consegue ler nem alterar seus dados.</p>
       <p>Como não coletamos nem tratamos dados pessoais, seguimos o princípio de minimização da LGPD (Lei nº 13.709/2018): o que não é coletado não pode vazar.</p>
       <details><summary>Serviços que o app acessa para funcionar</summary>
         <p class="hint">Para tocar e buscar conteúdo, o aparelho se conecta diretamente a serviços públicos. Como em qualquer site, eles recebem dados técnicos da conexão, como o endereço IP, e têm suas próprias políticas de privacidade.</p>
@@ -2142,7 +2148,7 @@ function viewEu() {
           <li><b>Feedly</b>: busca de feeds pela barra de pesquisa</li>
           <li><b>Google</b>: ícones dos sites, Google Notícias, fontes do app e Chromecast</li>
           <li><b>AllOrigins e CodeTabs</b>: intermediários públicos para ler feeds, quando não há servidor próprio</li>
-          <li><b>jsDelivr</b>: ferramenta do modo de leitura</li>
+          <li><b>jsDelivr</b>: ferramentas do modo de leitura e do QR code da sincronização</li>
           <li>As próprias rádios, podcasts e sites que você escolhe ouvir ou ler</li>
         </ul>
       </details>
@@ -2330,6 +2336,310 @@ async function ghRestore() {
   } catch (e) { toast(e.message || 'Esse arquivo não é um backup do Ávido.'); }
 }
 app.addEventListener('change', e => { if (e.target.dataset.feedUrl) { const f = S.feeds.find(x => x.url === e.target.dataset.feedUrl); if (f) { if (e.target.value) f.cat = e.target.value; else delete f.cat; save(); toast(e.target.value ? `Movido para ${e.target.value}` : 'Agora sem categoria'); } return; } if (e.target.id === 'ghAuto') { GH.auto = e.target.checked; ghSave(); toast(GH.auto ? 'Backup automático ligado' : 'Backup automático desligado'); } });
+
+/* ---------- Sincronização entre aparelhos (pelo servidor no Cloudflare) ----------
+   Cada coisa sincronizável vira uma "entrada" com chave própria (r:rádio, p:podcast, f:feed, he:episódio ouvido…).
+   O aparelho anota quando cada entrada mudou e quando algo foi removido. Ao juntar com a nuvem,
+   em cada entrada vale a mudança mais recente; assim, favoritar no celular e assinar no computador
+   ficam os dois, e desfavoritar num aparelho também desfavorita no outro. */
+const SY_KEY = 'avido.sync';
+let SY = {};
+try { SY = JSON.parse(localStorage.getItem(SY_KEY) || '{}') || {}; } catch (e) { SY = {}; }
+SY = Object.assign({ code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {}, dev: '', err: '' }, SY);
+if (!SY.dev) SY.dev = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
+const syncSave = () => { try { localStorage.setItem(SY_KEY, JSON.stringify(SY)); } catch (e) {} };
+const syncOn = () => !NATIVE && !!SY.code && !!S.proxy;
+const SY_TOMB = /^(r|p|f|c|s|eo):/;          // remoções que valem para os outros aparelhos
+const SY_HIST = /^(he|hr|ha):/;              // recentes: só os 12 últimos de cada lista
+const syHash = v => { const s = JSON.stringify(v); return s.length + '.' + shortId(s); };
+// Texto igual para o mesmo conteúdo, não importa a ordem das chaves (para saber se há algo novo a enviar)
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+function syEntries() {
+  const E = {};
+  S.radios.forEach(r => { E['r:' + r.id] = r; });
+  S.podcasts.forEach(p => { E['p:' + p.id] = p; });
+  S.feeds.forEach(f => { const c = Object.assign({}, f); delete c.via; E['f:' + f.url] = c; }); // via = intermediário deste aparelho
+  (S.cats || []).forEach(c => { E['c:' + c] = 1; });
+  E['o:radios'] = S.radios.map(x => x.id); E['o:podcasts'] = S.podcasts.map(x => x.id);
+  E['o:feeds'] = S.feeds.map(x => x.url); E['o:cats'] = (S.cats || []).slice();
+  S.hist.radios.forEach(x => { E['hr:' + x.id] = x; });
+  S.hist.episodes.forEach(x => { E['he:' + x.id] = x; });
+  S.hist.articles.forEach(a => { E['ha:' + a.link] = { title: a.title, link: a.link, source: a.source, t: a.t, at: a.at }; });
+  if (S.histClear) E['x:histClear'] = S.histClear;
+  if (S.name) E['x:name'] = S.name;
+  E['x:queue'] = S.queue;
+  if (S.last && S.last.url) { const l = Object.assign({}, S.last); delete l.src; E['x:last'] = l; }
+  Object.entries(S.epSort || {}).forEach(([k, v]) => { E['s:' + k] = v; });
+  Object.entries(S.epOrder || {}).forEach(([k, v]) => { E['eo:' + k] = v; });
+  E['pr:theme'] = lsGet('avido.theme') || 'auto';
+  E['pr:pride'] = lsGet('avido.pride') === '1';
+  E['pr:season'] = lsGet('avido.seasonOff') === '1';
+  E['pr:reader'] = lsGet('avido.reader') || '';
+  E['pr:wide'] = lsGet('avido.readerWide') === '1';
+  E['st:' + SY.dev] = S.stats; // retrospectiva: cada aparelho manda o próprio tempo ouvido; a tela soma todos
+  return E;
+}
+// Anota o que mudou desde a última vez. inicial = entrando num código que já existe: aí a nuvem tem preferência.
+let syHard = false;
+function syncStamp(inicial) {
+  const E = syEntries(), now = Date.now();
+  Object.keys(E).forEach(k => {
+    const h = syHash(E[k]);
+    if (SY.snap[k] !== h) { SY.snap[k] = h; SY.t[k] = inicial ? 0 : now; delete SY.d[k]; if (!/^(he|hr|ha|st|x:last|x:queue)/.test(k)) syHard = true; }
+  });
+  Object.keys(SY.snap).forEach(k => {
+    if (k in E) return;
+    delete SY.snap[k]; delete SY.t[k];
+    if (SY_TOMB.test(k) && !inicial) { SY.d[k] = now; syHard = true; }
+  });
+  return E;
+}
+function syncResnap() { const E = syEntries(); SY.snap = {}; Object.keys(E).forEach(k => { SY.snap[k] = syHash(E[k]); }); }
+
+// Junta o que veio da nuvem com o que está no aparelho. Devolve true se algo mudou aqui.
+function syncMerge(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  const E = syncStamp(false), applied = new Set(), lt = k => (k in E ? (SY.t[k] || 0) : -1);
+  Object.entries(doc.e || {}).forEach(([k, pair]) => {
+    if (!Array.isArray(pair) || k === 'st:' + SY.dev) return;
+    const [rt, rv] = pair;
+    if (k.startsWith('st:')) { const o = SY.peers[k.slice(3)]; if (!Array.isArray(o) || rt > o[0]) SY.peers[k.slice(3)] = [rt, rv]; return; } // tempo ouvido nos outros aparelhos
+    if (rt > Math.max(lt(k), SY.d[k] ?? -1) || (!(k in E) && !(k in SY.d))) {
+      if (k in E && syHash(E[k]) === syHash(rv)) { SY.t[k] = Math.max(SY.t[k] || 0, rt); return; }
+      E[k] = rv; SY.t[k] = rt; delete SY.d[k]; applied.add(k);
+    }
+  });
+  Object.entries(doc.d || {}).forEach(([k, rt]) => {
+    if (k in E && rt > lt(k)) { delete E[k]; delete SY.t[k]; applied.add(k); }
+    if (!(k in E)) SY.d[k] = Math.max(SY.d[k] || 0, rt);
+  });
+  if (!applied.size) { syncSave(); return false; }
+  syncApply(E, applied);
+  syncResnap(); syncSave();
+  return true;
+}
+function syncApply(E, applied) {
+  const pick = (pre, cur, key) => {
+    const local = new Map(cur.map(x => [pre + x[key], x]));
+    return Object.keys(E).filter(k => k.startsWith(pre)).map(k => applied.has(k) || !local.has(k) ? E[k] : local.get(k));
+  };
+  const ordered = (list, order, key) => { const pos = new Map((order || []).map((v, i) => [v, i]));
+    return list.map((x, i) => [x, pos.has(x[key]) ? pos.get(x[key]) : 1e6 + i]).sort((a, b) => a[1] - b[1]).map(a => a[0]); };
+  S.radios = ordered(pick('r:', S.radios, 'id'), E['o:radios'], 'id');
+  S.podcasts = ordered(pick('p:', S.podcasts, 'id'), E['o:podcasts'], 'id');
+  const viaOf = new Map(S.feeds.map(f => [f.url, f.via]));
+  S.feeds = ordered(pick('f:', S.feeds, 'url'), E['o:feeds'], 'url').map(f => { if (Number.isInteger(viaOf.get(f.url)) && !('via' in f)) f = Object.assign({}, f, { via: viaOf.get(f.url) }); return f; });
+  const cats = Object.keys(E).filter(k => k.startsWith('c:')).map(k => k.slice(2)), co = E['o:cats'] || [];
+  S.cats = cats.sort((a, b) => (co.includes(a) ? co.indexOf(a) : 1e6) - (co.includes(b) ? co.indexOf(b) : 1e6));
+  S.histClear = E['x:histClear'] || 0;
+  const hist = (pre, cur, key) => pick(pre, cur, key).filter(x => x && (x.at || 0) >= S.histClear).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  const oldArt = new Map(S.hist.articles.map(a => [a.link, a]));
+  S.hist = { radios: hist('hr:', S.hist.radios, 'id'), episodes: hist('he:', S.hist.episodes, 'id'),
+    articles: hist('ha:', S.hist.articles, 'link').map(a => { const o = oldArt.get(a.link); return o && o.text && !a.text ? Object.assign({}, a, { text: o.text, html: o.html }) : a; }) };
+  if (applied.has('x:name')) S.name = E['x:name'] || '';
+  if (applied.has('x:queue') && Array.isArray(E['x:queue'])) { S.queue = E['x:queue']; setTimeout(queueChanged, 0); }
+  S.epSort = {}; S.epOrder = {};
+  Object.keys(E).forEach(k => { if (k.startsWith('s:')) S.epSort[k.slice(2)] = E[k]; else if (k.startsWith('eo:')) S.epOrder[k.slice(3)] = E[k]; });
+  // O que estava tocando no outro aparelho fica pronto no player, se este estiver parado
+  if (applied.has('x:last') && E['x:last'] && E['x:last'].url) {
+    S.last = E['x:last'];
+    if (!now || isPausedNow()) { if (!now || now.id !== S.last.id) { now = S.last; renderPlayer(); } }
+  }
+  // Preferências de aparência e leitura
+  const setLs = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  if (applied.has('pr:theme')) setTheme(E['pr:theme']);
+  if (applied.has('pr:pride')) { const on = !!E['pr:pride']; setLs('avido.pride', on ? '1' : null); document.documentElement.toggleAttribute('data-pride', on); if (seasonNow) buildFx(seasonNow.tema); }
+  if (applied.has('pr:season')) setSeasonOff(!!E['pr:season']);
+  if (applied.has('pr:reader') && E['pr:reader']) { setLs('avido.reader', E['pr:reader']); try { Object.assign(rPrefs, JSON.parse(E['pr:reader'])); applyReaderPrefs(); } catch (e) {} }
+  if (applied.has('pr:wide')) { rWide = !!E['pr:wide']; setLs('avido.readerWide', rWide ? '1' : '0'); try { applyReaderWide(); } catch (e) {} }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} // grava sem disparar outro envio
+}
+// O documento que vai para a nuvem: entradas com a data da mudança, mais as remoções dos últimos 4 meses
+function syncDoc() {
+  const E = syncStamp(false), e = {}, d = {}, old = Date.now() - 120 * 864e5;
+  Object.keys(E).forEach(k => { e[k] = [SY.t[k] || 0, E[k]]; });
+  Object.entries(SY.peers).forEach(([dev, p]) => { if (Array.isArray(p) && !e['st:' + dev]) e['st:' + dev] = p; });
+  Object.entries(SY.d).forEach(([k, t]) => { if (t > old) d[k] = t; else delete SY.d[k]; });
+  return { v: 1, e, d };
+}
+
+async function syncCall(method, body) {
+  const r = await fetch(S.proxy + '/sync', { method, headers: { 'X-Avido-Sync': SY.code, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!body && JSON.stringify(body).length < 60000 && document.hidden });
+  let data = null; try { data = await r.json(); } catch (e) {}
+  return { status: r.status, data: data || {} };
+}
+const SY_ERR = { 'sem-banco': 'O banco de dados ainda não está ligado ao servidor no Cloudflare.', 'nao-existe': 'Esse código de sincronização não existe mais. Conecte de novo com o código atual.', 'grande-demais': 'Seus dados passaram do tamanho que a sincronização aceita.' };
+
+// Um ciclo: busca a nuvem, junta e envia o que for novo. Nunca roda dois ao mesmo tempo.
+let syBusy = false, syAgain = false, syLastPut = 0, syPuts = [];
+async function syncNow(manual) {
+  if (!syncOn()) return;
+  if (syBusy) { syAgain = true; return; }
+  syBusy = true; syAgain = false;
+  let mudou = false;
+  try {
+    let { status, data } = await syncCall('GET');
+    if (status === 404 && SY.ver === 0) data = { ver: 0, doc: null };
+    else if (status !== 200) throw new Error(data.erro || 'http' + status);
+    if (data.doc && data.ver !== SY.ver) mudou = syncMerge(data.doc) || mudou;
+    SY.ver = data.ver;
+    for (let tent = 0; tent < 3; tent++) {
+      const doc = syncDoc();
+      if (data.doc && canon(doc) === canon(data.doc)) break; // nada novo para mandar
+      // trava contra laço: no máximo 40 envios por hora
+      syPuts = syPuts.filter(t => Date.now() - t < 3600e3);
+      if (syPuts.length >= 40 && !manual) throw new Error('limite');
+      syPuts.push(Date.now()); syLastPut = Date.now();
+      const r = await syncCall('PUT', { base: SY.ver, doc });
+      if (r.status === 200) { SY.ver = r.data.ver; break; }
+      if (r.status === 409 && r.data.doc) { mudou = syncMerge(r.data.doc) || mudou; SY.ver = r.data.ver; data = r.data; continue; }
+      throw new Error(r.data.erro || 'http' + r.status);
+    }
+    syHard = false; SY.last = Date.now(); SY.err = ''; syncSave();
+    if (manual) toast('Sincronizado');
+  } catch (e) {
+    SY.err = SY_ERR[e.message] || (e.message === 'limite' ? 'Pausei a sincronização automática por excesso de envios nesta hora.' : 'Não consegui falar com o servidor agora.');
+    syncSave(); if (manual) toast(SY.err);
+  } finally {
+    syBusy = false;
+    if (mudou && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
+    else syncPaintStatus();
+    if (syAgain) setTimeout(() => syncNow(), 1500);
+  }
+}
+// Chamado a cada save(): favoritos e afins vão em poucos segundos; progresso e tempo ouvido, no máximo a cada 30 s
+let syTimer = null;
+function syncQueue() {
+  if (!syncOn()) return;
+  syncStamp(false); syncSave();
+  const wait = syHard ? 3000 : Math.max(3000, 30000 - (Date.now() - syLastPut));
+  if (syTimer && !syHard) return; // já tem envio marcado
+  clearTimeout(syTimer); syTimer = setTimeout(() => { syTimer = null; syncNow(); }, wait);
+}
+function syncFlush() { if (!syncOn()) return; syncStamp(false); const pend = Object.keys(SY.snap).some(k => (SY.t[k] || 0) > SY.last) || Object.values(SY.d).some(t => t > SY.last); if (pend) { clearTimeout(syTimer); syTimer = null; syncNow(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncFlush(); else syncNow(); });
+window.addEventListener('pagehide', syncFlush);
+setInterval(() => { if (!document.hidden) syncNow(); }, 90000); // confere a nuvem a cada 1,5 min com o app aberto
+
+// Código: 25 letras e números sem os que se confundem (0/o, 1/l/i), em grupos de 5. Cerca de 125 bits: impossível de adivinhar.
+function syncNewCode() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(25));
+  return Array.from(b, x => abc[x % abc.length]).join('').match(/.{5}/g).join('-');
+}
+const normCode = v => String(v || '').trim().toLowerCase().replace(/^.*#sync=/, '').replace(/&.*$/, '').replace(/[^a-z0-9]/g, '').replace(/(.{5})(?=.)/g, '$1-');
+const syncLink = () => `${location.origin}${location.pathname}#sync=${SY.code}&s=${encodeURIComponent(S.proxy)}`;
+
+async function syncCreate() {
+  if (!S.proxy) { toast('Configure primeiro o servidor de feeds'); return; }
+  const prev = SY.code;
+  SY.code = syncNewCode(); SY.ver = 0; SY.t = {}; SY.snap = {}; SY.d = {}; SY.peers = {}; SY.err = '';
+  syncStamp(false); syncSave();
+  await syncNow();
+  if (SY.err) { toast(SY.err); if (/banco/.test(SY.err)) { SY.code = prev; syncSave(); } render(); return; }
+  toast('Sincronização ligada'); render(); syncShowLink();
+}
+async function syncJoin(code, server) {
+  code = normCode(code);
+  if (!/^[a-z0-9]{5}(-[a-z0-9]{5}){4}$/.test(code)) { toast('Esse código não parece certo. Confira e tente de novo.'); return; }
+  if (server && !S.proxy) { S.proxy = server.replace(/\/+$/, ''); save(); applyProxy(); resetFeeds(); }
+  if (!S.proxy) { toast('Configure primeiro o servidor de feeds'); return; }
+  const prev = { ...SY };
+  SY.code = code; SY.ver = 0; SY.t = {}; SY.snap = {}; SY.d = {}; SY.peers = {}; SY.err = '';
+  syncStamp(true); syncSave(); // o que já está aqui entra, mas a nuvem ganha nos conflitos
+  toast('Conectando…');
+  const r = await syncCall('GET').catch(() => ({ status: 0, data: {} }));
+  if (r.status !== 200) {
+    SY = prev; syncSave();
+    toast(r.status === 404 ? 'Não encontrei esse código. Confira se ele está certo e ativo no outro aparelho.' : SY_ERR[r.data.erro] || 'Não consegui falar com o servidor agora.');
+    render(); return;
+  }
+  await syncNow();
+  toast(SY.err || 'Este aparelho agora está sincronizado'); render();
+}
+function syncLeave() {
+  SY = Object.assign(SY, { code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {}, err: '' }); syncSave();
+  toast('Sincronização desligada neste aparelho. Seus dados continuam aqui.'); render();
+}
+async function syncRotate() {
+  const old = SY.code;
+  SY.code = syncNewCode(); SY.ver = 0; syncResnap(); syncSave();
+  await syncNow();
+  if (SY.err) { SY.code = old; syncSave(); toast(SY.err); render(); return; }
+  try { await fetch(S.proxy + '/sync', { method: 'DELETE', headers: { 'X-Avido-Sync': old } }); } catch (e) {}
+  toast('Código novo criado. Conecte os outros aparelhos com ele.'); render(); syncShowLink();
+}
+// Link e QR code para levar ao outro aparelho
+let qrLib = null;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  return qrLib || (qrLib = new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    sc.onload = ok; sc.onerror = () => { qrLib = null; fail(new Error('qr')); };
+    document.head.appendChild(sc);
+  }));
+}
+async function syncShowLink() {
+  const link = syncLink();
+  sheet.innerHTML = `<div class="sheet glass sync-sheet" role="dialog" aria-modal="true" aria-label="Conectar outro aparelho"><strong>Conectar outro aparelho</strong>
+    <p>No outro aparelho, aponte a câmera para o código abaixo ou abra o link. Ele funciona como uma senha: não mande em grupos nem poste.</p>
+    <div class="sync-qr" id="syncQr">${I.spin}</div>
+    <code class="sync-code">${esc(SY.code)}</code>
+    <button class="btn primary" data-sync="copy">Copiar link</button><button class="btn" data-sheet="cancel">Fechar</button></div>`;
+  sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open'));
+  try {
+    await loadQr();
+    const q = window.qrcode(0, 'M'); q.addData(link); q.make();
+    const box = $('#syncQr'); if (box) box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch (e) { const box = $('#syncQr'); if (box) box.innerHTML = '<p class="hint">Não consegui gerar o QR code agora. Use o link.</p>'; }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-sync]'); if (!b) return;
+  const a = b.dataset.sync;
+  if (a === 'copy') { try { await navigator.clipboard.writeText(syncLink()); toast('Link copiado'); } catch (err) { prompt('Copie o link:', syncLink()); } }
+  else if (a === 'create') syncCreate();
+  else if (a === 'join') syncJoin(($('#syncCode') || {}).value || '');
+  else if (a === 'now') syncNow(true);
+  else if (a === 'show') syncShowLink();
+  else if (a === 'leave') openSheet('Desligar a sincronização?', 'Este aparelho para de receber e enviar mudanças. Tudo o que já está aqui continua guardado, e os outros aparelhos seguem sincronizados entre si.', 'Desligar', syncLeave);
+  else if (a === 'rotate') openSheet('Gerar um código novo?', 'Use se o link vazou. O código antigo para de funcionar e os outros aparelhos vão precisar conectar de novo com o novo código.', 'Gerar código novo', syncRotate, 'primary');
+});
+const syncStatusHTML = () => `<span class="ok-dot${SY.err ? ' bad' : ''}"></span>${SY.err ? esc(SY.err) : SY.last ? 'Sincronizado ' + esc(ago(SY.last)) : 'Sincronizando…'}`;
+function syncPaintStatus() { const el = document.getElementById('syncStatus'); if (el) el.innerHTML = syncStatusHTML(); }
+function syncPanel() {
+  if (NATIVE) return '';
+  if (!S.proxy) return `<p class="hint">Para sincronizar, primeiro configure o <b>servidor de feeds</b> logo acima. A sincronização usa o mesmo servidor.</p>`;
+  if (!SY.code) return `<p class="hint" style="margin-bottom:10px">Favoritos, feeds, episódios ouvidos (com o ponto onde parou), fila, histórico e preferências ficam iguais no computador e no celular.</p>
+    <div class="row"><button class="btn primary" data-sync="create">Ativar sincronização</button></div>
+    <div class="divider"></div>
+    <h3 class="sub-h">Já ativou em outro aparelho?</h3>
+    <p class="hint" style="margin-bottom:8px">O mais fácil é abrir o link ou o QR code de lá. Ou cole o código aqui:</p>
+    <div class="form"><input id="syncCode" placeholder="xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button class="btn" data-sync="join" style="justify-self:start">Conectar este aparelho</button></div>`;
+  return `<div class="status-line" id="syncStatus">${syncStatusHTML()}</div>
+    <div class="form">
+      <div class="row"><button class="btn primary" data-sync="now">Sincronizar agora</button><button class="btn" data-sync="show">Conectar outro aparelho</button></div>
+      <div class="row"><button class="btn link" data-sync="rotate">Gerar código novo</button><button class="btn link" data-sync="leave">Desligar neste aparelho</button></div>
+    </div>`;
+}
+// Chegou pelo link de outro aparelho: #sync=código&s=servidor
+function syncFromLink() {
+  const h = location.hash; if (!h.startsWith('#sync=')) return;
+  const p = new URLSearchParams(h.slice(1)), code = normCode(p.get('sync')), server = p.get('s') || '';
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  if (NATIVE) return;
+  if (SY.code === code) { toast('Este aparelho já está sincronizado'); return; }
+  const okServer = !server || /^https:\/\/[^\s/]+\/?$|^http:\/\/localhost(:\d+)?\/?$/i.test(server);
+  if (!okServer) { toast('Esse link de sincronização está incompleto. Copie de novo no outro aparelho.'); return; }
+  openSheet('Sincronizar este aparelho?', `O que já está aqui é juntado com o que está na nuvem.${SY.code ? ' Este aparelho sai da sincronização atual.' : ''}`, 'Sincronizar', () => syncJoin(code, server), 'primary');
+}
+window.addEventListener('hashchange', syncFromLink); // link colado numa aba em que o Ávido já estava aberto
+function syncBoot() {
+  syncFromLink();
+  if (syncOn()) { syncStamp(false); syncSave(); syncNow(); }
+}
 
 /* ---------- Tema ---------- */
 let theme = 'auto';
@@ -2557,13 +2867,15 @@ function statSummary(period) {
   const t = new Date(), d = period === 'prevMonth' ? new Date(t.getFullYear(), t.getMonth() - 1, 1) : t;
   const y = String(period === 'prevYear' ? t.getFullYear() - 1 : d.getFullYear()), mk = monthKey(d);
   const monthly = period === 'month' || period === 'prevMonth';
-  const keys = Object.keys(S.stats).filter(k => monthly ? k === mk : k.startsWith(y + '-'));
-  const pod = {}, radio = {}, src = {}; let eps = 0;
-  keys.forEach(k => { const m = S.stats[k] || {};
+  // Soma este aparelho com os outros sincronizados; episódios repetidos contam uma vez só
+  const fontes = [S.stats].concat(Object.values(SY.peers || {}).filter(Array.isArray).map(p => p[1] || {}));
+  const pod = {}, radio = {}, src = {}, epSet = new Set();
+  fontes.forEach(st => Object.keys(st).filter(k => monthly ? k === mk : k.startsWith(y + '-')).forEach(k => { const m = st[k] || {};
     [['pod', pod], ['radio', radio]].forEach(([t, out]) => Object.entries(m[t] || {}).forEach(([id, v]) => {
       const a = out[id] || (out[id] = { n: v.n, i: v.i, s: 0 }); a.s += v.s || 0; if (v.i) a.i = v.i; if (v.n) a.n = v.n; }));
     Object.entries(m.src || {}).forEach(([n, v]) => { src[n] = (src[n] || 0) + (v.c || 0); });
-    eps += (m.eps || []).length; });
+    (m.eps || []).forEach(x => epSet.add(x)); }));
+  const eps = epSet.size;
   const sum = o => Object.values(o).reduce((a, x) => a + x.s, 0);
   // entra na lista o que também aparece no total (a partir de 30 s, que o total já arredonda para 1 min)
   const top = o => Object.values(o).filter(x => x.s >= 30).sort((a, b) => b.s - a.s).slice(0, 3);
@@ -2973,8 +3285,8 @@ function deleteCategory(name) {
   render(); toast(n ? `Categoria apagada. ${n} feeds foram para Tudo` : 'Categoria apagada');
 }
 const sheet = $('#sheet');
-function openSheet(title, text, actionLabel, onAction) {
-  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong><p>${esc(text)}</p><button class="btn danger" data-sheet="ok">${esc(actionLabel)}</button><button class="btn" data-sheet="cancel">Cancelar</button></div>`;
+function openSheet(title, text, actionLabel, onAction, kind = 'danger') {
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong><p>${esc(text)}</p><button class="btn ${kind}" data-sheet="ok">${esc(actionLabel)}</button><button class="btn" data-sheet="cancel">Cancelar</button></div>`;
   sheet.hidden = false; sheet.onAction = onAction; sheet.queueOpen = false;
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
@@ -4183,6 +4495,7 @@ render();
 try { const pod = new URLSearchParams(location.search).get('pod'); if (pod) { history.replaceState(history.state, '', location.pathname); openPodById(pod); } } catch (e) {}
 notifSync().then(takeOpened);
 setTimeout(maybeCheck, 5000);
+syncBoot();
 })();
 </script>
 </body>
