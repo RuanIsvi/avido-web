@@ -745,6 +745,13 @@ main { touch-action: pan-y; }
 @supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overscroll-behavior-y: none; }
+#ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; z-index: 40; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--glass, rgba(30,32,40,.9)); border: 1px solid var(--glass-line, rgba(255,255,255,.12));
+  color: var(--muted); box-shadow: 0 6px 20px rgba(0,0,0,.3); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  opacity: 0; transform: translate(-50%, -56px); pointer-events: none; }
+#ptr.ready, #ptr.spin { color: var(--accent); }
+#ptr.spin svg { animation: ptrSpin .8s linear infinite; }
+@keyframes ptrSpin { to { transform: rotate(360deg); } }
 
 /* Computador: mouse, barras de rolagem finas e realce ao passar o mouse */
 @media (hover: hover) and (pointer: fine) {
@@ -1506,7 +1513,7 @@ function render() {
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
   if (tab !== 'musica' && mBig) { mBig = false; document.body.classList.remove('m-expanded'); }
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
-  ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
+  return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
 }
 function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
@@ -3039,6 +3046,59 @@ window.__avidoBack = () => {
   if (tab !== 'inicio') { goTab('inicio'); return true; }
   return false;
 };
+/* Puxar para atualizar (só no APK: o navegador do celular já faz isso sozinho, a tela do app não).
+   Atualiza só o conteúdo da aba aberta, sem recarregar o app, para não parar a rádio nem o podcast. */
+(function pullToRefresh() {
+  if (!NATIVE) return;
+  const ind = document.createElement('div');
+  ind.id = 'ptr'; ind.setAttribute('aria-hidden', 'true');
+  ind.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  document.body.appendChild(ind);
+  const MAX = 110, GO = 72;
+  let y0 = null, x0 = 0, pull = 0, busy = false, live = false;
+  const show = (d, anim) => {
+    ind.style.transition = anim ? 'transform .25s ease, opacity .25s ease' : 'none';
+    ind.style.transform = `translate(-50%, ${d - 56}px) rotate(${d * 3}deg)`;
+    ind.style.opacity = d > 4 ? Math.min(1, d / GO) : 0;
+    ind.classList.toggle('ready', d >= GO);
+  };
+  document.addEventListener('touchstart', e => {
+    if (busy || e.touches.length !== 1 || window.scrollY > 0 || isLocked() || reorderPod) { y0 = null; return; }
+    if (!e.target.closest('#app')) { y0 = null; return; } // player, leitor, fila e modo carro ficam de fora
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0; live = false;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (!live) { // decide se é puxão para baixo ou rolagem lateral (fileira de rádios, por exemplo)
+      if (dy < 6 && dx < 6) return;
+      if (dy <= 0 || dx > dy || window.scrollY > 0) { y0 = null; return; }
+      live = true;
+    }
+    pull = Math.min(MAX, Math.max(0, dy * 0.5)); show(pull, false);
+  }, { passive: true });
+  const end = async () => {
+    if (y0 === null) return; y0 = null;
+    if (!live || pull < GO) { show(0, true); return; }
+    busy = true; show(GO, true); ind.classList.add('spin');
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+    const t0 = Date.now();
+    try { await refreshTab(); } catch (e) {}
+    await new Promise(r => setTimeout(r, Math.max(0, 600 - (Date.now() - t0))));
+    ind.classList.remove('spin'); show(0, true); busy = false;
+  };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+})();
+async function refreshTab() {
+  if (tab === 'feed') resetFeeds();
+  else if (tab === 'radio') cache.popular = null;
+  else if (tab === 'podcast') { if (openPod) delete cache.episodes[openPod.id]; else cache.chip = {}; }
+  else if (tab === 'inicio') resetFeeds();
+  await render();
+  if (tab === 'feed') await new Promise(r => { const t0 = Date.now(), iv = setInterval(() => { // espera os feeds chegarem (até 15 s)
+    if (S.feeds.every(f => feedCache[f.url]) || Date.now() - t0 > 15000) { clearInterval(iv); r(); } }, 250); });
+}
 document.addEventListener('keydown', e => {
   if (isLocked()) return;
   if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
