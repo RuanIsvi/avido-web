@@ -420,6 +420,16 @@ details.move[open] summary::before { content: '− '; }
 .privacy ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 4px; }
 .privacy ul b { color: var(--text); }
 .feed-cat-select { border: 1px solid var(--glass-line); background: var(--glass-strong); color: var(--text); border-radius: 10px; padding: 6px 8px; font: 600 12.5px var(--font-body); max-width: 130px; }
+.recap-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; margin-bottom: 26px;
+  background: linear-gradient(120deg, rgba(37,99,235,.16), rgba(138,43,194,.18)), var(--glass); }
+.recap-card > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.recap-card strong { font: 700 16px var(--font-display); }
+.recap-card small { color: var(--muted); font-size: 13.5px; }
+.recap-card .btn svg, .recap-sheet .btn svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.recap-sheet { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.segment.two { grid-template-columns: 1fr 1fr; }
+.recap-prev { display: grid; place-items: center; min-height: 200px; }
+.recap-prev img { display: block; max-width: 100%; max-height: min(52dvh, 560px); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; }
 .segment button { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 9px 4px; font: 600 13.5px var(--font-body); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .segment button.on { background: var(--accent); color: var(--accent-ink); }
@@ -942,6 +952,7 @@ const I = {
   next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8a1 1 0 0 0 1.5.85l9.3-6.4a1 1 0 0 0 0-1.7L6.5 4.75A1 1 0 0 0 5 5.6Z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
   note: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   padlock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
   car: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3.5a1 1 0 0 1-1-1v-3.2a2 2 0 0 1 .6-1.4L5 9.5l1.6-3.7A2 2 0 0 1 8.4 4.6h7.2a2 2 0 0 1 1.8 1.2L19 9.5l1.9 1.9a2 2 0 0 1 .6 1.4V16a1 1 0 0 1-1 1H19"/><path d="M5 9.5h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg>',
   bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
   prev: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.6v12.8a1 1 0 0 1-1.5.85l-9.3-6.4a1 1 0 0 1 0-1.7l9.3-6.4A1 1 0 0 1 19 5.6Z"/><rect x="4.4" y="5" width="2.6" height="14" rx="1"/></svg>',
@@ -1088,6 +1099,57 @@ audio.addEventListener('ended', () => {
   if (now && now.kind === 'episode') { const h = S.hist.episodes.find(x => x.id === now.id); if (h && isFinite(audio.duration)) { h.pos = h.dur = Math.floor(audio.duration); save(); } }
   if (S.queue.length) playNext(); // a fila segue sozinha
 });
+/* ---------- Retrospectiva: tempo ouvido e artigos lidos, por mês ----------
+   S.stats['2026-12'] = { pod: { id: { n, i, s } }, radio: { id: { n, i, s } }, src: { site: { c } }, eps: [ids curtos] }
+   s = segundos ouvidos; c = artigos abertos. Fica só no aparelho (e no backup). */
+S.stats = S.stats && typeof S.stats === 'object' ? S.stats : {};
+const monthKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+function statMonth(k = monthKey()) {
+  if (!S.stats[k]) { S.stats[k] = { pod: {}, radio: {}, src: {}, eps: [] };
+    Object.keys(S.stats).sort().slice(0, -24).forEach(x => delete S.stats[x]); } // guarda 2 anos
+  return S.stats[k];
+}
+const shortId = v => { let h = 5381; v = String(v); for (let i = 0; i < v.length; i++) h = (Math.imul(h, 33) ^ v.charCodeAt(i)) >>> 0; return h.toString(36); };
+function trimBucket(o, max = 80) {
+  const k = Object.keys(o); if (k.length <= max) return;
+  k.sort((a, b) => (o[a].s || o[a].c || 0) - (o[b].s || o[b].c || 0)).slice(0, k.length - max).forEach(x => delete o[x]);
+}
+function statListen(dt) {
+  const m = statMonth();
+  if (now.kind === 'radio') {
+    const r = m.radio[now.id] || (m.radio[now.id] = { n: now.name, i: now.img || '', s: 0 });
+    r.s += dt; r.n = now.name; if (now.img) r.i = now.img; trimBucket(m.radio);
+  } else {
+    const p = now.pod || {}, id = p.id || now.sub || 'podcast';
+    const e = m.pod[id] || (m.pod[id] = { n: p.name || now.sub || '', i: p.img || now.img || '', s: 0 });
+    e.s += dt; if (!e.i && (p.img || now.img)) e.i = p.img || now.img; trimBucket(m.pod);
+    const h = shortId(now.id); if (!m.eps.includes(h)) { m.eps.push(h); if (m.eps.length > 400) m.eps.shift(); }
+  }
+}
+function statRead(source) {
+  const k = String(source || '').trim().slice(0, 60); if (!k) return;
+  const m = statMonth(); (m.src[k] = m.src[k] || { c: 0 }).c++; trimBucket(m.src);
+}
+// Conta de 10 em 10 s o que está tocando de verdade (pausado não conta). Com a tela apagada o Android pode
+// espaçar o relógio; por isso usa o tempo real passado, limitado a 2 min por vez.
+let statLast = Date.now(), statTicks = 0;
+setInterval(() => {
+  const t = Date.now(), dt = Math.min(120, (t - statLast) / 1000); statLast = t;
+  if (!now || dt <= 0 || isPausedNow()) return;
+  statListen(dt);
+  if (++statTicks % 3 === 0) save();
+}, 10000);
+// Primeira vez: aproveita o histórico que já existe (episódios e artigos deste mês)
+if (!S.statsSeeded) {
+  S.statsSeeded = 1;
+  const mk = monthKey();
+  (S.hist.episodes || []).forEach(e => { if (!e.at || monthKey(new Date(e.at)) !== mk || !e.pos) return;
+    const m = statMonth(), p = e.pod || {}, id = p.id || e.podName || 'podcast';
+    const x = m.pod[id] || (m.pod[id] = { n: p.name || e.podName || '', i: p.img || e.img || '', s: 0 }); x.s += e.pos;
+    const h = shortId(e.id); if (!m.eps.includes(h)) m.eps.push(h); });
+  (S.hist.articles || []).forEach(a => { if (a.at && monthKey(new Date(a.at)) === mk) statRead(a.source); });
+  save();
+}
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
 $('#pToggle').onclick = togglePlay;
 $('#pFav').onclick = () => {
@@ -1501,6 +1563,7 @@ app.addEventListener('click', e => {
     case 'name-save': saveName(); break;
     case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
     case 'name-cancel': editingName = false; render(); break;
+    case 'recap': openRecap(); break;
     case 'clear-hist': openSheet('Limpar histórico?', 'Some a lista de rádios, episódios e artigos recentes. Favoritos e downloads continuam.', 'Limpar histórico', () => { S.hist = { radios: [], episodes: [], articles: [] }; save(); render(); toast('Histórico limpo'); }); break;
     case 'feed-cat': if (Date.now() - longPressAt < 600) break; feedCat = b.dataset.cat; feedSrc = null; addingCat = false; render(); window.scrollTo({ top: 0 }); break;
     case 'cat-new': addingCat = true; render(); break;
@@ -1674,6 +1737,7 @@ async function viewInicio(token) {
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
   paint(`${hello}
+    ${recapCardHTML()}
     ${upNext}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
@@ -2079,13 +2143,14 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats });
 function mergeBackup(d) {
   if (!d || d.app !== 'avido') throw new Error('formato');
   const merge = (cur, inc, k) => { (inc || []).forEach(x => { if (x && !cur.some(c => c[k] === x[k])) cur.push(x); }); };
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
+  if (d.stats && typeof d.stats === 'object') Object.keys(d.stats).forEach(k => { if (/^\d{4}-\d{2}$/.test(k) && !S.stats[k]) S.stats[k] = d.stats[k]; });
   // Ordens dos episódios: o que já existe no aparelho tem prioridade
   Object.entries(d.epSort || {}).forEach(([k, v]) => { if (!S.epSort[k]) S.epSort[k] = v; });
   Object.entries(d.epOrder || {}).forEach(([k, v]) => { if (!S.epOrder[k] && Array.isArray(v)) S.epOrder[k] = v; });
@@ -2445,6 +2510,230 @@ S.epNotify = !!S.epNotify; S.epSeen = S.epSeen || {};
 let epBg = false, epChecking = false;
 const notifSupported = () => !!NX || ('Notification' in window);
 const notifBlocked = () => !NX && 'Notification' in window && Notification.permission === 'denied';
+/* ---------- Retrospectiva: cartão na página inicial + imagem para Story (9:16) e Feed (4:5) ---------- */
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function statSummary(period) {
+  const d = new Date(), y = String(d.getFullYear()), mk = monthKey(d);
+  const keys = Object.keys(S.stats).filter(k => period === 'month' ? k === mk : k.startsWith(y + '-'));
+  const pod = {}, radio = {}, src = {}; let eps = 0;
+  keys.forEach(k => { const m = S.stats[k] || {};
+    [['pod', pod], ['radio', radio]].forEach(([t, out]) => Object.entries(m[t] || {}).forEach(([id, v]) => {
+      const a = out[id] || (out[id] = { n: v.n, i: v.i, s: 0 }); a.s += v.s || 0; if (v.i) a.i = v.i; if (v.n) a.n = v.n; }));
+    Object.entries(m.src || {}).forEach(([n, v]) => { src[n] = (src[n] || 0) + (v.c || 0); });
+    eps += (m.eps || []).length; });
+  const sum = o => Object.values(o).reduce((a, x) => a + x.s, 0);
+  const top = o => Object.values(o).filter(x => x.s >= 60).sort((a, b) => b.s - a.s).slice(0, 3);
+  return {
+    period, label: period === 'month' ? MONTHS[d.getMonth()] : y, year: y,
+    podSec: sum(pod), radioSec: sum(radio), reads: Object.values(src).reduce((a, x) => a + x, 0), eps,
+    pods: top(pod), radios: top(radio),
+    srcs: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => ({ n, c }))
+  };
+}
+const recapHas = r => r.podSec + r.radioSec >= 60 || r.reads > 0;
+const fmtHours = s => { const m = Math.round(s / 60); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return h >= 10 || !r ? `${h} h` : `${h} h ${r} min`; };
+function recapCardHTML() {
+  const m = statSummary('month'), y = statSummary('year');
+  if (!recapHas(m) && !recapHas(y)) return '';
+  const r = recapHas(m) ? m : y;
+  const bits = [r.podSec >= 60 && `${fmtHours(r.podSec)} de podcast`, r.radioSec >= 60 && `${fmtHours(r.radioSec)} de rádio`, r.reads && plural(r.reads, 'artigo lido', 'artigos lidos')].filter(Boolean);
+  return `<div class="panel glass recap-card"><div><strong>${r.period === 'month' ? `Seu ${esc(r.label)} no Ávido` : `Seu ${esc(r.label)} no Ávido`}</strong><small>${esc(bits.join(' · '))}</small></div>
+    <button class="btn primary" data-act="recap">${I.share || ''}Compartilhar</button></div>`;
+}
+
+/* Imagens para desenhar: no APK vêm pela conexão nativa (sem bloqueio do navegador);
+   na web, direto ou por um serviço de imagens que libera o uso em canvas. Sem imagem, vão as iniciais. */
+const recapImgs = new Map();
+function imgCors(src, ms = 7000) {
+  return new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer';
+    const t = setTimeout(() => ok(null), ms); i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); ok(null); }; i.src = src; });
+}
+async function recapImg(src) {
+  if (!src) return null;
+  if (recapImgs.has(src)) return recapImgs.get(src);
+  let img = null;
+  if (NATIVE && NHTTP) try {
+    const r = await NHTTP.get({ url: src, responseType: 'blob', connectTimeout: 8000, readTimeout: 8000 });
+    if (r && r.status < 400 && typeof r.data === 'string' && r.data) {
+      const hd = r.headers || {}, type = String(hd['Content-Type'] || hd['content-type'] || 'image/jpeg').split(';')[0];
+      img = await loadImg(r.data.startsWith('data:') ? r.data : `data:${type};base64,${r.data}`);
+    }
+  } catch (e) { img = null; }
+  if (!img && !NATIVE) img = await imgCors(src) || await imgCors(`https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//, ''))}&w=300&h=300&fit=cover&output=png`);
+  recapImgs.set(src, img);
+  return img;
+}
+let recapLogo = null;
+async function recapLogoImg() {
+  if (recapLogo) return recapLogo;
+  const mark = document.getElementById('avMark');
+  try { recapLogo = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${mark.outerHTML}</svg>`)); } catch (e) {}
+  return recapLogo;
+}
+function fitText(x, text, max) {
+  text = String(text || '');
+  if (x.measureText(text).width <= max) return text;
+  while (text.length > 1 && x.measureText(text + '…').width > max) text = text.slice(0, -1);
+  return text.trim() + '…';
+}
+function roundRect(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+function drawCover(x, img, name, X, Y, size, round) {
+  x.save();
+  if (round) { x.beginPath(); x.arc(X + size / 2, Y + size / 2, size / 2, 0, Math.PI * 2); } else roundRect(x, X, Y, size, size, size * .2);
+  x.clip();
+  if (img) { const w = img.naturalWidth || size, h = img.naturalHeight || size, k = Math.max(size / w, size / h); x.drawImage(img, X + (size - w * k) / 2, Y + (size - h * k) / 2, w * k, h * k); }
+  else {
+    const g = x.createLinearGradient(X, Y, X + size, Y + size); g.addColorStop(0, '#3b4fd8'); g.addColorStop(1, '#8a2bc2');
+    x.fillStyle = g; x.fillRect(X, Y, size, size);
+    x.fillStyle = '#fff'; x.font = `700 ${Math.round(size * .36)}px Sora, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(initials(name || '?'), X + size / 2, Y + size / 2 + 2); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  }
+  x.restore();
+}
+async function drawRecap(r, fmt) {
+  const W = 1080, H = fmt === 'story' ? 1920 : 1350, story = fmt === 'story';
+  try { await Promise.all(['700 80px Sora', '600 40px Sora', '700 40px Manrope', '600 40px Manrope', '500 34px Manrope'].map(f => document.fonts.load(f))); } catch (e) {}
+  const [logo, podImgs, radImgs] = await Promise.all([recapLogoImg(), Promise.all(r.pods.map(p => recapImg(p.i))), Promise.all(r.radios.map(p => recapImg(p.i)))]);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const pride = document.documentElement.hasAttribute('data-pride');
+  // fundo
+  let g = x.createLinearGradient(0, 0, W * .3, H); g.addColorStop(0, '#0d1f57'); g.addColorStop(.55, '#22124a'); g.addColorStop(1, '#090b16');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  [[W * .85, H * .12, 520, 'rgba(138,43,194,.45)'], [W * .1, H * .62, 620, 'rgba(37,99,235,.28)']].forEach(([cx, cy, rad, col]) => {
+    const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); });
+  if (pride) ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * W / 6, 0, W / 6 + 1, 14); });
+  const P = 84; let y = story ? 170 : 84;
+  // cabeçalho
+  if (logo) x.drawImage(logo, P, y - 4, 76, 76);
+  x.fillStyle = '#fff'; x.font = '700 46px Sora, sans-serif'; x.fillText('Ávido', P + 96, y + 52);
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '500 32px Manrope, sans-serif'; x.textAlign = 'right';
+  x.fillText(r.period === 'month' ? `${r.label} de ${r.year}` : `retrospectiva ${r.year}`, W - P, y + 50); x.textAlign = 'left';
+  y += story ? 190 : 150;
+  // título
+  x.fillStyle = '#fff'; x.font = `700 ${story ? 80 : 64}px Sora, sans-serif`;
+  const who = S.name ? `${S.name.split(' ')[0]}, ` : '';
+  const title = r.period === 'month' ? `${who}seu ${r.label} no Ávido` : `${who}seu ${r.year} no Ávido`;
+  const words = title.split(' '), lines = []; let line = '';
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > W - P * 2 && line) { lines.push(line); line = w; } else line = t; });
+  lines.push(line);
+  lines.slice(0, 2).forEach((l, i) => x.fillText(l, P, y + i * (story ? 94 : 74)));
+  y += (Math.min(2, lines.length) - 1) * (story ? 94 : 74) + (story ? 76 : 58);
+  // números
+  const nums = [[fmtHours(r.podSec), 'de podcast'], [fmtHours(r.radioSec), 'de rádio'], [String(r.reads), r.reads === 1 ? 'artigo lido' : 'artigos lidos']];
+  const cw = (W - P * 2 - 2 * 24) / 3, ch = story ? 172 : 140;
+  nums.forEach(([big, small], i) => {
+    const X = P + i * (cw + 24);
+    x.fillStyle = 'rgba(255,255,255,.08)'; roundRect(x, X, y, cw, ch, 32); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 2; x.stroke();
+    const tg = x.createLinearGradient(X, 0, X + cw, 0); tg.addColorStop(0, '#c4b5fd'); tg.addColorStop(1, '#93c5fd');
+    x.fillStyle = tg; x.font = `700 ${big.length > 6 ? 50 : 62}px Sora, sans-serif`; x.fillText(fitText(x, big, cw - 40), X + 26, y + ch * .52);
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 30px Manrope, sans-serif'; x.fillText(small, X + 26, y + ch * .52 + 50);
+  });
+  y += ch + (story ? 70 : 52);
+  const label = t => { x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '700 28px Manrope, sans-serif';
+    x.fillText(t.toUpperCase().split('').join(String.fromCharCode(8202)), P, y); y += story ? 34 : 30; };
+  // listas (Story) ou capas lado a lado (Feed)
+  const section = (title, items, imgs, round) => {
+    if (!items.length) return;
+    label(title);
+    if (story) {
+      items.forEach((it, i) => {
+        const size = 100; drawCover(x, imgs[i], it.n, P + 56, y, size, round);
+        x.fillStyle = 'rgba(255,255,255,.45)'; x.font = '700 40px Sora, sans-serif'; x.fillText(String(i + 1), P, y + size / 2 + 14);
+        x.fillStyle = '#fff'; x.font = '700 40px Manrope, sans-serif'; x.fillText(fitText(x, it.n, W - P * 2 - 56 - size - 32), P + 56 + size + 32, y + size / 2 - 4);
+        x.fillStyle = 'rgba(255,255,255,.62)'; x.font = '500 32px Manrope, sans-serif'; x.fillText(fmtHours(it.s), P + 56 + size + 32, y + size / 2 + 40);
+        y += size + 18;
+      });
+      y += 34;
+    } else {
+      const size = 160, col = (W - P * 2) / 3; // capa e nome centralizados em 3 colunas iguais
+      x.textAlign = 'center';
+      items.forEach((it, i) => {
+        const cx = P + col * i + col / 2; drawCover(x, imgs[i], it.n, cx - size / 2, y, size, round);
+        x.fillStyle = '#fff'; x.font = '700 29px Manrope, sans-serif'; x.fillText(fitText(x, it.n, col - 20), cx, y + size + 40);
+      });
+      x.textAlign = 'left';
+      y += size + 104;
+    }
+  };
+  section('Podcasts mais ouvidos', r.pods, podImgs, false);
+  section('Rádios mais ouvidas', r.radios, radImgs, true);
+  if (r.srcs.length) {
+    label('Fontes que mais li');
+    x.font = `700 ${story ? 34 : 31}px Manrope, sans-serif`; let X = P; const hh = story ? 72 : 64;
+    r.srcs.forEach((sx, i) => {
+      const t = fitText(x, `${i + 1}. ${sx.n}`, 300), cnt = story ? `  ${sx.c}` : '', w = x.measureText(t + cnt).width + 52;
+      if (X + w > W - P) return;
+      x.fillStyle = 'rgba(255,255,255,.1)'; roundRect(x, X, y, w, hh, hh / 2); x.fill();
+      x.fillStyle = '#fff'; x.fillText(t, X + 26, y + hh * .64);
+      if (cnt) { x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText(cnt, X + 26 + x.measureText(t).width, y + hh * .64); }
+      X += w + 14; });
+    y += hh;
+  }
+  if (!r.pods.length && !r.radios.length && !r.srcs.length) {
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 38px Manrope, sans-serif'; x.fillText('Ainda montando os favoritos…', P, y + 20);
+  }
+  // rodapé
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '600 30px Manrope, sans-serif'; x.textAlign = 'center';
+  x.fillText('rádio · podcasts · notícias  —  avidoradioapp.online', W / 2, H - (story ? 150 : 48)); x.textAlign = 'left';
+  return c;
+}
+const recapOpt = { period: 'month', fmt: 'story' };
+let recapCanvas = null, recapSeq = 0;
+function openRecap() {
+  if (!recapHas(statSummary('month'))) recapOpt.period = 'year';
+  const seg = (name, opts) => `<div class="segment glass two">${opts.map(([v, l]) => `<button class="${recapOpt[name] === v ? 'on' : ''}" data-sh="${name}" data-v="${v}" aria-pressed="${recapOpt[name] === v}">${l}</button>`).join('')}</div>`;
+  sheet.innerHTML = `<div class="sheet glass recap-sheet" role="dialog" aria-modal="true" aria-label="Compartilhar resumo"><strong>Compartilhar seu resumo</strong>
+    ${seg('period', [['month', 'Este mês'], ['year', 'Este ano']])}${seg('fmt', [['story', 'Story (9:16)'], ['feed', 'Feed (4:5)']])}
+    <div class="recap-prev" id="recapPrev">${I.spin}</div>
+    <button class="btn primary" data-sh="share">${I.share || ''}Compartilhar</button>${NATIVE ? '' : '<button class="btn" data-sh="save">Baixar imagem</button>'}
+    <button class="btn" data-sheet="cancel">Fechar</button></div>`;
+  sheet.hidden = false; sheet.queueOpen = false;
+  requestAnimationFrame(() => sheet.classList.add('open'));
+  paintRecap();
+}
+async function paintRecap() {
+  const seq = ++recapSeq, box = $('#recapPrev'); if (!box) return;
+  box.innerHTML = I.spin; recapCanvas = null;
+  const r = statSummary(recapOpt.period);
+  const c = await drawRecap(r, recapOpt.fmt);
+  if (seq !== recapSeq || !$('#recapPrev')) return;
+  recapCanvas = c;
+  try { const img = new Image(); img.alt = 'Prévia do resumo'; img.src = c.toDataURL('image/png'); box.innerHTML = ''; box.className = 'recap-prev ' + recapOpt.fmt; box.append(img); }
+  catch (e) { recapCanvas = null; box.textContent = 'Não consegui montar a imagem agora.'; }
+}
+async function shareRecap(download) {
+  if (!recapCanvas) return;
+  const name = `avido-${recapOpt.period === 'month' ? monthKey() : new Date().getFullYear()}-${recapOpt.fmt}.png`;
+  const text = 'Meu resumo no Ávido 🎧 avidoradioapp.online';
+  if (NATIVE) {
+    const FS = CAP.Plugins.Filesystem, SH = CAP.Plugins.Share;
+    try {
+      const r = await FS.writeFile({ path: name, data: recapCanvas.toDataURL('image/png').split(',')[1], directory: 'CACHE' });
+      await SH.share({ title: 'Meu resumo no Ávido', text, files: [r.uri], dialogTitle: 'Compartilhar em…' });
+    } catch (e) { if (!/cancel/i.test((e && e.message) || '')) toast('Não consegui abrir o compartilhar agora.'); }
+    return;
+  }
+  const blob = await new Promise(ok => recapCanvas.toBlob(ok, 'image/png'));
+  const file = new File([blob], name, { type: 'image/png' });
+  if (!download && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Meu resumo no Ávido', text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(download ? 'Imagem baixada' : 'Este navegador não compartilha imagens: baixei para você postar');
+}
+function recapAction(act, v) {
+  if (act === 'period' || act === 'fmt') {
+    recapOpt[act] = v;
+    sheet.querySelectorAll(`[data-sh="${act}"]`).forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    paintRecap();
+  } else if (act === 'share') shareRecap(false);
+  else if (act === 'save') shareRecap(true);
+}
 function notifPanel() {
   if (!notifSupported()) return '<div class="panel glass" style="padding:14px"><p class="hint">Este navegador não mostra notificações. No celular Android, use o APK do Ávido.</p></div>';
   const hint = !S.epNotify ? 'Receba um aviso quando sair episódio novo de um podcast que você favoritou.'
@@ -2636,6 +2925,7 @@ function openChoices(title, text, items) {
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
 sheet.addEventListener('click', e => {
+  const shb = e.target.closest('[data-sh]'); if (shb) { recapAction(shb.dataset.sh, shb.dataset.v); return; }
   const qa = e.target.closest('[data-qa]');
   if (qa) {
     const id = qa.dataset.id;
@@ -3023,6 +3313,7 @@ function paintReader(n, bodyHTML, note) {
 let readerToken = 0, readerItem = null, readerBody = '', readerNote = '';
 async function openReader(n) {
   if (!n) return;
+  if (!S.hist.articles.some(x => x.link === n.link)) statRead(n.source); // reabrir o mesmo artigo não conta de novo
   pushHist('articles', { title: n.title, link: n.link, source: n.source, t: n.t, text: n.text, html: (n.html || '').length < 20000 ? n.html : '', at: Date.now() }, 'link'); save();
   const token = ++readerToken; readerItem = n;
   reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0;
