@@ -2537,7 +2537,8 @@ function statSummary(period) {
     Object.entries(m.src || {}).forEach(([n, v]) => { src[n] = (src[n] || 0) + (v.c || 0); });
     eps += (m.eps || []).length; });
   const sum = o => Object.values(o).reduce((a, x) => a + x.s, 0);
-  const top = o => Object.values(o).filter(x => x.s >= 60).sort((a, b) => b.s - a.s).slice(0, 3);
+  // entra na lista o que também aparece no total (a partir de 30 s, que o total já arredonda para 1 min)
+  const top = o => Object.values(o).filter(x => x.s >= 30).sort((a, b) => b.s - a.s).slice(0, 3);
   return {
     period, monthly, key: monthly ? mk : y, label: monthly ? MONTHS[d.getMonth()] : y, year: y,
     podSec: sum(pod), radioSec: sum(radio), reads: Object.values(src).reduce((a, x) => a + x, 0), eps,
@@ -2545,7 +2546,7 @@ function statSummary(period) {
     srcs: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => ({ n, c }))
   };
 }
-const recapHas = r => r.podSec + r.radioSec >= 60 || r.reads > 0;
+const recapHas = r => r.podSec + r.radioSec >= 30 || r.reads > 0;
 // Período que aparece primeiro: o mês atual; nos primeiros dias do mês, ou se ele ainda estiver vazio, o mês passado;
 // em janeiro (até o dia 15) o ano passado ganha a vez, que é quando todo mundo posta a retrospectiva
 function recapDefault() {
@@ -2557,7 +2558,7 @@ function recapDefault() {
 const fmtHours = s => { const m = Math.round(s / 60); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return h >= 10 || !r ? `${h} h` : `${h} h ${r} min`; };
 function recapCardHTML() {
   const r = recapDefault(); if (!r) return '';
-  const bits = [r.podSec >= 60 && `${fmtHours(r.podSec)} de podcast`, r.radioSec >= 60 && `${fmtHours(r.radioSec)} de rádio`, r.reads && plural(r.reads, 'artigo lido', 'artigos lidos')].filter(Boolean);
+  const bits = [r.podSec >= 30 && `${fmtHours(r.podSec)} de podcast`, r.radioSec >= 30 && `${fmtHours(r.radioSec)} de rádio`, r.reads && plural(r.reads, 'artigo lido', 'artigos lidos')].filter(Boolean);
   return `<div class="panel glass recap-card"><div><strong>Seu ${esc(r.label)} no Ávido</strong><small>${esc(bits.join(' · '))}</small></div>
     <button class="btn primary" data-act="recap">${I.share || ''}Compartilhar</button></div>`;
 }
@@ -2615,8 +2616,11 @@ async function drawRecap(r, fmt) {
   const W = 1080, H = fmt === 'story' ? 1920 : 1350, story = fmt === 'story';
   try { await Promise.all(['700 80px Sora', '600 40px Sora', '700 40px Manrope', '600 40px Manrope', '500 34px Manrope'].map(f => document.fonts.load(f))); } catch (e) {}
   const [logo, podImgs, radImgs] = await Promise.all([recapLogoImg(), Promise.all(r.pods.map(p => recapImg(p.i))), Promise.all(r.radios.map(p => recapImg(p.i)))]);
+  // Fundo e rodapé vão na imagem final (c); o conteúdo é desenhado à parte (cc) e depois centralizado na altura,
+  // para não sobrar um vazio grande embaixo quando há poucos itens
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
+  const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
+  let x = c.getContext('2d');
   const pride = document.documentElement.hasAttribute('data-pride');
   // fundo
   let g = x.createLinearGradient(0, 0, W * .3, H); g.addColorStop(0, '#0d1f57'); g.addColorStop(.55, '#22124a'); g.addColorStop(1, '#090b16');
@@ -2624,7 +2628,8 @@ async function drawRecap(r, fmt) {
   [[W * .85, H * .12, 520, 'rgba(138,43,194,.45)'], [W * .1, H * .62, 620, 'rgba(37,99,235,.28)']].forEach(([cx, cy, rad, col]) => {
     const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); });
   if (pride) ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * W / 6, 0, W / 6 + 1, 14); });
-  const P = 84; let y = story ? 170 : 84;
+  const bg = x; x = cc.getContext('2d');
+  const P = 84, top0 = story ? 170 : 84; let y = top0;
   // cabeçalho
   if (logo) x.drawImage(logo, P, y - 4, 76, 76);
   x.fillStyle = '#fff'; x.font = '700 46px Sora, sans-serif'; x.fillText('Ávido', P + 96, y + 52);
@@ -2671,7 +2676,7 @@ async function drawRecap(r, fmt) {
       const size = 160, col = (W - P * 2) / 3; // capa e nome centralizados em 3 colunas iguais
       x.textAlign = 'center';
       items.forEach((it, i) => {
-        const cx = P + col * i + col / 2; drawCover(x, imgs[i], it.n, cx - size / 2, y, size, round);
+        const cx = P + col * (i + (3 - items.length) / 2) + col / 2; drawCover(x, imgs[i], it.n, cx - size / 2, y, size, round); // menos de 3: o grupo fica no centro
         x.fillStyle = '#fff'; x.font = '700 29px Manrope, sans-serif'; x.fillText(fitText(x, it.n, col - 20), cx, y + size + 40);
       });
       x.textAlign = 'left';
@@ -2695,6 +2700,10 @@ async function drawRecap(r, fmt) {
   if (!r.pods.length && !r.radios.length && !r.srcs.length) {
     x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 38px Manrope, sans-serif'; x.fillText('Ainda montando os favoritos…', P, y + 20);
   }
+  // centraliza o bloco entre o topo e o rodapé (só desce; nunca sobe)
+  const footY = H - (story ? 150 : 48), room = footY - 60 - top0, used = y - top0 + 20;
+  bg.drawImage(cc, 0, Math.max(0, Math.round((room - used) / 2)));
+  x = bg;
   // rodapé
   x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '600 30px Manrope, sans-serif'; x.textAlign = 'center';
   x.fillText('rádio · podcasts · notícias  —  avidoradioapp.online', W / 2, H - (story ? 150 : 48)); x.textAlign = 'left';
