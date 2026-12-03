@@ -1830,7 +1830,6 @@ async function viewInicio(token) {
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
   paint(`${hello}
-    ${recapCardHTML()}
     ${upNext}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
@@ -2175,7 +2174,7 @@ function viewEu() {
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
   if (perfilSub === 'ajustes' && q) perfilSub = null; // buscar nos favoritos volta para o Perfil
   if (perfilSub === 'ajustes') return viewAjustes();
-  paint(`<div class="page-head"><h1 class="page">Perfil</h1><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${installBanner()}
+  paint(`<div class="page-head"><h1 class="page">Perfil</h1><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${q ? '' : recapCardHTML()}${installBanner()}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>`);
