@@ -129,7 +129,7 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 .vol input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .vol-n { min-width: 26px; text-align: right; font: 600 12.5px var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
 .vinfo .acts { align-items: center; }
-/* Música expandida: o app ocupa a janela toda; Esc ou "Recolher" voltam */
+/* Música expandida: o app ocupa a janela até a barra do Ávido, que continua visível; Esc ou "Recolher" voltam */
 #mstage.expanded { position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; display: flex !important; flex-direction: column;
   padding: calc(12px + var(--sat, env(safe-area-inset-top, 0px))) 16px 16px; background: var(--sky-1); }
 #mstage.expanded .mhead { margin-bottom: 10px; }
@@ -137,7 +137,9 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 #mstage.expanded .mframe { flex: 1; height: auto !important; min-height: 0; max-width: none; width: 100%; aspect-ratio: auto; }
 #mstage.expanded .mnote { display: none; }
 body.m-expanded { overflow: hidden; }
-body.m-expanded .player, body.m-expanded nav.tabs, body.m-expanded header.top { visibility: hidden; }
+body.m-expanded .player, body.m-expanded header.top { visibility: hidden; }
+#mstage.expanded { bottom: calc(88px + var(--sab, env(safe-area-inset-bottom, 0px))); } /* celular: para acima da barra de baixo */
+@media (min-width: 1000px) { #mstage.expanded { bottom: 0; left: 112px; padding-left: 0; } } /* computador: começa ao lado da barra lateral */
 
 /* ---------- Música: o app que a pessoa escolher, dentro do Ávido (só no computador) ---------- */
 #mstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
@@ -158,6 +160,7 @@ body.tab-musica #mstage.has + main { padding-top: 18px; }
 .msvc button { height: 54px; border-radius: 16px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); font: 700 14.5px var(--font-body); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .msvc button:hover { border-color: var(--accent); }
 .msvc button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.msvc button.logo img { display: block; max-height: 30px; max-width: 80%; object-fit: contain; } /* botão com o logo do serviço (BitChord) */
 .mcard { padding: 16px; display: grid; gap: 12px; }
 .mcard p { margin: 0; line-height: 1.55; }
 .mcard .row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -3972,7 +3975,7 @@ async function refreshTab() {
 }
 document.addEventListener('keydown', e => {
   if (isLocked()) return;
-  if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
+  if (e.key === 'Escape') { if (mBig) { mKeepSmall = true; setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
@@ -4155,7 +4158,7 @@ document.addEventListener('paste', e => {
    Spotify, Apple Music, Deezer, YouTube Music, SoundCloud, Tidal e Amazon bloqueiam isso:
    deles, o Ávido toca playlists, álbuns e músicas pelos players oficiais, e abre o app completo numa janela ao lado. */
 const MSVC = [
-  { key: 'bitchord',   name: 'BitChord',      home: 'https://bitchord-8bw.pages.dev/', hosts: ['bitchord-8bw.pages.dev'], inside: true }, // abre inteiro dentro do Ávido
+  { key: 'bitchord',   name: 'BitChord',      home: 'https://bitchord-8bw.pages.dev/', hosts: ['bitchord-8bw.pages.dev'], inside: true, logo: 'bitchord-logo.png' }, // abre inteiro dentro do Ávido; o botão mostra o logo (sem o arquivo, mostra o nome)
   { key: 'spotify',    name: 'Spotify',       home: 'https://open.spotify.com/',      hosts: ['open.spotify.com', 'spotify.com', 'play.spotify.com'] },
   { key: 'apple',      name: 'Apple Music',   home: 'https://music.apple.com/br/',    hosts: ['music.apple.com', 'embed.music.apple.com'] },
   { key: 'ytmusic',    name: 'YouTube Music', home: 'https://music.youtube.com/',     hosts: ['music.youtube.com'] },
@@ -4165,7 +4168,8 @@ const MSVC = [
   { key: 'amazon',     name: 'Amazon Music',  home: 'https://music.amazon.com.br/',   hosts: ['music.amazon.com.br', 'music.amazon.com', 'amazon.com.br'] }
 ];
 S.music = Object.assign({ svc: null, recent: [] }, S.music || {});
-let mNow = null, mErr = '', mDraft = '', mOpened = false, mBig = false;
+let mNow = null, mErr = '', mDraft = '', mOpened = false, mBig = false, mKeepSmall = false; // mKeepSmall: a pessoa recolheu, então não expande sozinho de novo
+const mInside = sv => !!sv && !!(MSVC.find(x => x.key === sv.key) || {}).inside; // serviços que abrem inteiros dentro do Ávido (BitChord) já abrem expandidos
 const MIC = {
   big: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
   small: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>'
@@ -4261,8 +4265,9 @@ function paintMStage() {
 }
 function viewMusic() {
   const sv = S.music.svc, rec = S.music.recent.slice(0, 12);
-  if (sv && !mSvcBlocked(sv) && !mOpened) { mOpened = true; quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; paintMStage(); }
-  const svcButtons = `<div class="msvc">${MSVC.map(x => `<button data-mm="svc" data-k="${x.key}" class="${sv && sv.key === x.key ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>`;
+  if (sv && !mSvcBlocked(sv) && !mOpened) { mOpened = true; mKeepSmall = false; quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; paintMStage(); }
+  if (mNow && mNow.type === 'app' && mInside(sv) && !mBig && !mKeepSmall) setMBig(true);
+  const svcButtons = `<div class="msvc">${MSVC.map(x => `<button data-mm="svc" data-k="${x.key}" class="${sv && sv.key === x.key ? 'on' : ''}${x.logo ? ' logo' : ''}" aria-label="${esc(x.name)}" title="${esc(x.name)}">${x.logo ? `<img src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="this.parentNode.classList.remove('logo');this.replaceWith('${esc(x.name)}')">` : esc(x.name)}</button>`).join('')}</div>`;
   const form = (label, ph) => `<form class="vform" data-mm="form"><input id="mUrl" type="url" inputmode="url" placeholder="${ph}" value="${esc(mDraft)}" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">${I.play} ${label}</button></form>
     ${mErr ? `<p class="verr" role="alert">${esc(mErr)}</p>` : ''}`;
   let body = '';
@@ -4295,7 +4300,7 @@ function viewMusic() {
 }
 function setService(sv) {
   S.music.svc = sv; save(); mErr = ''; mDraft = '';
-  if (mNow && mNow.type === 'app') mNow = null;
+  if (mNow && mNow.type === 'app') { mNow = null; setMBig(false); }
   mOpened = false; paintMStage();
   if (tab !== 'musica') goTab('musica'); else render();
 }
@@ -4318,13 +4323,13 @@ document.addEventListener('click', e => {
   const i = +b.dataset.i;
   switch (b.dataset.mm) {
     case 'svc': { const x = MSVC.find(m => m.key === b.dataset.k); if (x) setService({ key: x.key, name: x.name, url: x.home }); break; }
-    case 'change': S.music.svc = null; save(); if (mNow && mNow.type === 'app') { mNow = null; paintMStage(); } render(); break;
-    case 'open-app': { const sv = S.music.svc; if (sv) { quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; mOpened = true; paintMStage(); render(); } break; }
+    case 'change': S.music.svc = null; save(); if (mNow && mNow.type === 'app') { mNow = null; setMBig(false); } render(); break;
+    case 'open-app': { const sv = S.music.svc; if (sv) { quietOthers(); mNow = { type: 'app', url: sv.url, name: sv.name }; mOpened = true; mKeepSmall = false; paintMStage(); render(); } break; }
     case 'popup-svc': if (S.music.svc) popupMusic(S.music.svc.url); break;
     case 'popup': if (mNow) popupMusic(mNow.type === 'app' ? mNow.url : mNow.link); break;
     case 'reload': { const f = mstage.querySelector('iframe'); if (f) f.src = f.dataset.src; break; }
     case 'close': mNow = null; setMBig(false); render(); break;
-    case 'big': setMBig(!mBig); break;
+    case 'big': mKeepSmall = mBig; setMBig(!mBig); break;
     case 'rm': e.stopPropagation(); S.music.recent.splice(i, 1); save(); render(); break;
     case 'rec': if (S.music.recent[i]) playEmbed(S.music.recent[i]); break;
   }
