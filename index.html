@@ -131,6 +131,12 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 #mstage.expanded .mhead h1 { font-size: 22px; }
 #mstage.expanded .mframe { flex: 1; height: auto !important; min-height: 0; max-width: none; width: 100%; aspect-ratio: auto; }
 #mstage.expanded .mnote { display: none; }
+#bstage.expanded { position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; display: flex !important; flex-direction: column;
+  padding: calc(12px + var(--sat, env(safe-area-inset-top, 0px))) 16px 16px; background: var(--sky-1); }
+#bstage.expanded .mhead { margin-bottom: 10px; }
+#bstage.expanded .mhead h1 { font-size: 22px; }
+#bstage.expanded .mframe { flex: 1; height: auto !important; min-height: 0; max-width: none; width: 100%; }
+#bstage.expanded .mnote { display: none; }
 body.m-expanded { overflow: hidden; }
 body.m-expanded .player, body.m-expanded nav.tabs, body.m-expanded header.top { visibility: hidden; }
 
@@ -139,6 +145,11 @@ body.m-expanded .player, body.m-expanded nav.tabs, body.m-expanded header.top { 
 body.tab-musica #mstage.has { display: block; }
 body.tab-musica main { max-width: 1100px; }
 body.tab-musica #mstage.has + main { padding-top: 18px; }
+/* ---------- Bluesky: pelo TOKIMEKI, dentro do Ávido (só no computador) ---------- */
+#bstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
+body.tab-bluesky #bstage.has { display: block; }
+body.tab-bluesky main { max-width: 1100px; }
+body.tab-bluesky #bstage.has + main { padding-top: 18px; }
 .mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .mhead h1 { margin: 0; flex: 1; min-width: 0; }
 .mhead h1 small { font: 600 15px var(--font-body); color: var(--muted); margin-left: 10px; }
@@ -911,6 +922,7 @@ body { overscroll-behavior-y: none; }
 
 <section id="vstage" aria-label="Vídeo"></section>
 <section id="mstage" aria-label="Música"></section>
+<section id="bstage" aria-label="Bluesky"></section>
 <main id="app"></main>
 
 <section class="player glass" id="player" hidden aria-label="Tocando agora">
@@ -948,6 +960,7 @@ body { overscroll-behavior-y: none; }
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
+  <button class="vid-btn bsky-btn" data-tab="bluesky" type="button" aria-label="Bluesky" title="Bluesky (B)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5h9.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9Z"/></svg>Bluesky</button>
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
   <button class="lock-btn" type="button" aria-label="Bloquear o Ávido agora" title="Bloquear agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Bloquear</button>
 </nav>
@@ -1659,7 +1672,7 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Telas ---------- */
-const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
+const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', bluesky: 'Cole um link do Bluesky (perfil ou post)…', perfil: 'Buscar nos favoritos…' };
 let renderToken = 0;
 
 function render() {
@@ -1671,7 +1684,9 @@ function render() {
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
   if (tab !== 'musica' && mBig) { mBig = false; document.body.classList.remove('m-expanded'); }
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
-  return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
+  if (tab !== 'bluesky' && bBig) { bBig = false; document.body.classList.remove('m-expanded'); }
+  document.body.classList.toggle('tab-bluesky', tab === 'bluesky'); paintBStage();
+  return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic, bluesky: viewBluesky })[tab](token);
 }
 function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
@@ -3917,7 +3932,7 @@ async function refreshTab() {
 }
 document.addEventListener('keydown', e => {
   if (isLocked()) return;
-  if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
+  if (e.key === 'Escape') { if (mBig) { setMBig(false); return; } if (bBig) { setBBig(false); return; } if (carOpen) closeCar(false); else if (!reader.hidden) closeReader(false); else if (fullOpen) closeFull(false); else if (!sheet.hidden) closeSheet(); return; }
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !reader.hidden) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
@@ -3926,6 +3941,7 @@ document.addEventListener('keydown', e => {
   if (now && now.kind === 'episode' && (e.key === 'ArrowRight' || e.key === 'l')) { e.preventDefault(); seekBy(30); return; }
   if (e.key === 'f' && now) { fullOpen ? closeFull(false) : openFull(); return; }
   if ((e.key === 'm' || e.key === 'M') && isDesktop() && !fullOpen) { e.preventDefault(); goTab('musica'); return; }
+  if ((e.key === 'b' || e.key === 'B') && isDesktop() && !fullOpen) { e.preventDefault(); goTab('bluesky'); return; }
   if ((e.key === 'v' || e.key === 'V') && isDesktop() && !fullOpen) { e.preventDefault(); goTab('video'); setTimeout(() => { const i = $('#vUrl'); if (i && !vNow) i.focus(); }, 50); return; }
   const n = '12345'.indexOf(e.key); if (n >= 0 && !fullOpen) goTab(TABS[n]);
 });
@@ -4276,6 +4292,73 @@ document.addEventListener('click', e => {
 });
 
 
+/* ---------- Bluesky (só no computador) ----------
+   O bsky.app não deixa ser exibido dentro de outros sites (X-Frame-Options: SAMEORIGIN).
+   O TOKIMEKI (tokimeki.blue), um app do Bluesky feito por terceiros, deixa: ele abre inteiro aqui,
+   com Expandir igual à Música. O painel continua carregado ao trocar de aba, então a timeline não recomeça. */
+const BSKY_HOME = 'https://tokimeki.blue/';
+let bNow = null, bErr = '', bOpened = false, bBig = false;
+const bstage = $('#bstage');
+function setBBig(on) { bBig = !!on && !!bNow; document.body.classList.toggle('m-expanded', bBig); paintBStage(); }
+function bskyURL(raw) { // link do bsky.app (perfil, post, busca) → a mesma página no TOKIMEKI
+  let t = String(raw || '').trim(); if (!t) return { error: 'Cole um link do Bluesky.' };
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { return { error: 'Esse link não parece do Bluesky.' }; }
+  const h = u.hostname.replace(/^www\./, '');
+  if (h === 'bsky.app' || h === 'tokimeki.blue') return { url: BSKY_HOME.replace(/\/$/, '') + u.pathname + u.search };
+  return { error: 'Cole um link do bsky.app (de um perfil ou de um post).' };
+}
+function popupBluesky(url) {
+  const w = 640, hgt = Math.max(640, (screen.availHeight || 900) - 80), left = Math.max(0, (screen.availWidth || 1400) - w - 20);
+  const win = window.open(url, 'avido-bluesky', `popup=yes,width=${w},height=${hgt},left=${left},top=40`);
+  if (!win) { toast('O navegador bloqueou a janela. Abrindo numa aba nova.'); window.open(url, '_blank', 'noopener'); }
+  else try { win.focus(); } catch (e) {}
+}
+function openBskyIn(url) { bNow = { url }; bOpened = true; bErr = ''; paintBStage(); if (tab !== 'bluesky') goTab('bluesky'); else render(); }
+function paintBStage() {
+  bstage.classList.toggle('has', !!bNow);
+  if (!bNow) { bstage.innerHTML = ''; bstage.classList.remove('expanded'); return; }
+  let frame = bstage.querySelector('.mframe iframe');
+  if (!frame || frame.dataset.src !== bNow.url) {
+    bstage.innerHTML = `<div class="mhead"></div><div class="mframe app">
+      <iframe data-src="${esc(bNow.url)}" src="${esc(bNow.url)}" title="Bluesky" allow="clipboard-write; fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="eager"></iframe></div>
+      <p class="mnote">Para entrar, use uma <b>senha de app</b> do Bluesky (Configurações → Privacidade e segurança → Senhas de app). O login pelo site do Bluesky não funciona aqui dentro.</p>`;
+  }
+  bstage.classList.toggle('expanded', bBig);
+  bstage.querySelector('.mhead').innerHTML = `<h1 class="page">Bluesky<small>pelo TOKIMEKI</small></h1>
+    <button class="btn" data-bm="big" title="${bBig ? 'Recolher (Esc)' : 'Expandir'}" aria-pressed="${bBig}">${bBig ? MIC.small + ' Recolher' : MIC.big + ' Expandir'}</button>
+    <button class="btn" data-bm="reload" title="Recarregar">Recarregar</button>
+    <button class="btn" data-bm="popup" title="Abrir o bsky.app numa janela ao lado">${I.ext} Abrir no bsky.app</button>
+    <button class="btn" data-bm="close" title="Fechar">${I.x} Fechar</button>`;
+}
+function viewBluesky() {
+  if (!bOpened) { bOpened = true; bNow = { url: BSKY_HOME }; paintBStage(); }
+  if (bNow) { paint(''); return; } // o Bluesky ocupa a aba; os botões ficam no topo
+  paint(`<h1 class="page">Bluesky</h1>
+    <section><div class="panel glass mcard">
+      <p>O Bluesky abre aqui dentro pelo <b>TOKIMEKI</b>, um app do Bluesky que deixa ser exibido em outros sites. O bsky.app oficial não deixa.</p>
+      <div class="row"><button class="btn primary" data-bm="open">${I.play} Abrir o Bluesky</button><button class="btn" data-bm="popup">${I.ext} Abrir o bsky.app ao lado</button></div>
+    </div></section>
+    <section><h2 class="sec">Abrir um link</h2><form class="vform" data-bm="form"><input id="bUrl" type="url" inputmode="url" placeholder="https://bsky.app/profile/…" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">${I.play} Abrir</button></form>
+      ${bErr ? `<p class="verr" role="alert">${esc(bErr)}</p>` : ''}</section>`);
+}
+function submitBluesky(val) {
+  const r = bskyURL(val);
+  if (r.error) { bErr = r.error; bNow = null; paintBStage(); if (tab !== 'bluesky') goTab('bluesky'); else render(); return; }
+  openBskyIn(r.url);
+}
+app.addEventListener('submit', e => { if (!e.target.matches('[data-bm="form"]')) return; e.preventDefault(); submitBluesky($('#bUrl').value); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bm]'); if (!b || b.dataset.bm === 'form') return;
+  switch (b.dataset.bm) {
+    case 'open': openBskyIn(BSKY_HOME); break;
+    case 'popup': popupBluesky('https://bsky.app/'); break;
+    case 'reload': { const f = bstage.querySelector('iframe'); if (f) f.src = f.dataset.src; break; }
+    case 'close': bNow = null; setBBig(false); render(); break;
+    case 'big': setBBig(!bBig); break;
+  }
+});
+
 /* ---------- Senha do app (web e APK, opcional) ----------
    A senha nunca é guardada: só um "resumo" (PBKDF2 com sal), que não dá para desfazer.
    Protege contra quem pega o aparelho e abre o Ávido. Os dados continuam guardados sem criptografia. */
@@ -4595,10 +4678,10 @@ $('#q').addEventListener('input', e => {
   $('#qClear').hidden = !e.target.value;
   clearTimeout(qTimer);
   const instant = tab === 'feed' || tab === 'perfil';
-  if (tab === 'video' || tab === 'musica') return; // aqui a barra recebe links, não filtra
+  if (tab === 'video' || tab === 'musica' || tab === 'bluesky') return; // aqui a barra recebe links, não filtra
   qTimer = setTimeout(() => { query = e.target.value; if (tab === 'podcast') openPod = null; render(); }, instant ? 120 : 450);
 });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'musica') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitMusic(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'bluesky') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitBluesky(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'musica') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitMusic(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
 $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); $('#q').focus(); };
 
 /* Último áudio fica pronto no player, sem tocar sozinho */
