@@ -84,6 +84,11 @@ nav.tabs .lock-btn { display: none; }
   :root:not([data-native]) nav.tabs .lock-btn { display: grid; flex: 0 0 64px; align-content: center; } /* mesma altura do contrapeso: os botões seguem no centro */
   :root:not([data-native]) nav.tabs::after { display: none; }
 }
+/* Computador (web): sem a barra de áudio de baixo em Feed, Vídeo e Música; o som continua tocando */
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  :root:not([data-native]) body:is(.tab-feed, .tab-video, .tab-musica) #player { display: none; }
+  :root:not([data-native]) body:is(.tab-feed, .tab-video, .tab-musica) main { padding-bottom: 40px; }
+}
 nav.tabs .vid-btn.playing::before { content: ""; position: absolute; top: 9px; right: 20px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--glass-strong); }
 #vstage { display: none; position: relative; z-index: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 6px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 0 max(16px, var(--sal, env(safe-area-inset-left, 0px))); }
 body.tab-video #vstage.has { display: block; }
@@ -1668,6 +1673,7 @@ function render() {
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   setPill(TABS.indexOf(tab));
   $('#q').placeholder = placeholders[tab];
+  document.body.classList.toggle('tab-feed', tab === 'feed');
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
   if (tab !== 'musica' && mBig) { mBig = false; document.body.classList.remove('m-expanded'); }
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
