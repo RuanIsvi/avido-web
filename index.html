@@ -131,13 +131,13 @@ body.tab-video #vstage.has + main { padding-top: 0; }
 .vinfo .acts { align-items: center; }
 /* Música expandida: o app ocupa a janela até a barra do Ávido, que continua visível; Esc ou "Recolher" voltam */
 #mstage.expanded { position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; display: flex !important; flex-direction: column;
-  padding: calc(12px + var(--sat, env(safe-area-inset-top, 0px))) 16px 16px; background: var(--sky-1); }
+  padding: calc(12px + var(--sat, env(safe-area-inset-top, 0px))) 16px 16px; background: transparent; } /* o gradiente e as esferas do Ávido continuam por trás */
 #mstage.expanded .mhead { margin-bottom: 10px; }
 #mstage.expanded .mhead h1 { font-size: 22px; }
 #mstage.expanded .mframe { flex: 1; height: auto !important; min-height: 0; max-width: none; width: 100%; aspect-ratio: auto; }
 #mstage.expanded .mnote { display: none; }
 body.m-expanded { overflow: hidden; }
-body.m-expanded .player, body.m-expanded header.top { visibility: hidden; }
+body.m-expanded .player, body.m-expanded header.top, body.m-expanded main { visibility: hidden; } /* sem fundo próprio, o conteúdo de baixo precisa sumir */
 #mstage.expanded { bottom: calc(88px + var(--sab, env(safe-area-inset-bottom, 0px))); } /* celular: para acima da barra de baixo */
 @media (min-width: 1000px) { #mstage.expanded { bottom: 0; left: 112px; padding-left: 0; } } /* computador: começa ao lado da barra lateral */
 
