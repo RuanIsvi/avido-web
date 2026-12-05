@@ -3685,6 +3685,30 @@ function tvPoll() {
 tvSetup();
 
 /* ---------- Player em tela cheia ---------- */
+/* ---------- Tocar em outro app (VLC, BubbleUPnP, Web Video Caster…) ---------- */
+// Útil para TVs que o Ávido web não alcança (DLNA, Roku): apps como o BubbleUPnP levam o áudio até elas.
+async function playExternal(item) {
+  if (!item || !item.url) return;
+  const url = item.url;
+  if (!isCasting() && !isPausedNow()) togglePlay(); // não tocar nos dois apps ao mesmo tempo
+  // Android (Chrome): abre a lista de apps que tocam áudio
+  if (!NATIVE && /Android/i.test(navigator.userAgent)) {
+    try {
+      const u = new URL(url);
+      location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.replace(':', '')};action=android.intent.action.VIEW;type=${castType(url)};S.android.intent.extra.TITLE=${encodeURIComponent(item.name || 'Ávido')};end`;
+      if (item.kind === 'episode') toast('No outro app, o episódio começa do início');
+      return;
+    } catch (e) {}
+  }
+  // iPhone, computador e APK: compartilhar o link
+  try {
+    if (NATIVE && CAP.Plugins && CAP.Plugins.Share) { await CAP.Plugins.Share.share({ title: item.name, url, dialogTitle: 'Tocar em outro app' }); return; }
+    if (navigator.share) { await navigator.share({ title: item.name, url }); return; }
+  } catch (e) { return; } // a pessoa fechou a janela
+  try { await navigator.clipboard.writeText(url); toast('Link do áudio copiado. Cole no app que você quer usar.'); }
+  catch (e) { toast('Não consegui abrir outro app neste aparelho'); }
+}
+
 const full = $('#full');
 let fullOpen = false, sleepEnd = 0, sleepTimer = null;
 const cssUrl = u => String(u).replace(/["\\\n\r]/g, encodeURIComponent);
@@ -3757,9 +3781,10 @@ function renderFull() {
         ${live ? '' : `<button class="fp-skip" data-fp="fwd" aria-label="Avançar 30 segundos">${I.fwd30}</button>`}
       </div>
       <div class="fp-bottom">
-        ${live ? '<span></span>' : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
+        ${live ? `<button class="fp-chip" data-fp="ext" aria-label="Tocar em outro app" title="Tocar em outro app">${I.ext}<span>Outro app</span></button>` : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
         ${live ? '' : `<button class="fp-chip ${S.queue.length ? 'on' : ''}" data-fp="queue" aria-label="Fila de reprodução">${I.queue}<span>${S.queue.length ? `Fila · ${S.queue.length}` : 'Fila'}</span></button>`}
         <button class="fp-chip ${sleepEnd ? 'on' : ''}" data-fp="sleep" aria-label="Timer para desligar">${I.timer}<span id="fpSleep">${sleepLabel()}</span></button>
+        ${live ? '' : `<button class="fp-chip" data-fp="ext" aria-label="Tocar em outro app" title="Tocar em outro app">${I.ext}</button>`}
       </div>
     </div>`;
   // O botão de transmitir é o mesmo do mini player: muda de lugar enquanto a tela cheia está aberta
@@ -3816,6 +3841,7 @@ full.addEventListener('click', e => {
     case 'fwd': seekBy(30); break;
     case 'fav': $('#pFav').click(); break;
     case 'queue': openQueue(); break;
+    case 'ext': playExternal(now); break;
     case 'pod': { const p = now.pod; closeFull(false); setTimeout(() => { openPod = p; goTab('podcast'); render(); }, 50); break; }
     case 'speed': {
       const opts = [0.8, 1, 1.25, 1.5, 1.75, 2];
