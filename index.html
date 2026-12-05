@@ -622,6 +622,11 @@ body.reading { overflow: hidden; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
 .cast-wrap { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; }
 google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointer; --disconnected-color: var(--muted); --connected-color: var(--accent); }
+/* Chromecast no topo (celular): ao lado da busca, só quando há aparelho na rede */
+.top-cast { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
+.top-cast[hidden] { display: none; }
+.top-cast google-cast-launcher { width: 22px; height: 22px; }
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .top-cast { display: none !important; } }
 .cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
 .player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
   background: var(--tile); color: var(--accent); font: 700 15px var(--font-display); }
@@ -921,6 +926,7 @@ body { overscroll-behavior-y: none; }
     <input id="q" type="search" placeholder="Buscar rádio…" autocomplete="off" enterkeyhint="search">
     <button class="clear" id="qClear" type="button" aria-label="Limpar busca" hidden>✕</button>
   </label>
+  <span class="top-cast glass" id="topCast" hidden><google-cast-launcher aria-label="Transmitir para o Chromecast"></google-cast-launcher></span>
 </header>
 
 <section id="vstage" aria-label="Vídeo"></section>
@@ -3522,9 +3528,9 @@ function initCast() {
     castPlayer = new cast.framework.RemotePlayer();
     castCtrl = new cast.framework.RemotePlayerController(castPlayer);
     // O botão só aparece quando há um aparelho compatível na rede
-    const syncCastBtn = st => { $('#castWrap').hidden = st === cast.framework.CastState.NO_DEVICES_AVAILABLE; };
+    const syncCastBtn = st => { const off = st === cast.framework.CastState.NO_DEVICES_AVAILABLE; $('#castWrap').hidden = off; $('#topCast').hidden = off; };
     try { syncCastBtn(castCtx.getCastState()); castCtx.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, e => syncCastBtn(e.castState)); }
-    catch (e) { $('#castWrap').hidden = false; }
+    catch (e) { $('#castWrap').hidden = false; $('#topCast').hidden = false; }
     castCtx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, e => {
       const S_ = cast.framework.SessionState;
       if (e.sessionState === S_.SESSION_STARTED) {
@@ -3564,7 +3570,7 @@ function initCast() {
         if (h) { h.pos = Math.floor(castPlayer.currentTime); h.dur = Math.floor(castPlayer.duration); save(); }
       }
     });
-  } catch (e) { $('#castWrap').hidden = true; }
+  } catch (e) { $('#castWrap').hidden = true; $('#topCast').hidden = true; }
 }
 window.__onGCastApiAvailable = ok => { if (ok) initCast(); };
 (() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
