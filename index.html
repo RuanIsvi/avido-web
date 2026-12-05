@@ -3587,7 +3587,7 @@ function initCast() {
 window.__onGCastApiAvailable = ok => { if (ok && !tvDev) initCast(); };
 if (!NATIVE) (() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
 
-/* ---------- TV na rede: DLNA (TVs mais antigas) e Roku — só no APK ---------- */
+/* ---------- TV na rede: Chromecast, DLNA (TVs mais antigas) e Roku — só no APK ---------- */
 // O navegador não consegue procurar TVs na rede; no APK o plugin nativo TvCast faz isso.
 // Ele imita o Chromecast (castCtx, castPlayer, castCtrl), então o resto do player funciona igual.
 const TVN = NATIVE ? ((CAP.Plugins && CAP.Plugins.TvCast) || (CAP.registerPlugin && CAP.registerPlugin('TvCast')) || null) : null;
@@ -3620,7 +3620,7 @@ function tvSetup() {
 }
 async function tvPick() {
   if (tvDev) {
-    openChoices(`Transmitindo para ${tvDev.name}`, tvDev.type === 'roku' ? 'Roku na sua rede Wi‑Fi.' : 'TV ou aparelho DLNA na sua rede Wi‑Fi.', [{ label: 'Parar de transmitir', fn: () => tvDisconnect(true) }]);
+    openChoices(`Transmitindo para ${tvDev.name}`, ({ cast: 'Chromecast na sua rede Wi‑Fi.', roku: 'Roku na sua rede Wi‑Fi.' })[tvDev.type] || 'TV ou aparelho DLNA na sua rede Wi‑Fi.', [{ label: 'Parar de transmitir', fn: () => tvDisconnect(true) }]);
     return;
   }
   if (tvBusy) return;
@@ -3633,7 +3633,7 @@ async function tvPick() {
     openChoices('Nenhuma TV encontrada', 'Confira se a TV está ligada e no mesmo Wi‑Fi do celular. Em TVs mais antigas, procure nos ajustes por DLNA, “Compartilhamento” ou “AllShare” e deixe ligado. Na Roku, ative “Controle por apps de celular” em Configurações › Sistema › Configurações avançadas.', [{ label: 'Procurar de novo', fn: tvPick }]);
     return;
   }
-  openChoices('Transmitir para a TV', 'Aparelhos na mesma rede Wi‑Fi do celular.', list.map(d => ({ label: `${d.name} · ${d.type === 'roku' ? 'Roku' : 'DLNA'}`, fn: () => tvConnect(d) })));
+  openChoices('Transmitir para a TV', 'Aparelhos na mesma rede Wi‑Fi do celular.', list.map(d => ({ label: `${d.name} · ${({ cast: 'Chromecast', roku: 'Roku' })[d.type] || 'DLNA'}`, fn: () => tvConnect(d) })));
 }
 function tvConnect(d) {
   tvDev = d; tvUrl = ''; tvSeenPlay = false;
