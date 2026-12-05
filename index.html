@@ -626,6 +626,11 @@ google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointe
 .top-cast { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
 .top-cast[hidden] { display: none; }
 .top-cast google-cast-launcher { width: 22px; height: 22px; }
+/* APK: botão de TV na rede (DLNA e Roku) no lugar do Chromecast */
+.tv-btn { width: 40px; height: 40px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.tv-btn.on { color: var(--accent); }
+.fp-cast .tv-btn { color: #fff; }
+.fp-cast .tv-btn.on { color: #8fc1ff; }
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .top-cast { display: none !important; } }
 .cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
 .player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
@@ -996,6 +1001,7 @@ const initials = s => { const all = String(s || '?').split(/[\s\-–|·.()\[\]/:
 
 /* ---------- Ícones ---------- */
 const I = {
+  tv: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17.5V21"/></svg>',
   play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
   pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>',
   heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
@@ -3508,8 +3514,9 @@ const isCasting = () => !!(castCtx && castCtx.getCurrentSession());
 const isPausedNow = () => isCasting() ? !castPlayer.isMediaLoaded || castPlayer.isPaused : audio.paused;
 const castDeviceName = () => { try { return isCasting() ? castCtx.getCurrentSession().getCastDevice().friendlyName : ''; } catch (e) { return ''; } };
 const castMediaUrl = () => { try { return castCtx.getCurrentSession().getMediaSession().media.contentId; } catch (e) { return ''; } };
-function castType(url) { return /\.aac(\?|$)|aacp/i.test(url) ? 'audio/aac' : /\.ogg(\?|$)/i.test(url) ? 'audio/ogg' : 'audio/mpeg'; }
+function castType(url) { return /\.aac(\?|$)|aacp/i.test(url) ? 'audio/aac' : /\.ogg(\?|$)/i.test(url) ? 'audio/ogg' : /\.m4a(\?|$)/i.test(url) ? 'audio/mp4' : 'audio/mpeg'; }
 function castLoad(item, startAt) {
+  if (tvDev) { tvLoad(item, startAt); return; }
   const session = castCtx && castCtx.getCurrentSession(); if (!session || !item) return;
   castLast = { t: 0, d: 0 };
   const info = new chrome.cast.media.MediaInfo(item.url, castType(item.url)); // sempre a versão online, o Chromecast busca o áudio sozinho
@@ -3520,6 +3527,40 @@ function castLoad(item, startAt) {
   info.metadata = md;
   const req = new chrome.cast.media.LoadRequest(info); req.autoplay = true; req.currentTime = startAt || 0;
   session.loadMedia(req).then(() => { renderPlayer(); refreshPlayButtons(); }, () => toast('Este áudio não tocou no Chromecast. Tente outra rádio ou episódio.'));
+}
+// Reações comuns ao Chromecast e às TVs da rede (DLNA e Roku, no APK)
+function castStarted() {
+  // Passa o que está tocando para o aparelho, do mesmo ponto
+  const at = now && now.kind === 'episode' && isFinite(audio.currentTime) ? audio.currentTime : 0;
+  const wasPlaying = !audio.paused;
+  audio.pause();
+  if (now && (wasPlaying || audio.getAttribute('src'))) castLoad(now, at);
+  toast(`Conectado a ${castDeviceName() || 'Chromecast'}`);
+}
+function castEnded() {
+  // Ao desconectar, guarda a posição do episódio para continuar no celular
+  if (now && now.kind === 'episode' && castPlayer.currentTime) {
+    const h = S.hist.episodes.find(x => x.id === now.id); if (h) { h.pos = Math.floor(castPlayer.currentTime); save(); }
+    audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = castPlayer.currentTime || 0; } catch (err) {} }, { once: true });
+  }
+  audio.removeAttribute('src'); toast('Transmissão encerrada');
+}
+function castLoadedChanged() {
+  // Episódio terminou no aparelho: a fila segue
+  if (!castPlayer.isMediaLoaded && now && now.kind === 'episode' && castLast.d && castLast.t >= castLast.d - 5 && S.queue.length) { castLast = { t: 0, d: 0 }; playNext(); }
+  renderPlayer(); refreshPlayButtons();
+}
+function castTimeChanged() {
+  if (!now || now.kind === 'radio' || !castPlayer.duration) return;
+  castLast = { t: castPlayer.currentTime, d: castPlayer.duration };
+  $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
+  if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
+  updateFullTime(castPlayer.currentTime, castPlayer.duration);
+  if (Date.now() - castSavedAt > 5000) {
+    castSavedAt = Date.now();
+    const h = S.hist.episodes.find(x => x.id === now.id);
+    if (h) { h.pos = Math.floor(castPlayer.currentTime); h.dur = Math.floor(castPlayer.duration); save(); }
+  }
 }
 function initCast() {
   try {
@@ -3533,47 +3574,115 @@ function initCast() {
     catch (e) { $('#castWrap').hidden = false; $('#topCast').hidden = false; }
     castCtx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, e => {
       const S_ = cast.framework.SessionState;
-      if (e.sessionState === S_.SESSION_STARTED) {
-        // Passa o que está tocando para o aparelho, do mesmo ponto
-        const at = now && now.kind === 'episode' && isFinite(audio.currentTime) ? audio.currentTime : 0;
-        const wasPlaying = !audio.paused;
-        audio.pause();
-        if (now && (wasPlaying || audio.getAttribute('src'))) castLoad(now, at);
-        toast(`Conectado a ${castDeviceName() || 'Chromecast'}`);
-      }
-      if (e.sessionState === S_.SESSION_ENDED) {
-        // Ao desconectar, guarda a posição do episódio para continuar no celular
-        if (now && now.kind === 'episode' && castPlayer.currentTime) {
-          const h = S.hist.episodes.find(x => x.id === now.id); if (h) { h.pos = Math.floor(castPlayer.currentTime); save(); }
-          audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = castPlayer.currentTime || 0; } catch (err) {} }, { once: true });
-        }
-        audio.removeAttribute('src'); toast('Transmissão encerrada');
-      }
+      if (e.sessionState === S_.SESSION_STARTED) castStarted();
+      if (e.sessionState === S_.SESSION_ENDED) castEnded();
       renderPlayer(); refreshPlayButtons();
     });
     const E = cast.framework.RemotePlayerEventType;
     castCtrl.addEventListener(E.IS_PAUSED_CHANGED, () => { renderPlayer(); refreshPlayButtons(); });
-    castCtrl.addEventListener(E.IS_MEDIA_LOADED_CHANGED, () => {
-      // Episódio terminou no Chromecast: a fila segue
-      if (!castPlayer.isMediaLoaded && now && now.kind === 'episode' && castLast.d && castLast.t >= castLast.d - 5 && S.queue.length) { castLast = { t: 0, d: 0 }; playNext(); }
-      renderPlayer(); refreshPlayButtons();
-    });
-    castCtrl.addEventListener(E.CURRENT_TIME_CHANGED, () => {
-      if (!now || now.kind === 'radio' || !castPlayer.duration) return;
-      castLast = { t: castPlayer.currentTime, d: castPlayer.duration };
-      $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
-      if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
-      updateFullTime(castPlayer.currentTime, castPlayer.duration);
-      if (Date.now() - castSavedAt > 5000) {
-        castSavedAt = Date.now();
-        const h = S.hist.episodes.find(x => x.id === now.id);
-        if (h) { h.pos = Math.floor(castPlayer.currentTime); h.dur = Math.floor(castPlayer.duration); save(); }
-      }
-    });
+    castCtrl.addEventListener(E.IS_MEDIA_LOADED_CHANGED, castLoadedChanged);
+    castCtrl.addEventListener(E.CURRENT_TIME_CHANGED, castTimeChanged);
   } catch (e) { $('#castWrap').hidden = true; $('#topCast').hidden = true; }
 }
-window.__onGCastApiAvailable = ok => { if (ok) initCast(); };
-(() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
+window.__onGCastApiAvailable = ok => { if (ok && !tvDev) initCast(); };
+if (!NATIVE) (() => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.async = true; document.head.appendChild(sc); })();
+
+/* ---------- TV na rede: DLNA (TVs mais antigas) e Roku — só no APK ---------- */
+// O navegador não consegue procurar TVs na rede; no APK o plugin nativo TvCast faz isso.
+// Ele imita o Chromecast (castCtx, castPlayer, castCtrl), então o resto do player funciona igual.
+const TVN = NATIVE ? ((CAP.Plugins && CAP.Plugins.TvCast) || (CAP.registerPlugin && CAP.registerPlugin('TvCast')) || null) : null;
+const TV_BTN = `<button class="tv-btn" type="button" data-tv aria-label="Transmitir para a TV">${I.tv}</button>`;
+let tvDev = null, tvUrl = '', tvTimer = 0, tvBusy = false, tvSeenPlay = false;
+const tvPlayer = { isMediaLoaded: false, isPaused: true, currentTime: 0, duration: 0 };
+const tvSession = { getCastDevice: () => ({ friendlyName: tvDev ? tvDev.name : '' }), getMediaSession: () => ({ media: { contentId: tvUrl } }) };
+const tvArgs = extra => Object.assign({ type: tvDev.type, host: tvDev.host, control: tvDev.control || '' }, extra || {});
+const tvCtrl = {
+  playOrPause() {
+    if (!tvDev) return;
+    if (!tvPlayer.isMediaLoaded) { if (now) tvLoad(now, now.kind === 'episode' && tvPlayer.currentTime < (tvPlayer.duration || 0) - 5 ? tvPlayer.currentTime : 0); return; }
+    const pause = !tvPlayer.isPaused; tvPlayer.isPaused = pause; renderPlayer(); refreshPlayButtons();
+    TVN[pause ? 'pause' : 'resume'](tvArgs()).catch(() => toast('A TV não respondeu. Confira se ela continua ligada.'));
+  },
+  seek() {
+    if (!tvDev) return;
+    TVN.seek(tvArgs({ position: Math.floor(tvPlayer.currentTime) })).catch(() => toast(tvDev && tvDev.type === 'roku' ? 'Na Roku, avance pelo controle da TV' : 'Esta TV não aceitou avançar ou voltar'));
+  }
+};
+function tvMark() { document.querySelectorAll('.tv-btn').forEach(b => { b.classList.toggle('on', !!tvDev); b.setAttribute('aria-label', tvDev ? `Transmitindo para ${tvDev.name}` : 'Transmitir para a TV'); }); }
+function tvSetup() {
+  if (!TVN) return;
+  castCtx = { getCurrentSession: () => tvDev ? tvSession : null };
+  castPlayer = tvPlayer; castCtrl = tvCtrl;
+  $('#castWrap').innerHTML = TV_BTN; $('#castWrap').hidden = false;
+  $('#topCast').innerHTML = TV_BTN; $('#topCast').hidden = false;
+  // Fase de captura: o toque no botão não chega aos outros cliques do player
+  document.addEventListener('click', e => { if (e.target.closest('[data-tv]')) { e.preventDefault(); e.stopPropagation(); tvPick(); } }, true);
+}
+async function tvPick() {
+  if (tvDev) {
+    openChoices(`Transmitindo para ${tvDev.name}`, tvDev.type === 'roku' ? 'Roku na sua rede Wi‑Fi.' : 'TV ou aparelho DLNA na sua rede Wi‑Fi.', [{ label: 'Parar de transmitir', fn: () => tvDisconnect(true) }]);
+    return;
+  }
+  if (tvBusy) return;
+  tvBusy = true; toast('Procurando TVs na rede Wi‑Fi…');
+  let list = [];
+  try { list = (await TVN.discover({ timeout: 4000 })).devices || []; }
+  catch (e) { tvBusy = false; toast('Não consegui procurar TVs. Confira se o Wi‑Fi está ligado.'); return; }
+  tvBusy = false;
+  if (!list.length) {
+    openChoices('Nenhuma TV encontrada', 'Confira se a TV está ligada e no mesmo Wi‑Fi do celular. Em TVs mais antigas, procure nos ajustes por DLNA, “Compartilhamento” ou “AllShare” e deixe ligado. Na Roku, ative “Controle por apps de celular” em Configurações › Sistema › Configurações avançadas.', [{ label: 'Procurar de novo', fn: tvPick }]);
+    return;
+  }
+  openChoices('Transmitir para a TV', 'Aparelhos na mesma rede Wi‑Fi do celular.', list.map(d => ({ label: `${d.name} · ${d.type === 'roku' ? 'Roku' : 'DLNA'}`, fn: () => tvConnect(d) })));
+}
+function tvConnect(d) {
+  tvDev = d; tvUrl = ''; tvSeenPlay = false;
+  Object.assign(tvPlayer, { isMediaLoaded: false, isPaused: true, currentTime: 0, duration: 0 });
+  tvMark(); castStarted(); tvPoll();
+  renderPlayer(); refreshPlayButtons(); if (fullOpen) renderFull();
+}
+function tvDisconnect(stop) {
+  if (!tvDev) return;
+  const args = tvArgs();
+  clearInterval(tvTimer); tvDev = null; tvUrl = '';
+  TVN[stop ? 'stop' : 'release'](args).catch(() => {});
+  tvMark(); castEnded();
+  renderPlayer(); refreshPlayButtons(); if (fullOpen) renderFull();
+}
+async function tvLoad(item, startAt) {
+  if (!tvDev || !item) return;
+  castLast = { t: 0, d: 0 }; tvUrl = item.url; tvSeenPlay = false;
+  Object.assign(tvPlayer, { isMediaLoaded: false, isPaused: false, currentTime: startAt || 0, duration: 0 });
+  renderPlayer(); refreshPlayButtons();
+  try {
+    await TVN.play(tvArgs({
+      url: item.url, title: item.name, artist: item.kind === 'radio' ? 'Ao vivo · Ávido' : (item.sub || 'Ávido'),
+      image: item.img || '', mime: castType(item.url), live: item.kind === 'radio', position: Math.floor(startAt || 0)
+    }));
+    if (tvUrl === item.url) tvPlayer.isMediaLoaded = true;
+  } catch (e) {
+    if (tvUrl === item.url) { tvPlayer.isPaused = true; toast('A TV não tocou este áudio. Tente outra rádio ou episódio.'); }
+  }
+  renderPlayer(); refreshPlayButtons();
+}
+function tvPoll() {
+  clearInterval(tvTimer);
+  tvTimer = setInterval(async () => {
+    if (!tvDev || !tvPlayer.isMediaLoaded) return;
+    const url = tvUrl;
+    let r; try { r = await TVN.status(tvArgs()); } catch (e) { return; }
+    if (!tvDev || url !== tvUrl) return;
+    const wasPaused = tvPlayer.isPaused;
+    if (r.state === 'playing') { tvPlayer.isPaused = false; tvSeenPlay = true; }
+    else if (r.state === 'paused') tvPlayer.isPaused = true;
+    if (r.duration > 0) { tvPlayer.duration = r.duration; tvPlayer.currentTime = r.position || 0; castTimeChanged(); }
+    if (r.state === 'stopped' && tvSeenPlay) {
+      // Terminou, ou alguém parou pela TV
+      tvSeenPlay = false; tvPlayer.isMediaLoaded = false; tvPlayer.isPaused = true; castLoadedChanged();
+    } else if (wasPaused !== tvPlayer.isPaused) { renderPlayer(); refreshPlayButtons(); }
+  }, 2000);
+}
+tvSetup();
 
 /* ---------- Player em tela cheia ---------- */
 const full = $('#full');
@@ -3656,6 +3765,7 @@ function renderFull() {
   // O botão de transmitir é o mesmo do mini player: muda de lugar enquanto a tela cheia está aberta
   const slot = full.querySelector('.fp-cast'); const launcher = keepCast || $('#castBtn');
   if (slot && launcher) slot.appendChild(launcher);
+  else if (slot && TVN) { slot.innerHTML = TV_BTN; tvMark(); }
   setupMarquee();
   if (!live) {
     const t = isCasting() ? castPlayer.currentTime : audio.currentTime, d = isCasting() ? castPlayer.duration : audio.duration;
