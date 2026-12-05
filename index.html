@@ -1721,6 +1721,8 @@ const stale = token => token !== renderToken;
 const RF_KEY = 'avido.radioFilter';
 const RF_DEFAULT = { cc: 'BR', country: 'Brazil', state: '', city: '', online: false };
 let rFilt = (() => { try { return { ...RF_DEFAULT, ...(JSON.parse(localStorage.getItem(RF_KEY)) || {}) }; } catch (e) { return { ...RF_DEFAULT }; } })();
+if (rFilt.cc === 'BR' && rFilt.state && !UFS_OK(rFilt.state)) rFilt.state = '';
+function UFS_OK(v) { return /^[A-Z]{2}$/.test(v); }
 function rfSave() { try { localStorage.setItem(RF_KEY, JSON.stringify(rFilt)); } catch (e) {} }
 const ONLINE_TAGS = ['web', 'online', 'internet radio'];
 let regionName = cc => cc;
@@ -1734,30 +1736,57 @@ async function rfCountries() {
   const seen = new Set();
   return cache.countries = list.filter(c => !seen.has(c.cc) && seen.add(c.cc)).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
+// O campo "estado" da base vem bagunçado ("SC", "Santa Catarina, SC", "Santos, Sao Paulo (Brazil)"…).
+// No Brasil usamos a lista oficial das 27 UFs e reconhecemos cada variação; nos outros países, juntamos repetidos.
+const UFS = [['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
+const fold = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const UF_BY_LEN = UFS.map(([uf, nome]) => ({ uf, nome, re: new RegExp('(^|[^a-z])' + fold(nome).replace(/ /g, '\\s+') + '([^a-z]|$)') })).sort((x, y) => y.nome.length - x.nome.length);
+const UF_EXTRA = { 'brasilia': 'DF', 'sampa': 'SP' };
+// Descobre a UF de um texto de estado; devolve '' se não der para saber (ex.: só o nome da cidade)
+function ufOf(raw) {
+  const t = fold(raw); if (!t) return '';
+  const m = UF_BY_LEN.find(x => x.re.test(t)); if (m) return m.uf;
+  if (UF_EXTRA[t]) return UF_EXTRA[t];
+  const sig = t.match(/^([a-z]{2})$|[,\-\/(]\s*([a-z]{2})\s*\)?$/);
+  const code = sig && (sig[1] || sig[2]).toUpperCase();
+  return code && UFS.some(([u]) => u === code) ? code : '';
+}
 async function rfStates(country) {
   if (!country) return [];
+  if (country === 'Brazil') return UFS.map(([uf, nome]) => ({ value: uf, label: nome })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   if (cache.states[country]) return cache.states[country];
-  const list = (await rb('states/' + encodeURIComponent(country) + '/', { hidebroken: 'true' }))
-    .filter(x => x.name && x.name.trim() && x.stationcount > 0).map(x => x.name.trim());
-  return cache.states[country] = [...new Set(list)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const raw = (await rb('states/' + encodeURIComponent(country) + '/', { hidebroken: 'true' })).filter(x => x.name && x.name.trim() && x.stationcount > 0);
+  // Junta variações que só mudam acento, maiúsculas ou espaços; fica a grafia com mais rádios
+  const best = new Map();
+  raw.forEach(x => { const k = fold(x.name); const cur = best.get(k); if (!cur || x.stationcount > cur.n) best.set(k, { name: x.name.trim(), n: x.stationcount + (cur ? cur.n : 0) }); else cur.n += x.stationcount; });
+  return cache.states[country] = [...best.values()].filter(x => x.n >= 2).map(x => ({ value: x.name, label: x.name })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
+const rfStateLabel = f => f.cc === 'BR' ? ((UFS.find(([u]) => u === f.state) || [])[1] || f.state) : f.state;
 // Junta várias buscas, tira repetidas e ordena pelas mais ouvidas
 async function rfStations(f) {
-  const base = { limit: 80, hidebroken: 'true', order: 'clickcount', reverse: 'true' };
+  const base = { limit: 100, hidebroken: 'true', order: 'clickcount', reverse: 'true' };
   if (f.cc) base.countrycode = f.cc;
-  if (f.state) base.state = f.state;
   const city = f.city.trim();
+  const br = f.cc === 'BR' && f.state && UFS.some(([u]) => u === f.state);
   let variants = [{}];
   if (city) variants = [{ name: city }, { tag: city.toLowerCase() }, { state: city }];
+  else if (br) {
+    const nome = UFS.find(([u]) => u === f.state)[1], semAcento = nome.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    variants = [{ state: nome }, { state: f.state, stateExact: 'true' }, { state: ', ' + f.state }];
+    if (semAcento !== nome) variants.push({ state: semAcento });
+  } else if (f.state) base.state = f.state;
   if (f.online) variants = variants.flatMap(v => ONLINE_TAGS.map(t => v.tag ? null : { ...v, tag: t })).filter(Boolean);
   const results = await Promise.allSettled(variants.map(v => rb('stations/search', { ...base, ...v })));
   if (!results.some(r => r.status === 'fulfilled')) throw new Error('rede');
   const byId = new Map();
   results.forEach(r => r.status === 'fulfilled' && r.value.forEach(x => byId.set(x.stationuuid, x)));
-  return playable([...byId.values()].sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))).slice(0, 40);
+  let list = [...byId.values()];
+  // No Brasil, confere a UF de cada rádio (evita "Pará" trazer Paraná e Paraíba)
+  if (br) list = list.filter(x => { const u = ufOf(x.state); return city ? (!u || u === f.state) : u === f.state; });
+  return playable(list.sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))).slice(0, 40);
 }
 function rfTitle(f) {
-  const where = [f.city.trim(), f.state, f.cc ? regionName(f.cc) : 'no mundo'].filter(Boolean).join(' · ');
+  const where = [f.city.trim(), rfStateLabel(f), f.cc ? regionName(f.cc) : 'no mundo'].filter(Boolean).join(' · ');
   return (f.online ? 'Rádios online' : (f.city.trim() || f.state ? 'Rádios' : 'Populares')) + ' — ' + where;
 }
 const rfIsDefault = f => f.cc === 'BR' && !f.state && !f.city.trim() && !f.online;
@@ -1765,7 +1794,7 @@ function rfForm(countries, states) {
   const cOpts = countries
     ? `<option value="">Todos os países</option>` + countries.map(c => `<option value="${esc(c.cc)}" ${c.cc === rFilt.cc ? 'selected' : ''}>${esc(c.label)}</option>`).join('')
     : `<option value="${esc(rFilt.cc)}">${esc(rFilt.cc ? regionName(rFilt.cc) : 'Todos os países')}</option>`;
-  const sOpts = `<option value="">${rFilt.cc ? 'Todos os estados' : 'Escolha um país'}</option>` + (states || []).map(x => `<option value="${esc(x)}" ${x === rFilt.state ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const sOpts = `<option value="">${rFilt.cc ? 'Todos os estados' : 'Escolha um país'}</option>` + (states || []).map(x => `<option value="${esc(x.value)}" ${x.value === rFilt.state ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
   return `<section><h2 class="sec">Encontrar rádios</h2><div class="panel glass" style="padding:14px"><div class="form">
     <div class="rf-grid">
       <select id="rfCountry" aria-label="País">${cOpts}</select>
@@ -1793,7 +1822,7 @@ async function viewRadio(token) {
   const key = JSON.stringify([rFilt.cc, rFilt.state, rFilt.city.trim().toLowerCase(), rFilt.online]);
   const title = rfIsDefault(rFilt) ? 'Populares no Brasil' : rfTitle(rFilt);
   const page = (form, body) => `<h1 class="page">Rádio</h1>${favs}${form}<section><h2 class="sec">${esc(title)}</h2>${body}</section>`;
-  const states = cache.states[rFilt.country] || null;
+  const states = rFilt.country === 'Brazil' ? UFS.map(([uf, nome]) => ({ value: uf, label: nome })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')) : (cache.states[rFilt.country] || null);
   paint(page(rfForm(cache.countries, rFilt.cc ? states : []), cache.rfilt[key] ? '' : I.spin));
   // Listas de países e estados carregam em paralelo com as rádios
   const lists = Promise.allSettled([rfCountries(), rFilt.cc ? rfStates(rFilt.country) : Promise.resolve([])]);
