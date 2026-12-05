@@ -7,7 +7,7 @@
 **Rádio, podcasts e notícias num só app.**
 Sem cadastro, sem anúncios e sem coletar seus dados.
 
-[**Abrir a versão web**](https://avidoradioapp.online) · [**Baixar para Android**](https://github.com/RuanIsvi/avido-web/releases/latest)
+[**Abrir o Ávido**](https://avidoradioapp.online)
 
 </div>
 
@@ -18,7 +18,7 @@ Sem cadastro, sem anúncios e sem coletar seus dados.
 | | |
 |---|---|
 | 🏠 **Início** | Saudação com seu nome, rádios e episódios recentes, downloads e artigos lidos |
-| 📻 **Rádio** | As mais ouvidas do Brasil e busca por milhares de emissoras do mundo |
+| 📻 **Rádio** | As mais ouvidas do Brasil, busca por milhares de emissoras do mundo e filtros por país, estado, cidade ou só rádios online |
 | 🎙️ **Podcast** | Busca, categorias e episódios que continuam de onde você parou |
 | 🎧 **Player em tela cheia** | Capa grande, fundo com as cores da capa, velocidade e timer para desligar |
 | ⬇️ **Downloads** | Episódios baixados para ouvir sem internet |
@@ -31,10 +31,8 @@ Também tem tema claro, escuro ou automático, áudio em segundo plano com contr
 
 ## 📲 Como usar
 
-- **No navegador:** acesse [avidoradioapp.online](https://avidoradioapp.online). No Chrome do Android, toque em **⋮ → Adicionar à tela inicial** para usar como app.
-- **No Android:** baixe o arquivo `.apk` na [página de versões](https://github.com/RuanIsvi/avido-web/releases/latest) e abra para instalar.
-
-A versão Android lê os feeds direto dos sites, então costuma carregar as notícias mais rápido.
+- **No computador:** acesse [avidoradioapp.online](https://avidoradioapp.online) no navegador.
+- **No Android:** é só acessar o site [avidoradioapp.online](https://avidoradioapp.online), não precisa baixar nada. Se quiser um ícone na tela inicial, no Chrome toque em **⋮ → Adicionar à tela inicial**.
 
 ## 🔒 Privacidade
 

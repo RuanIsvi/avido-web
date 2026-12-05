@@ -606,6 +606,13 @@ body.reading { overflow: hidden; }
 .sync-qr .hint { color: #555; text-align: center; }
 .sync-code { display: block; text-align: center; font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .5px; color: var(--muted); margin: 6px 0 10px; word-break: break-all; }
 .divider { height: 1px; background: var(--glass-line); margin: 14px 0; }
+.form select {
+  width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass-strong);
+  color: var(--text); padding: 0 12px; font: 500 15px var(--font-body);
+}
+.form select:disabled { opacity: .55; }
+.rf-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .rf-grid { grid-template-columns: 1fr 1fr 1fr; } }
 .form input:not([type="checkbox"]) {
   width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass-strong);
   color: var(--text); padding: 0 14px; font: 500 15px var(--font-body);
@@ -1099,7 +1106,7 @@ let query = '';
 let openPod = null;
 let dlPod = null;             // podcast aberto em Início → Episódios baixados           // podcast aberto (lista de episódios)
 let podChip = 'Em alta';
-const cache = { popular: null, trending: null, chip: {}, episodes: {}, news: null };
+const cache = { popular: null, trending: null, chip: {}, episodes: {}, news: null, countries: null, states: {}, rfilt: {} };
 
 /* ---------- Player ---------- */
 let now = null; // { kind: 'radio'|'episode', id, name, sub, url, img, pod }
@@ -1638,6 +1645,8 @@ app.addEventListener('click', e => {
     case 'ep-dlall': askDownloadAll(d); break;
     case 'ep-dlall-stop': if (dlBatch) { dlBatch.stop = true; dlBatch.ctl.abort(); } break;
     case 'chip': podChip = b.dataset.chip; render(); break;
+    case 'rf-go': rfSet({ city: ($('#rfCity') || {}).value || '' }); break;
+    case 'rf-clear': rFilt = { ...RF_DEFAULT }; rfSave(); render(); break;
     case 'add-feed': addFeedFromForm(); break;
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
@@ -1708,6 +1717,67 @@ function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refres
 const stale = token => token !== renderToken;
 
 /* Rádio */
+// Filtro de rádios: país, estado, cidade e "só rádios online" (web rádios). Fica salvo no aparelho.
+const RF_KEY = 'avido.radioFilter';
+const RF_DEFAULT = { cc: 'BR', country: 'Brazil', state: '', city: '', online: false };
+let rFilt = (() => { try { return { ...RF_DEFAULT, ...(JSON.parse(localStorage.getItem(RF_KEY)) || {}) }; } catch (e) { return { ...RF_DEFAULT }; } })();
+function rfSave() { try { localStorage.setItem(RF_KEY, JSON.stringify(rFilt)); } catch (e) {} }
+const ONLINE_TAGS = ['web', 'online', 'internet radio'];
+let regionName = cc => cc;
+try { const dn = new Intl.DisplayNames(['pt-BR'], { type: 'region' }); regionName = cc => { try { return dn.of(cc) || cc; } catch (e) { return cc; } }; } catch (e) {}
+
+async function rfCountries() {
+  if (cache.countries) return cache.countries;
+  const list = (await rb('countries', { hidebroken: 'true' }))
+    .filter(c => c.iso_3166_1 && c.stationcount > 0)
+    .map(c => ({ cc: c.iso_3166_1.toUpperCase(), name: c.name, label: regionName(c.iso_3166_1.toUpperCase()), n: c.stationcount }));
+  const seen = new Set();
+  return cache.countries = list.filter(c => !seen.has(c.cc) && seen.add(c.cc)).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+}
+async function rfStates(country) {
+  if (!country) return [];
+  if (cache.states[country]) return cache.states[country];
+  const list = (await rb('states/' + encodeURIComponent(country) + '/', { hidebroken: 'true' }))
+    .filter(x => x.name && x.name.trim() && x.stationcount > 0).map(x => x.name.trim());
+  return cache.states[country] = [...new Set(list)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+// Junta várias buscas, tira repetidas e ordena pelas mais ouvidas
+async function rfStations(f) {
+  const base = { limit: 80, hidebroken: 'true', order: 'clickcount', reverse: 'true' };
+  if (f.cc) base.countrycode = f.cc;
+  if (f.state) base.state = f.state;
+  const city = f.city.trim();
+  let variants = [{}];
+  if (city) variants = [{ name: city }, { tag: city.toLowerCase() }, { state: city }];
+  if (f.online) variants = variants.flatMap(v => ONLINE_TAGS.map(t => v.tag ? null : { ...v, tag: t })).filter(Boolean);
+  const results = await Promise.allSettled(variants.map(v => rb('stations/search', { ...base, ...v })));
+  if (!results.some(r => r.status === 'fulfilled')) throw new Error('rede');
+  const byId = new Map();
+  results.forEach(r => r.status === 'fulfilled' && r.value.forEach(x => byId.set(x.stationuuid, x)));
+  return playable([...byId.values()].sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))).slice(0, 40);
+}
+function rfTitle(f) {
+  const where = [f.city.trim(), f.state, f.cc ? regionName(f.cc) : 'no mundo'].filter(Boolean).join(' · ');
+  return (f.online ? 'Rádios online' : (f.city.trim() || f.state ? 'Rádios' : 'Populares')) + ' — ' + where;
+}
+const rfIsDefault = f => f.cc === 'BR' && !f.state && !f.city.trim() && !f.online;
+function rfForm(countries, states) {
+  const cOpts = countries
+    ? `<option value="">Todos os países</option>` + countries.map(c => `<option value="${esc(c.cc)}" ${c.cc === rFilt.cc ? 'selected' : ''}>${esc(c.label)}</option>`).join('')
+    : `<option value="${esc(rFilt.cc)}">${esc(rFilt.cc ? regionName(rFilt.cc) : 'Todos os países')}</option>`;
+  const sOpts = `<option value="">${rFilt.cc ? 'Todos os estados' : 'Escolha um país'}</option>` + (states || []).map(x => `<option value="${esc(x)}" ${x === rFilt.state ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  return `<section><h2 class="sec">Encontrar rádios</h2><div class="panel glass" style="padding:14px"><div class="form">
+    <div class="rf-grid">
+      <select id="rfCountry" aria-label="País">${cOpts}</select>
+      <select id="rfState" aria-label="Estado" ${rFilt.cc && states ? '' : 'disabled'}>${sOpts}</select>
+      <input id="rfCity" type="search" placeholder="Cidade" aria-label="Cidade" value="${esc(rFilt.city)}" enterkeyhint="search">
+    </div>
+    <label class="check"><input id="rfOnline" type="checkbox" ${rFilt.online ? 'checked' : ''}> Só rádios online (web rádios)</label>
+    <div class="row"><button class="btn primary" data-act="rf-go">Buscar</button>${rfIsDefault(rFilt) ? '' : '<button class="btn" data-act="rf-clear">Limpar filtros</button>'}</div>
+  </div></div></section>`;
+}
+function rfSet(patch) { Object.assign(rFilt, patch); rfSave(); render(); }
+
 async function viewRadio(token) {
   const q = query.trim();
   if (q) {
@@ -1720,14 +1790,23 @@ async function viewRadio(token) {
     return;
   }
   const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass card-grid">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
-  const head = `<h1 class="page">Rádio</h1>${favs}<section><h2 class="sec">Populares no Brasil</h2>`;
-  if (!cache.popular) {
-    paint(head + I.spin + '</section>');
-    try { cache.popular = playable(await rb('stations/search', { countrycode: 'BR', limit: 80, hidebroken: 'true', order: 'clickcount', reverse: 'true' })).slice(0, 25); }
-    catch (e) { if (!stale(token)) paint(head + '<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p></section>'); return; }
-    if (stale(token)) return;
+  const key = JSON.stringify([rFilt.cc, rFilt.state, rFilt.city.trim().toLowerCase(), rFilt.online]);
+  const title = rfIsDefault(rFilt) ? 'Populares no Brasil' : rfTitle(rFilt);
+  const page = (form, body) => `<h1 class="page">Rádio</h1>${favs}${form}<section><h2 class="sec">${esc(title)}</h2>${body}</section>`;
+  const states = cache.states[rFilt.country] || null;
+  paint(page(rfForm(cache.countries, rFilt.cc ? states : []), cache.rfilt[key] ? '' : I.spin));
+  // Listas de países e estados carregam em paralelo com as rádios
+  const lists = Promise.allSettled([rfCountries(), rFilt.cc ? rfStates(rFilt.country) : Promise.resolve([])]);
+  let list = cache.rfilt[key];
+  if (!list) {
+    try { list = cache.rfilt[key] = await rfStations(rFilt); }
+    catch (e) { await lists; if (!stale(token)) paint(page(rfForm(cache.countries, cache.states[rFilt.country] || null), '<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>')); return; }
   }
-  paint(head + listPanel(cache.popular.map(radioRow), 'Nada por aqui agora.').replace('class="panel glass"', 'class="panel glass card-grid"') + '</section>');
+  const [c, st] = await lists;
+  if (stale(token)) return;
+  const sts = rFilt.cc ? (st.status === 'fulfilled' ? st.value : null) : [];
+  const empty = rFilt.online ? 'Nenhuma rádio online encontrada com esses filtros. Tente tirar a cidade ou o estado.' : 'Nenhuma rádio encontrada com esses filtros. Tente outra cidade ou só o estado.';
+  paint(page(rfForm(c.status === 'fulfilled' ? c.value : null, sts), listPanel(list.map(radioRow), empty).replace('class="panel glass"', 'class="panel glass card-grid"')));
 }
 
 /* Podcast */
@@ -3506,6 +3585,13 @@ let longPressAt = 0;
   app.addEventListener('contextmenu', e => { if (e.target.closest('[data-long]')) e.preventDefault(); });
   app.addEventListener('scroll', cancel, true);
 })();
+app.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'rfCountry') { const c = (cache.countries || []).find(x => x.cc === e.target.value); rfSet({ cc: e.target.value, country: c ? c.name : '', state: '', city: ($('#rfCity') || {}).value || '' }); }
+  else if (id === 'rfState') rfSet({ state: e.target.value, city: ($('#rfCity') || {}).value || '' });
+  else if (id === 'rfOnline') rfSet({ online: e.target.checked, city: ($('#rfCity') || {}).value || '' });
+});
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rfCity') { e.preventDefault(); rfSet({ city: e.target.value }); } });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
 
 /* ---------- Chromecast (Google Cast) ---------- */
