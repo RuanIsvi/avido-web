@@ -1056,7 +1056,7 @@ S.hist = Object.assign({ radios: [], episodes: [], articles: [] }, S.hist || {})
 S.queue = Array.isArray(S.queue) ? S.queue : [];   // fila de reprodução (episódios de qualquer podcast)
 S.epSort = S.epSort || {};                         // ordem escolhida por podcast: { by: 'date'|'name'|'custom', dir: 'asc'|'desc' }
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} try { syncQueue(); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { syncQueue(); } catch (e) {} };
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
@@ -1690,9 +1690,9 @@ app.addEventListener('click', e => {
     case 'ep-notify': setEpNotify(!S.epNotify); break;
     case 'ep-check': checkEpisodes(true); break;
     case 'gh-connect': ghConnect(); break;
-    case 'gh-push': ghPush(false); break;
+    case 'gh-push': ghPush(false, true).then(() => ghSchedule()); break;
     case 'gh-restore': ghRestore(); break;
-    case 'gh-disconnect': GH = { path: GH.path || 'avido-backup.json', auto: true }; ghSave(); render(); toast('GitHub desconectado deste aparelho'); break;
+    case 'gh-disconnect': GH = { path: GH.path || 'avido-backup.json', auto: true }; ghSave(); ghSchedule(); render(); toast('GitHub desconectado deste aparelho'); break;
     case 'reload-news': resetFeeds(S.feeds.filter(f => (feedCat === ALL || catOf(f) === feedCat) && (!feedSrc || f.url === feedSrc))); render(); break;
   }
 });
@@ -2362,8 +2362,9 @@ function viewAjustes() {
 function ghPanel() {
   if (GH.token && GH.repo) {
     return `<div class="status-line"><span class="ok-dot"></span>Conectado a <strong>${esc(GH.repo)}</strong>${GH.lastPush ? ' · último envio: ' + esc(ago(GH.lastPush)) : ''}</div>
+      ${GH.auto ? '<p class="hint" style="margin:6px 0 0">O envio automático acontece com o Ávido aberto. Se ficar mais de 6 horas fechado, ele envia assim que você abrir de novo. Só envia se algo mudou.</p>' : ''}
       <div class="form">
-        <label class="check"><input type="checkbox" id="ghAuto" ${GH.auto ? 'checked' : ''}> Enviar automaticamente quando algo mudar</label>
+        <label class="check"><input type="checkbox" id="ghAuto" ${GH.auto ? 'checked' : ''}> Enviar automaticamente a cada 6 horas</label>
         <div class="row"><button class="btn primary" data-act="gh-push">Enviar agora</button><button class="btn" data-act="gh-restore">Restaurar do GitHub</button></div>
         <button class="btn link" data-act="gh-disconnect" style="justify-self:start">Desconectar</button>
       </div>`;
@@ -2480,35 +2481,50 @@ async function gh(path, opts = {}) {
 }
 const ghFileUrl = () => `/repos/${GH.repo}/contents/${GH.path.split('/').map(encodeURIComponent).join('/')}`;
 
-let ghBusy = false, ghLastSent = '';
-async function ghPush(silent) {
+let ghBusy = false;
+const GH_EVERY = 6 * 3600e3;        // backup automático a cada 6 horas
+const GH_RETRY = 30 * 60e3;         // se falhar (sem internet etc.), tenta de novo em 30 min
+// Impressão digital do conteúdo, para não criar commit igual ao anterior
+const ghHash = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + ':' + str.length; };
+// force = envia mesmo sem ter dado 6 h (botão "Enviar agora" e ao conectar)
+async function ghPush(silent, force) {
   if (!GH.token || !GH.repo || ghBusy) return;
-  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats };
-  const sig = JSON.stringify(payload);
-  // Favoritos e feeds vão na hora; recentes, fila e retrospectiva mudam o tempo todo, então vão no máximo a cada 6 h
-  const soft = JSON.stringify([S.hist.radios.map(x => x.id), S.hist.episodes.map(x => x.id + ':' + x.pos), S.hist.articles.map(x => x.link), S.queue.map(x => x.id), S.stats]);
-  if (silent && sig === ghLastSent && (soft === ghLastSoft || Date.now() - (GH.lastPush || 0) < 6 * 3600e3)) return;
+  const data = backupData();
+  const hash = ghHash(JSON.stringify(Object.assign({}, data, { exportedAt: 0 })));
+  if (!force && hash === GH.lastHash) { GH.lastCheck = Date.now(); ghSave(); return; } // nada mudou desde o último envio
   ghBusy = true;
   if (!silent) toast('Enviando backup…');
   try {
-    const content = b64enc(JSON.stringify(backupData(), null, 2));
+    const content = b64enc(JSON.stringify(data, null, 2));
     const put = async () => {
       const cur = await gh(ghFileUrl());
       return gh(ghFileUrl(), { method: 'PUT', body: JSON.stringify({ message: 'Backup do Ávido ' + new Date().toLocaleString('pt-BR'), content, ...(cur && cur.sha ? { sha: cur.sha } : {}) }) });
     };
     try { await put(); } catch (e) { if (e.status === 409 || e.status === 422) await put(); else throw e; }
-    ghLastSent = sig; ghLastSoft = soft; GH.lastPush = Date.now(); ghSave();
+    GH.lastPush = GH.lastCheck = Date.now(); GH.lastHash = hash; ghSave();
     if (!silent) toast('Backup enviado para o GitHub');
     if (tab === 'perfil') render();
+    return true;
   } catch (e) {
-    toast(silent ? 'O backup automático no GitHub falhou: ' + e.message : e.message || 'Não consegui enviar o backup.');
+    if (!silent || navigator.onLine !== false) toast(silent ? 'O backup automático no GitHub falhou: ' + e.message : e.message || 'Não consegui enviar o backup.');
+    return false;
   } finally { ghBusy = false; }
 }
-let ghTimer, ghLastSoft = '';
-function ghAutoQueue() {
+// Agenda o próximo envio automático: 6 h depois do último envio (ou da última checagem sem mudança)
+let ghTimer;
+function ghSchedule(delay) {
+  clearTimeout(ghTimer);
   if (!GH.auto || !GH.token || !GH.repo) return;
-  clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(true), 4000);
+  const last = Math.max(GH.lastPush || 0, GH.lastCheck || 0);
+  const wait = delay != null ? delay : Math.max(5000, last + GH_EVERY - Date.now());
+  ghTimer = setTimeout(async () => {
+    const ok = await ghPush(true);
+    ghSchedule(ok === false ? GH_RETRY : undefined);
+  }, Math.min(wait, 2 ** 31 - 1));
 }
+// Com a aba em segundo plano o navegador atrasa os timers: ao voltar (ou reconectar), confere se já passou da hora
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ghSchedule(); });
+window.addEventListener('online', () => ghSchedule());
 async function ghConnect() {
   const repo = normRepo($('#ghRepo').value), token = ($('#ghToken').value || '').trim(), path = ($('#ghPath').value || '').trim().replace(/^\/+/, '') || 'avido-backup.json';
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Escreva o repositório como usuario/nome'); return; }
@@ -2526,10 +2542,12 @@ async function ghConnect() {
       mergeBackup(JSON.parse(b64dec(existing.content)));
       toast('Conectado. Juntei o backup que já estava no GitHub');
     }
-    await ghPush(!!existing);
+    await ghPush(!!existing, true);
+    ghSchedule();
     render();
   } catch (e) { GH = prev; ghSave(); toast(e.message || 'Não consegui conectar ao GitHub.'); }
 }
+ghSchedule(); // ao abrir o app: se já passaram 6 h, envia em seguida
 async function ghRestore() {
   toast('Buscando backup no GitHub…');
   try {
@@ -2539,7 +2557,7 @@ async function ghRestore() {
     toast('Backup restaurado do GitHub');
   } catch (e) { toast(e.message || 'Esse arquivo não é um backup do Ávido.'); }
 }
-app.addEventListener('change', e => { if (e.target.dataset.feedUrl) { const f = S.feeds.find(x => x.url === e.target.dataset.feedUrl); if (f) { if (e.target.value) f.cat = e.target.value; else delete f.cat; save(); toast(e.target.value ? `Movido para ${e.target.value}` : 'Agora sem categoria'); } return; } if (e.target.id === 'ghAuto') { GH.auto = e.target.checked; ghSave(); toast(GH.auto ? 'Backup automático ligado' : 'Backup automático desligado'); } });
+app.addEventListener('change', e => { if (e.target.dataset.feedUrl) { const f = S.feeds.find(x => x.url === e.target.dataset.feedUrl); if (f) { if (e.target.value) f.cat = e.target.value; else delete f.cat; save(); toast(e.target.value ? `Movido para ${e.target.value}` : 'Agora sem categoria'); } return; } if (e.target.id === 'ghAuto') { GH.auto = e.target.checked; ghSave(); ghSchedule(); render(); toast(GH.auto ? 'Backup automático a cada 6 horas ligado' : 'Backup automático desligado'); } });
 
 /* ---------- Sincronização entre aparelhos (pelo servidor no Cloudflare) ----------
    Cada coisa sincronizável vira uma "entrada" com chave própria (r:rádio, p:podcast, f:feed, he:episódio ouvido…).
