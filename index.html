@@ -65,7 +65,7 @@
 :root[data-pride][data-theme="dark"] { --accent: #c77dff; --accent-2: #e2b6ff; --chip: rgba(199,125,255,.16); --orb-a: #7a3d00; --orb-b: #1c2f6e; --orb-c: #6e0a24; }
 :root[data-pride] .orbs i:nth-child(2) { background: #008026; }
 :root[data-pride] header.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pride); opacity: .9; }
-:root[data-pride] nav.tabs::after { content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 2px; border-radius: 2px; background: var(--pride); opacity: .85; pointer-events: none; }
+:root[data-pride] nav.tabs::after { content: ""; position: absolute; left: 34px; right: 34px; top: 0; height: 2px; border-radius: 2px; background: var(--pride); opacity: .85; pointer-events: none; }
 :root[data-pride] .nav-logo { box-shadow: 0 0 0 2px transparent, 0 4px 14px rgba(115,41,130,.35); }
 :root[data-pride] #avMark > circle { fill: url(#prideFlag); }
 :root[data-pride] .fp-play { border: 4px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--pride-ring) border-box; }
@@ -622,7 +622,7 @@ body.reading { overflow: hidden; }
 .player {
   position: fixed; z-index: 25; left: max(12px, var(--sal, env(safe-area-inset-left, 0px))); right: max(12px, var(--sar, env(safe-area-inset-right, 0px)));
   bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px))); max-width: 736px; margin: 0 auto;
-  border-radius: 22px; padding: 10px 10px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong);
+  border-radius: 34px; padding: 10px 12px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong); /* cápsula, como no iOS */
 }
 .player { grid-template-columns: minmax(0, 1fr); }
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -640,7 +640,7 @@ google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointe
 .fp-cast .tv-btn.on { color: #8fc1ff; }
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .top-cast { display: none !important; } }
 .cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
-.player .art { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
+.player .art { width: 46px; height: 46px; border-radius: 14px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
   background: var(--tile); color: var(--accent); font: 700 15px var(--font-display); }
 .player .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .player .meta { flex: 1; min-width: 0; }
@@ -658,14 +658,14 @@ google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointe
 nav.tabs {
   position: fixed; z-index: 26; left: max(12px, var(--sal, env(safe-area-inset-left, 0px))); right: max(12px, var(--sar, env(safe-area-inset-right, 0px)));
   bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px))); max-width: 736px; margin: 0 auto;
-  border-radius: 24px; padding: 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
+  border-radius: 999px; padding: 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; /* cápsula, como no iOS */
 }
 nav.tabs button {
-  border: 0; background: transparent; color: var(--muted); border-radius: 18px; padding: 7px 0 6px;
+  border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 0 6px;
   display: grid; justify-items: center; gap: 2px; font: 600 11.5px var(--font-body); cursor: pointer;
 }
 .tabs .pill {
-  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 18px; background: var(--chip);
+  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 999px; background: var(--chip);
   transform: translateX(calc(var(--i, 1) * (100% + 4px))); transition: transform .32s cubic-bezier(.3,.8,.3,1); pointer-events: none;
 }
 nav.tabs.dragging .pill { transition: none; }
@@ -862,10 +862,10 @@ body { overscroll-behavior-y: none; }
   body { padding-left: 112px; padding-right: 112px; } /* margens iguais: o conteúdo fica no centro da tela */
   nav.tabs {
     left: 16px; right: auto; top: 90px; bottom: 16px; width: 84px; max-width: none; margin: 0; /* começa abaixo da faixa do topo (72px), com respiro */
-    display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; border-radius: 26px;
+    display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; border-radius: 42px;
   }
   nav.tabs .pill { display: none; }
-  nav.tabs button { padding: 12px 0 10px; font-size: 12px; border-radius: 16px; }
+  nav.tabs button { padding: 12px 0 10px; font-size: 12px; border-radius: 22px; }
   nav.tabs button.on { background: var(--chip); }
   nav.tabs .home-btn { order: -1; margin-bottom: auto; background: transparent !important; } /* logo fixo no topo */
   nav.tabs button[data-tab="perfil"] { margin-bottom: auto; }
