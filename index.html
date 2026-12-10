@@ -622,9 +622,11 @@ body.reading { overflow: hidden; }
 .player {
   position: fixed; z-index: 25; left: max(12px, var(--sal, env(safe-area-inset-left, 0px))); right: max(12px, var(--sar, env(safe-area-inset-right, 0px)));
   bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px))); max-width: 736px; margin: 0 auto;
-  border-radius: 34px; padding: 10px 12px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong); /* cápsula, como no iOS */
+  border-radius: 999px; padding: 10px 12px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong); /* cápsula total, como no iOS */
 }
 .player { grid-template-columns: minmax(0, 1fr); }
+.player:has(#pProg:not([hidden])) { padding: 12px 24px 12px 20px; } /* com a barra de progresso a cápsula fica mais alta: afasta o conteúdo das curvas */
+.player .progress { padding: 0 4px; }
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
 .cast-wrap { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; }
@@ -640,7 +642,7 @@ google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointe
 .fp-cast .tv-btn.on { color: #8fc1ff; }
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .top-cast { display: none !important; } }
 .cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
-.player .art { width: 46px; height: 46px; border-radius: 14px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
+.player .art { width: 46px; height: 46px; border-radius: 16px; overflow: hidden; flex: 0 0 auto; display: grid; place-items: center;
   background: var(--tile); color: var(--accent); font: 700 15px var(--font-display); }
 .player .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .player .meta { flex: 1; min-width: 0; }
@@ -666,11 +668,16 @@ nav.tabs button {
 }
 .tabs .pill {
   position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 999px; background: var(--chip);
-  transform: translateX(calc(var(--i, 1) * (100% + 4px))); transition: transform .32s cubic-bezier(.3,.8,.3,1); pointer-events: none;
+  transform: translateX(calc(var(--i, 1) * (100% + 4px))); pointer-events: none;
+  scale: calc(var(--sq, 1) * var(--grow, 1)) var(--grow, 1); transform-origin: var(--so, center);
+  transition: transform .32s cubic-bezier(.3,.8,.3,1), scale .32s cubic-bezier(.3,.8,.3,1), background .2s;
 }
-nav.tabs.dragging .pill { transition: none; }
+/* Ao deslizar o dedo: a seleção cresce um pouco (efeito lente do iOS) e segue o dedo sem atraso */
+nav.tabs.dragging .pill { --grow: 1.06; transition: scale .2s ease, background .2s; background: color-mix(in srgb, var(--chip) 70%, var(--text) 12%); }
 nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
 nav.tabs button.on { color: var(--accent); }
+nav.tabs.dragging button.on:not(.hover) { color: var(--muted); }
+nav.tabs.dragging button.hover { color: var(--accent); }
 nav.tabs button { min-width: 0; font-size: 11px; }
 nav.tabs .home-btn { align-content: center; }
 .nav-logo { width: 42px; height: 42px; border-radius: 50%; display: block; box-shadow: 0 4px 14px rgba(13,31,87,.35); transition: transform .2s, box-shadow .2s; }
@@ -4818,7 +4825,14 @@ app.addEventListener('change', e => {
 });
 
 /* ---------- Navegação e busca ---------- */
-function setPill(i) { const n = $('nav.tabs'); if (n) n.style.setProperty('--i', Math.max(-0.2, Math.min(TABS.length - 0.8, i))); }
+function setPill(i) {
+  const n = $('nav.tabs'); if (!n) return;
+  // a seleção nunca sai da cápsula: nas pontas ela se achata contra a borda (efeito elástico)
+  const c = Math.max(0, Math.min(TABS.length - 1, i)), over = i - c;
+  n.style.setProperty('--i', c);
+  n.style.setProperty('--sq', String(1 - Math.min(0.3, Math.abs(over) * 0.6)));
+  n.style.setProperty('--so', over < 0 ? 'left center' : over > 0 ? 'right center' : 'center');
+}
 function goTab(t) {
   const from = TABS.indexOf(tab), to = TABS.indexOf(t);
   if (t === tab) { if (t === 'perfil' && perfilSub) { perfilSub = null; render(); } if (t === 'podcast' && openPod) { openPod = null; render(); } if (t === 'inicio' && dlPod) { dlPod = null; render(); } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -4873,9 +4887,12 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
     if (!moved && Math.abs(dx) < 12) return;
     moved = true; nav.classList.add('dragging');
     cur = start + dx / (nav.clientWidth / TABS.length); setPill(cur);
+    const k = Math.round(Math.max(0, Math.min(TABS.length - 1, cur)));
+    nav.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('hover', TABS.indexOf(b.dataset.tab) === k)); // aba sob o dedo já acende
   }, { passive: true });
   const end = () => {
     if (sx == null) return; sx = null; nav.classList.remove('dragging');
+    nav.querySelectorAll('button.hover').forEach(b => b.classList.remove('hover'));
     if (!moved) return;
     navDragAt = Date.now();
     const t = Math.max(0, Math.min(TABS.length - 1, Math.round(cur)));
