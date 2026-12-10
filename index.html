@@ -625,8 +625,18 @@ body.reading { overflow: hidden; }
   border-radius: 999px; padding: 10px 12px 10px 10px; display: grid; gap: 6px; background: var(--glass-strong); /* cápsula total, como no iOS */
 }
 .player { grid-template-columns: minmax(0, 1fr); }
-.player:has(#pProg:not([hidden])) { padding: 12px 24px 12px 20px; } /* com a barra de progresso a cápsula fica mais alta: afasta o conteúdo das curvas */
-.player .progress { padding: 0 4px; }
+.player #pProg { display: none !important; } /* sem linha do tempo no mini player: o progresso fica na linha da borda de cima */
+/* Linha presa à borda de cima: mostra que está tocando (podcast = progresso; rádio = linha cheia pulsando) */
+.player .p-line { position: absolute; top: 0; left: 34px; right: 34px; height: 2px; border-radius: 2px; pointer-events: none; overflow: hidden; }
+.player .p-line i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 2px; background: var(--accent); transition: width .5s linear, opacity .3s; }
+:root[data-pride] .player .p-line i { background: var(--pride); background-size: calc(100% / max(var(--p, 1), .01)) 100%; }
+.player.live .p-line i { width: 100%; animation: pLive 2.4s ease-in-out infinite; }
+.player.paused .p-line i { opacity: .35; animation: none; }
+@keyframes pLive { 50% { opacity: .45; } }
+/* Botão de tocar como no print: só o ícone, sem círculo */
+.player .big-play, :root[data-pride] .player #pToggle { background: transparent; border: 0; color: var(--text); }
+.player .big-play svg { width: 26px; height: 26px; }
+@media (hover: hover) { .player .big-play:hover { background: var(--chip); } }
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
 .cast-wrap { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; }
@@ -960,6 +970,7 @@ body { overscroll-behavior-y: none; }
     <button class="icon-btn" id="pFav" aria-label="Favoritar"></button>
     <button class="big-play" id="pToggle" aria-label="Tocar ou pausar"></button>
   </div>
+  <span class="p-line" aria-hidden="true"><i></i></span>
   <div class="progress" id="pProg" hidden>
     <span id="pCur">0:00</span>
     <input type="range" id="pSeek" min="0" max="100" value="0" step="1" aria-label="Posição do episódio">
@@ -1167,6 +1178,7 @@ function renderPlayer() {
   $('#pSub').innerHTML = device ? `<span class="cast-on">${I.cast}</span>Transmitindo para ${esc(device)}` : (live ? `<span class="live ${paused ? '' : 'on'}"></span>Ao vivo · ` : '') + (live && songNow() ? `<span class="song">${esc(songLine(songNow()))}</span>` : esc(now.sub || ''));
   $('#pToggle').innerHTML = paused ? I.play : I.pause;
   $('#pProg').hidden = live;
+  p.classList.toggle('live', live); p.classList.toggle('paused', !!paused);
   const favId = live ? now.id : now.pod && now.pod.id;
   const on = favId && isFav(live ? 'radio' : 'podcast', favId);
   $('#pFav').innerHTML = I.heart(on); $('#pFav').classList.toggle('fav-on', !!on);
@@ -1184,6 +1196,7 @@ audio.addEventListener('timeupdate', () => {
   }
   $('#pCur').textContent = fmt(audio.currentTime); $('#pDur').textContent = fmt(audio.duration);
   if (!$('#pSeek').matches(':active')) $('#pSeek').value = audio.currentTime / audio.duration * 100;
+  $('#player').style.setProperty('--p', Math.min(1, audio.currentTime / audio.duration));
   updateFullTime(audio.currentTime, audio.duration);
 });
 $('#pSeek').addEventListener('input', e => {
@@ -3677,6 +3690,7 @@ function castTimeChanged() {
   castLast = { t: castPlayer.currentTime, d: castPlayer.duration };
   $('#pCur').textContent = fmt(castPlayer.currentTime); $('#pDur').textContent = fmt(castPlayer.duration);
   if (!$('#pSeek').matches(':active')) $('#pSeek').value = castPlayer.currentTime / castPlayer.duration * 100;
+  $('#player').style.setProperty('--p', Math.min(1, castPlayer.currentTime / castPlayer.duration));
   updateFullTime(castPlayer.currentTime, castPlayer.duration);
   if (Date.now() - castSavedAt > 5000) {
     castSavedAt = Date.now();
