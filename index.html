@@ -693,7 +693,7 @@ nav.tabs.dragging .pill { --grow: 1.06; transition: scale .2s ease, background .
 nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
 nav.tabs button.on { color: var(--accent); }
 
-/* Celular: o Perfil fica no Início, a Busca entra na barra e a barra de busca do topo só aparece na aba Buscar (e no Feed, onde ela procura sites) */
+/* Celular: o Perfil fica no Início, a Busca entra na barra e a barra de busca do topo só aparece na aba Buscar (que também procura notícias e sites do Feed) */
 nav.tabs .search-tab, .me-btn { display: none; }
 @media (max-width: 999.98px) {
   nav.tabs button[data-tab="perfil"] { display: none; }
@@ -703,9 +703,9 @@ nav.tabs .search-tab, .me-btn { display: none; }
     border: 1px solid var(--glass-line); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
     color: #fff; font: 700 18px var(--font-display); box-shadow: var(--glass-shadow);
   }
-  body:not(.tab-busca):not(.tab-feed) header.top .search { display: none; }
-  body:not(.tab-busca):not(.tab-feed) header.top { justify-content: flex-end; }
-  body:not(.tab-busca):not(.tab-feed) header.top:not(:has(#topCast:not([hidden]))) { display: none; }
+  body:not(.tab-busca) header.top .search { display: none; }
+  body:not(.tab-busca) header.top { justify-content: flex-end; }
+  body:not(.tab-busca) header.top:not(:has(#topCast:not([hidden]))) { display: none; }
 }
 
 /* Ao rolar (celular): a barra se desfaz em duas esferas — à esquerda a aba atual, à direita a Busca (sempre) —
@@ -1811,7 +1811,7 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Telas ---------- */
-const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', busca: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
+const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', busca: 'Buscar rádio, podcast ou notícia…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
 let renderToken = 0;
 
 function render() {
@@ -2027,7 +2027,7 @@ function viewDlPod() {
 }
 async function viewBusca(token) {
   if (query.trim()) return viewInicio(token);
-  paint(`<h1 class="page">Buscar</h1><p class="hint">Digite o nome de uma rádio ou de um podcast na barra acima.</p>`);
+  paint(`<h1 class="page">Buscar</h1><p class="hint">Procure rádios, podcasts, notícias dos seus feeds ou sites novos para seguir no Feed.</p>`);
 }
 async function viewInicio(token) {
   if (dlPod && !query.trim() && viewDlPod()) return;
@@ -2039,9 +2039,18 @@ async function viewInicio(token) {
       jsonp(`https://itunes.apple.com/search?media=podcast&country=BR&limit=6&term=${encodeURIComponent(q)}`).then(d => d.results.map(mapPod)).catch(() => null)
     ]);
     if (stale(token)) return;
+    // Na Busca universal (celular) entram também as notícias dos feeds salvos e os sites para seguir — o que antes ficava na barra do Feed
+    let feedPart = '';
+    if (tab === 'busca') {
+      maybeSearchWeb(q);
+      const lq = q.toLowerCase();
+      const news = S.feeds.flatMap(f => feedCache[f.url]?.items || []).filter(n => (n.title + ' ' + n.text + ' ' + n.source).toLowerCase().includes(lq)).sort((a, b) => b.t - a.t).slice(0, 8);
+      const rows = news.map((n, i) => { registry.set('n:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="n:${i}"><strong>${esc(n.title)}</strong>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</small></div>`; });
+      feedPart = (rows.length ? `<section><h2 class="sec">Notícias dos seus feeds</h2><div class="panel glass">${rows.join('')}</div></section>` : '') + `<div id="webSec">${webSection()}</div>`;
+    }
     paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>
       <section><h2 class="sec">Rádios</h2>${radios ? listPanel(radios.map(radioRow), 'Nenhuma rádio encontrada.') : '<p class="hint">Sem conexão com a busca de rádios agora.</p>'}</section>
-      <section><h2 class="sec">Podcasts</h2>${pods ? listPanel(pods.map(podRow), 'Nenhum podcast encontrado.') : '<p class="hint">Sem conexão com a busca de podcasts agora.</p>'}</section>`);
+      <section><h2 class="sec">Podcasts</h2>${pods ? listPanel(pods.map(podRow), 'Nenhum podcast encontrado.') : '<p class="hint">Sem conexão com a busca de podcasts agora.</p>'}</section>${feedPart}`);
     return;
   }
   const H = S.hist;
@@ -2131,7 +2140,7 @@ function maybeSearchWeb(raw) {
     const items = await searchFeedsOnline(q).catch(() => null);
     if (webFeeds.q !== q) return;
     webFeeds.items = items || []; webFeeds.status = items ? 'done' : 'error';
-    if (tab !== 'feed') return;
+    if (tab !== 'feed' && tab !== 'busca') return;
     const box = $('#webSec');
     if (box) box.innerHTML = webSection(); else render();
   }, 650);
@@ -2307,7 +2316,7 @@ const addForm = () => `<section><h2 class="sec">Adicionar feed</h2><div class="p
 function viewFeed(token) {
   maybeSearchWeb(query);
   if (!S.feeds.length) {
-    paint(`<h1 class="page">Feed</h1>${webFeeds.q ? `<div id="webSec">${webSection()}</div>` : `<p class="hint">Junte as notícias dos sites que você acompanha. Pesquise um tema ou site na barra acima, cole o endereço RSS de um site ou importe seu arquivo OPML.</p>`}${addForm()}`);
+    paint(`<h1 class="page">Feed</h1>${webFeeds.q ? `<div id="webSec">${webSection()}</div>` : `<p class="hint">Junte as notícias dos sites que você acompanha. Pesquise um tema ou site ${MOBILE_MQ.matches ? 'no botão Buscar' : 'na barra acima'}, cole o endereço RSS de um site ou importe seu arquivo OPML.</p>`}${addForm()}`);
     return;
   }
   const cats = feedCats();
