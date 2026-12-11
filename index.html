@@ -693,26 +693,51 @@ nav.tabs.dragging .pill { --grow: 1.06; transition: scale .2s ease, background .
 nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
 nav.tabs button.on { color: var(--accent); }
 
-/* Ao rolar (celular): a barra vira um círculo com o ícone da aba atual e o mini player desce para ficar ao lado dele.
-   Sem nada tocando, a barra some e volta ao rolar para cima. */
+/* Celular: o Perfil fica no Início, a Busca entra na barra e a barra de busca do topo só aparece na aba Buscar (e no Feed, onde ela procura sites) */
+nav.tabs .search-tab, .me-btn { display: none; }
 @media (max-width: 999.98px) {
-  nav.tabs { transition: right .42s cubic-bezier(.3,.8,.3,1), transform .38s cubic-bezier(.3,.8,.3,1), opacity .3s; }
-  .player { transition: bottom .42s cubic-bezier(.3,.8,.3,1), left .42s cubic-bezier(.3,.8,.3,1), height .42s cubic-bezier(.3,.8,.3,1), padding .42s; }
-  body.nav-min nav.tabs {
-    right: calc(100% - max(12px, var(--sal, env(safe-area-inset-left, 0px))) - var(--nav-h, 62px)); margin: 0;
-    height: var(--nav-h, 62px); grid-template-columns: 1fr; padding: 0;
+  nav.tabs button[data-tab="perfil"] { display: none; }
+  nav.tabs .search-tab { display: grid; }
+  .me-btn {
+    display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; margin-top: 6px; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--glass-line); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
+    color: #fff; font: 700 18px var(--font-display); box-shadow: var(--glass-shadow);
   }
-  body.nav-min nav.tabs > button:not(.on), body.nav-min nav.tabs .pill { display: none; }
+  body:not(.tab-busca):not(.tab-feed) header.top .search { display: none; }
+  body:not(.tab-busca):not(.tab-feed) header.top { justify-content: flex-end; }
+  body:not(.tab-busca):not(.tab-feed) header.top:not(:has(#topCast:not([hidden]))) { display: none; }
+}
+
+/* Ao rolar (celular): a barra se desfaz em duas esferas — à esquerda a aba atual, à direita a Busca (sempre) —
+   e o mini player desce para ficar entre elas. Sem nada tocando, só a esfera da Busca fica. */
+@media (max-width: 999.98px) {
+  nav.tabs { transition: background .3s, border-color .3s, box-shadow .3s; }
+  .player { transition: bottom .42s cubic-bezier(.3,.8,.3,1), left .42s cubic-bezier(.3,.8,.3,1), right .42s cubic-bezier(.3,.8,.3,1), height .42s cubic-bezier(.3,.8,.3,1), padding .42s; }
+  body.nav-min nav.tabs {
+    display: flex; justify-content: space-between; align-items: center; padding: 0; height: var(--nav-h, 62px);
+    background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
+  }
+  body.nav-min nav.tabs > button:not(.on):not(.search-tab), body.nav-min nav.tabs .pill { display: none; }
   body.nav-min nav.tabs::after { opacity: 0; }
-  body.nav-min nav.tabs button.on { font-size: 0; gap: 0; padding: 0; height: 100%; align-content: center; border-radius: 999px; animation: navPop .42s cubic-bezier(.3,.8,.3,1); }
+  body.nav-min nav.tabs > button.on, body.nav-min nav.tabs > .search-tab {
+    width: var(--nav-h, 62px); height: var(--nav-h, 62px); flex: 0 0 auto; padding: 0; font-size: 0; gap: 0; place-items: center; align-content: center;
+    border-radius: 50%; pointer-events: auto; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+    animation: navPop .42s cubic-bezier(.3,.8,.3,1);
+  }
+  body.nav-min nav.tabs > .search-tab { margin-left: auto; color: var(--text); }
+  body.nav-min nav.tabs > .search-tab.on { color: var(--accent); }
   @keyframes navPop { from { opacity: 0; scale: .7; } }
-  body.nav-min:has(#player[hidden]) nav.tabs { transform: translateY(calc(100% + 24px + var(--sab, env(safe-area-inset-bottom, 0px)))); opacity: 0; pointer-events: none; }
+  body.nav-min:has(#player[hidden]) nav.tabs > button.on:not(.search-tab) { display: none; }
   body.nav-min .player {
     bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px)));
     left: calc(max(12px, var(--sal, env(safe-area-inset-left, 0px))) + var(--nav-h, 62px) + 8px);
+    right: calc(max(12px, var(--sar, env(safe-area-inset-right, 0px))) + var(--nav-h, 62px) + 8px);
+    max-width: calc(736px - 2 * (var(--nav-h, 62px) + 8px));
     height: var(--nav-h, 62px); padding-block: 0; align-content: center;
   }
   body.nav-min .player .art { width: 42px; height: 42px; }
+  body.nav-min .player :is(#pShare, #pFav, #castWrap) { display: none; } /* player estreito entre as esferas: fica só o tocar/pausar, como no iOS */
 }
 nav.tabs.dragging button.on:not(.hover) { color: var(--muted); }
 nav.tabs.dragging button.hover { color: var(--accent); }
@@ -1028,6 +1053,7 @@ body { overscroll-behavior-y: none; }
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
   <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
+  <button data-tab="busca" class="search-tab" aria-label="Buscar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
   <button class="lock-btn" type="button" aria-label="Bloquear o Ávido agora" title="Bloquear agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Bloquear</button>
 </nav>
 
@@ -1146,7 +1172,13 @@ function jsonp(url) {
 const mapPod = p => ({ id: String(p.collectionId), name: p.collectionName, author: p.artistName, img: p.artworkUrl600 || p.artworkUrl100 || '', genre: p.primaryGenreName || '' });
 
 /* ---------- Estado de navegação ---------- */
-const TABS = ['feed', 'radio', 'inicio', 'podcast', 'perfil'];
+// No celular, o Perfil fica dentro do Início e a 5ª posição da barra é a Busca universal; no computador nada muda
+const MOBILE_MQ = matchMedia('(max-width: 999.98px)');
+let TABS = [];
+const syncTabs = () => { TABS = MOBILE_MQ.matches ? ['feed', 'radio', 'inicio', 'podcast', 'busca'] : ['feed', 'radio', 'inicio', 'podcast', 'perfil']; };
+syncTabs();
+const navTab = t => TABS.includes(t) ? t : 'inicio'; // o Perfil aberto pelo Início acende o Início na barra
+const tabIdx = t => TABS.indexOf(navTab(t));
 let tab = 'inicio'; // o app sempre abre no Início
 let perfilSub = null; // 'ajustes' quando a tela de Ajustes está aberta dentro do Perfil
 let query = '';
@@ -1767,20 +1799,21 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Telas ---------- */
-const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
+const placeholders = { feed: 'Filtrar notícias ou buscar feeds…', radio: 'Buscar rádio…', inicio: 'Buscar rádio ou podcast…', busca: 'Buscar rádio ou podcast…', podcast: 'Buscar podcast…', video: 'Cole um link do YouTube…', musica: 'Cole o endereço do seu app de música ou um link de playlist…', perfil: 'Buscar nos favoritos…' };
 let renderToken = 0;
 
 function render() {
   const token = ++renderToken;
   registry.clear();
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  setPill(TABS.indexOf(tab));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === navTab(tab)));
+  setPill(tabIdx(tab));
+  document.body.classList.toggle('tab-busca', tab === 'busca');
   $('#q').placeholder = placeholders[tab];
   document.body.classList.toggle('tab-feed', tab === 'feed');
   document.body.classList.toggle('tab-video', tab === 'video'); paintStage();
   if (tab !== 'musica' && mBig) { mBig = false; document.body.classList.remove('m-expanded'); }
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
-  return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, video: viewVideo, musica: viewMusic })[tab](token);
+  return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, busca: viewBusca, video: viewVideo, musica: viewMusic })[tab](token);
 }
 function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
 const stale = token => token !== renderToken;
@@ -1980,6 +2013,10 @@ function viewDlPod() {
     <button class="btn link" data-act="dl-del-pod">Apagar os ${eps.length} downloads deste podcast</button>`);
   return true;
 }
+async function viewBusca(token) {
+  if (query.trim()) return viewInicio(token);
+  paint(`<h1 class="page">Buscar</h1><p class="hint">Digite o nome de uma rádio ou de um podcast na barra acima.</p>`);
+}
 async function viewInicio(token) {
   if (dlPod && !query.trim() && viewDlPod()) return;
   const q = query.trim();
@@ -2018,7 +2055,7 @@ async function viewInicio(token) {
   const ask = !S.name || editingName;
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
-    : `<h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
+    : `<div class="page-head"><h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1><button class="me-btn" data-act="goto" data-tab="perfil" aria-label="Abrir o perfil" title="Perfil">${esc((S.name.trim()[0] || '?').toUpperCase())}</button></div>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
   const upNext = S.queue.length ? `<section><h2 class="sec">A seguir <button class="btn link" data-act="open-queue">Ver fila (${S.queue.length})</button></h2>${listPanel(S.queue.slice(0, 3).map(e =>
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
@@ -4897,11 +4934,12 @@ function setPill(i) {
   n.style.setProperty('--so', over < 0 ? 'left center' : over > 0 ? 'right center' : 'center');
 }
 function goTab(t) {
-  const from = TABS.indexOf(tab), to = TABS.indexOf(t);
+  const from = tabIdx(tab), to = tabIdx(t);
   if (t === tab) { if (t === 'perfil' && perfilSub) { perfilSub = null; render(); } if (t === 'podcast' && openPod) { openPod = null; render(); } if (t === 'inicio' && dlPod) { dlPod = null; render(); } window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   tab = t; S.tab = tab; save(); perfilSub = null;
   query = ''; $('#q').value = ''; $('#qClear').hidden = true;
   render(); window.scrollTo({ top: 0 });
+  if (t === 'busca') $('#q').focus(); // já abre o teclado
   const v = app.querySelector('.view'); if (v) v.classList.add(to > from ? 'in-r' : 'in-l');
 }
 let navDragAt = 0;
@@ -4922,7 +4960,7 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
     const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
     if (!axis) { if (Math.abs(x) < 10 && Math.abs(y) < 10) return; axis = Math.abs(x) > Math.abs(y) * 1.2 ? 'x' : 'y'; }
     if (axis !== 'x') return;
-    const i = TABS.indexOf(tab);
+    const i = tabIdx(tab);
     dx = (i === 0 && x > 0) || (i === TABS.length - 1 && x < 0) ? x * 0.25 : x;
     view.style.animation = 'none'; view.style.transition = 'none';
     view.style.transform = `translateX(${dx}px)`; view.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / W()));
@@ -4932,7 +4970,7 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
     if (sx == null) return;
     const wasX = axis === 'x'; sx = null; $('nav.tabs').classList.remove('dragging');
     if (!wasX || !view) return;
-    const i = TABS.indexOf(tab), fast = Math.abs(dx) / Math.max(1, Date.now() - st) > 0.45 && Math.abs(dx) > 40;
+    const i = tabIdx(tab), fast = Math.abs(dx) / Math.max(1, Date.now() - st) > 0.45 && Math.abs(dx) > 40;
     const target = (Math.abs(dx) > W() * 0.22 || fast) ? i + (dx < 0 ? 1 : -1) : i;
     if (target !== i && target >= 0 && target < TABS.length) goTab(TABS[target]);
     else { view.style.transition = 'transform .22s ease, opacity .22s ease'; view.style.transform = ''; view.style.opacity = ''; setPill(i); }
@@ -4943,7 +4981,7 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
 // Deslizar pela barra: o indicador segue o dedo e para na aba mais próxima
 (() => {
   const nav = $('nav.tabs'); let sx = null, start = 0, moved = false, cur = 0;
-  nav.addEventListener('touchstart', e => { sx = e.touches[0].clientX; start = TABS.indexOf(tab); moved = false; cur = start; }, { passive: true });
+  nav.addEventListener('touchstart', e => { sx = e.touches[0].clientX; start = tabIdx(tab); moved = false; cur = start; }, { passive: true });
   nav.addEventListener('touchmove', e => {
     if (sx == null || document.body.classList.contains('nav-min')) return;
     const dx = e.touches[0].clientX - sx;
@@ -4979,8 +5017,14 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
     if (acc > 28) setMin(true); else if (acc < -28) setMin(false);
   }, { passive: true });
   // tocar no círculo abre a barra de novo, sem trocar de aba
-  nav.addEventListener('click', e => { if (B.classList.contains('nav-min')) { e.preventDefault(); e.stopPropagation(); setMin(false); } }, true);
+  // a esfera da Busca abre a busca direto
+  nav.addEventListener('click', e => { if (!B.classList.contains('nav-min')) return; if (!e.target.closest('.search-tab')) { e.preventDefault(); e.stopPropagation(); } setMin(false); }, true);
 })();
+MOBILE_MQ.addEventListener('change', () => {
+  syncTabs();
+  if (!MOBILE_MQ.matches && tab === 'busca') tab = 'inicio';
+  document.body.classList.remove('nav-min'); render();
+});
 let qTimer;
 $('#q').addEventListener('input', e => {
   $('#qClear').hidden = !e.target.value;
