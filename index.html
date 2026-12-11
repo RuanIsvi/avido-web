@@ -819,9 +819,10 @@ main { touch-action: pan-y; }
 /* Player em tela cheia: capa grande sobre um fundo feito da própria capa, desfocada */
 .player .line { cursor: pointer; }
 .fullplayer { position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; background: #1c1e24;
-  transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.3,1); touch-action: pan-x; }
-.fullplayer.open { transform: none; }
-.fullplayer.dragging { transition: none; }
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.3,1), border-radius .2s; touch-action: pan-x;
+  border-radius: 34px 34px 0 0; } /* curvas no topo enquanto o player sobe ou desce, como uma folha do iOS */
+.fullplayer.open { transform: none; border-radius: 0; transition: transform .3s cubic-bezier(.2,.8,.3,1), border-radius .22s .26s; } /* encaixou: as curvas somem */
+.fullplayer.dragging { transition: border-radius .15s; border-radius: 34px 34px 0 0; } /* arrastando para fechar: as curvas voltam */
 .fp-bg { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.35); transform: scale(1.25); opacity: .95; }
 .fp-bg.none { background: radial-gradient(circle at 30% 20%, #2f6bff, #0d2a6b 55%, #061433); filter: none; }
 .fp-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,14,.30) 0%, rgba(10,10,14,.45) 55%, rgba(10,10,14,.62) 100%); }
