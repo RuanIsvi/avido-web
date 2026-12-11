@@ -317,10 +317,12 @@ body {
 }
 /* Esferas desfocadas que dão profundidade ao vidro */
 .orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.orbs i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
-.orbs i:nth-child(1) { width: 320px; height: 320px; background: var(--orb-a); top: -80px; left: -90px; }
-.orbs i:nth-child(2) { width: 280px; height: 280px; background: var(--orb-c); top: 38%; right: -110px; opacity: .4; }
-.orbs i:nth-child(3) { width: 340px; height: 340px; background: var(--orb-b); bottom: -140px; left: 20%; opacity: .45; }
+/* Luzes de fundo maiores, mais suaves e em movimento lento: a tela fica mais imersiva, como uma capa de álbum desfocada */
+.orbs i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; will-change: transform; animation: orbDrift 26s ease-in-out infinite alternate; }
+.orbs i:nth-child(1) { width: 460px; height: 460px; background: var(--orb-a); top: 14%; left: -150px; } /* a luz laranja desceu do canto para o meio da tela */
+.orbs i:nth-child(2) { width: 400px; height: 400px; background: var(--orb-c); top: 46%; right: -170px; opacity: .45; animation-duration: 32s; animation-delay: -8s; }
+.orbs i:nth-child(3) { width: 480px; height: 480px; background: var(--orb-b); bottom: -180px; left: 6%; opacity: .5; animation-duration: 38s; animation-delay: -16s; }
+@keyframes orbDrift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.08); } 100% { transform: translate(-30px, 40px) scale(.96); } }
 
 .glass {
   background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow);
