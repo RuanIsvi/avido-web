@@ -818,16 +818,16 @@ main { touch-action: pan-y; }
 
 /* Player em tela cheia: capa grande sobre um fundo feito da própria capa, desfocada */
 .player .line { cursor: pointer; }
-.fullplayer { position: fixed; inset: 0; z-index: 55; color: #fff; overflow: hidden; background: #1c1e24;
-  transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.3,1), border-radius .2s; touch-action: pan-x;
-  border-radius: 34px 34px 0 0; } /* curvas no topo enquanto o player sobe ou desce, como uma folha do iOS */
-.fullplayer.open { transform: none; border-radius: 0; transition: transform .3s cubic-bezier(.2,.8,.3,1), border-radius .22s .26s; } /* encaixou: as curvas somem */
-.fullplayer.dragging { transition: border-radius .15s; border-radius: 34px 34px 0 0; } /* arrastando para fechar: as curvas voltam */
+.fullplayer { position: fixed; inset: calc(10px + var(--sat, env(safe-area-inset-top, 0px))) 0 0; z-index: 55; /* folha: começa um pouco abaixo do topo */ color: #fff; overflow: hidden; background: #1c1e24;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.3,1), box-shadow .3s; touch-action: pan-x;
+  border-radius: 34px 34px 0 0; box-shadow: 0 0 0 100vmax transparent; } /* curvas no topo sempre, como uma folha do iOS */
+.fullplayer.open { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); } /* aberto: a tela de trás escurece na faixa de cima */
+.fullplayer.dragging { transition: none; }
 .fp-bg { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.35); transform: scale(1.25); opacity: .95; }
 .fp-bg.none { background: radial-gradient(circle at 30% 20%, #2f6bff, #0d2a6b 55%, #061433); filter: none; }
 .fp-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,14,.30) 0%, rgba(10,10,14,.45) 55%, rgba(10,10,14,.62) 100%); }
 .fp-inner { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column;
-  padding: calc(10px + var(--sat, env(safe-area-inset-top, 0px))) max(26px, var(--sar, env(safe-area-inset-right, 0px))) calc(18px + var(--sab, env(safe-area-inset-bottom, 0px))) max(26px, var(--sal, env(safe-area-inset-left, 0px))); }
+  padding: 10px max(26px, var(--sar, env(safe-area-inset-right, 0px))) calc(18px + var(--sab, env(safe-area-inset-bottom, 0px))) max(26px, var(--sal, env(safe-area-inset-left, 0px))); }
 .fp-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font: 600 12px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,255,255,.75); }
 .fp-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; }
 .fp-btn:active { background: rgba(255,255,255,.12); }
