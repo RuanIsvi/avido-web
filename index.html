@@ -725,6 +725,15 @@ nav.tabs button {
 }
 /* Ao deslizar o dedo: a seleção cresce um pouco (efeito lente do iOS) e segue o dedo sem atraso */
 nav.tabs.dragging .pill { --grow: 1.06; transition: scale .2s ease, background .2s; background: color-mix(in srgb, var(--chip) 70%, var(--text) 12%); }
+/* Celular: a seleção é um círculo no centro da aba (a pílula continua andando, só o desenho fica redondo) */
+@media (max-width: 999.98px) {
+  .tabs .pill, nav.tabs.dragging .pill { background: transparent; }
+  .tabs .pill::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; aspect-ratio: 1; transform: translateX(-50%);
+    border-radius: 50%; background: var(--chip); transition: background .2s;
+  }
+  nav.tabs.dragging .pill::before { background: color-mix(in srgb, var(--chip) 70%, var(--text) 12%); }
+}
 nav.tabs button { position: relative; z-index: 1; transition: color .2s; }
 nav.tabs button.on { color: var(--accent); }
 
