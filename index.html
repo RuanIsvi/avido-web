@@ -206,6 +206,30 @@ nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; r
 
 /* Perfil: título com o botão de Ajustes */
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Foto de perfil: imagem, GIF, emoji ou caractere */
+.av { display: grid; place-items: center; overflow: hidden; border-radius: 50%; line-height: 1; }
+.av { white-space: nowrap; letter-spacing: -.02em; }
+.av-btn .av.av-two { font-size: 25px !important; } .av-panel .av-prev.av-two { font-size: 34px !important; }
+.me-btn .av.av-two { font-size: 16px !important; } nav.tabs .nav-av .av.av-two { font-size: 10px !important; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av.av-txt { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); color: #fff; font-weight: 700; font-family: var(--font-display); }
+.av.av-emo { background: color-mix(in srgb, var(--chip) 80%, transparent); }
+.me-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.av-btn { position: relative; flex: 0 0 auto; width: 64px; height: 64px; margin-top: 6px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.av-btn .av { width: 64px; height: 64px; font-size: 28px; border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); }
+.av-btn .av.av-emo { font-size: 36px; }
+.av-btn .av-pen { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; border: 2px solid var(--bg, #fff); }
+.me-name { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.av-panel { padding: 16px 14px; margin-top: 14px; }
+.av-panel .av-prev { width: 88px; height: 88px; font-size: 38px; margin: 0 auto 12px; border: 1px solid var(--glass-line); }
+.av-panel .av-prev.av-emo { font-size: 50px; }
+.av-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-emojis button { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; background: var(--glass); border: 1px solid var(--glass-line); cursor: pointer; }
+.av-txt-row { display: flex; gap: 8px; }
+.av-txt-row input { flex: 1; min-width: 0; text-align: center; font-size: 20px; }
+nav.tabs .nav-av { display: grid; place-items: center; width: 22px; height: 22px; }
+nav.tabs .nav-av .av { width: 26px; height: 26px; font-size: 12px; }
+nav.tabs .nav-av .av.av-emo { font-size: 17px; background: transparent; }
 .page-head .head-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); margin-top: 6px; }
 
 /* Modo carro: sempre escuro, alvos grandes, pouca informação */
@@ -711,6 +735,9 @@ nav.tabs .search-tab, .me-btn { display: none; }
     border: 1px solid var(--glass-line); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
     color: #fff; font: 700 18px var(--font-display); box-shadow: var(--glass-shadow);
   }
+  .me-btn.has-av { background: none; padding: 0; overflow: hidden; }
+  .me-btn .av { width: 100%; height: 100%; font-size: 18px; }
+  .me-btn .av.av-emo { font-size: 24px; }
   body:not(.tab-busca) header.top { display: none; } /* sem faixa no topo: a transmissão para TV fica no player em tela cheia */
 }
 
@@ -1071,7 +1098,7 @@ body { overscroll-behavior-y: none; }
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
-  <button data-tab="perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
+  <button data-tab="perfil"><span class="nav-av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Perfil</button>
   <button data-tab="busca" class="search-tab" aria-label="Buscar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
   <button class="lock-btn" type="button" aria-label="Bloquear o Ávido agora" title="Bloquear agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Bloquear</button>
 </nav>
@@ -1083,6 +1110,7 @@ body { overscroll-behavior-y: none; }
 <audio id="audio" preload="none"></audio>
 <input type="file" id="fileOpml" accept=".opml,.xml,text/xml" hidden>
 <input type="file" id="fileBackup" accept=".json,application/json" hidden>
+<input type="file" id="fileAvatar" accept="image/*" hidden>
 
 <script>
 (() => {
@@ -1136,7 +1164,8 @@ const I = {
   bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
   prev: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.6v12.8a1 1 0 0 1-1.5.85l-9.3-6.4a1 1 0 0 1 0-1.7l9.3-6.4A1 1 0 0 1 19 5.6Z"/><rect x="4.4" y="5" width="2.6" height="14" rx="1"/></svg>',
   finger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a8 8 0 0 1-1.2 4.2"/><path d="M8.5 7.5A5 5 0 0 1 17 11v1.5a12 12 0 0 1-.6 3.7"/><path d="M5.6 9.4A7 7 0 0 1 6.5 6"/><path d="M5 13a14 14 0 0 0 .5 3"/><path d="M8.6 12v1.2a10 10 0 0 1-1.4 5"/><path d="M15.4 19.6c.3-.6.5-1.3.7-2"/><path d="M9.5 3.6A9 9 0 0 1 21 12v.5"/></svg>',
-  spin: '<div class="spinner" role="status" aria-label="Carregando"></div>'
+  spin: '<div class="spinner" role="status" aria-label="Carregando"></div>',
+  pen: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
 };
 
 /* ---------- Dados salvos no aparelho ---------- */
@@ -1785,6 +1814,12 @@ app.addEventListener('click', e => {
     case 'name-save': saveName(); break;
     case 'name-edit': editingName = true; render(); setTimeout(() => $('#userName')?.focus(), 50); break;
     case 'name-cancel': editingName = false; render(); break;
+    case 'avatar-edit': editingAvatar = !editingAvatar; render(); break;
+    case 'avatar-close': editingAvatar = false; render(); break;
+    case 'avatar-file': $('#fileAvatar').click(); break;
+    case 'avatar-emoji': setAvatar({ k: 'txt', v: b.dataset.v }); break;
+    case 'avatar-text': avatarFromText(); break;
+    case 'avatar-del': setAvatar(null); break;
     case 'recap': openRecap(); break;
     case 'clear-hist': openSheet('Limpar histórico?', 'Some a lista de rádios, episódios e artigos recentes. Favoritos e downloads continuam.', 'Limpar histórico', () => { S.hist = { radios: [], episodes: [], articles: [] }; S.histClear = Date.now(); save(); render(); toast('Histórico limpo'); }); break;
     case 'feed-cat': if (Date.now() - longPressAt < 600) break; feedCat = b.dataset.cat; feedSrc = null; addingCat = false; render(); window.scrollTo({ top: 0 }); break;
@@ -2015,6 +2050,67 @@ function saveName() {
   if (!v) { toast('Digite como você quer ser chamado'); return; }
   S.name = v; editingName = false; save(); render(); toast(`Prazer, ${v}!`);
 }
+/* Foto do perfil: { k: 'img', v: dataURL } (imagem ou GIF) ou { k: 'txt', v: emoji/caractere } */
+let editingAvatar = false;
+const AV_GIF_MAX = 400 * 1024; // GIF fica como veio (para continuar animado), então tem limite de tamanho por causa da sincronização
+const AV_EMOJIS = ['🦌', '🎧', '📻', '🎙️', '🌈', '✨', '🔥', '💜', '🌙', '☕', '🐱', '🐶', '🌻', '🎵', '😎', '🤓'];
+const graphemes = t => { try { return Array.from(new Intl.Segmenter('pt', { granularity: 'grapheme' }).segment(t), x => x.segment); } catch (e) { return Array.from(t); } };
+const isEmoji = t => { try { return /\p{Extended_Pictographic}/u.test(t); } catch (e) { return false; } };
+function avatarHTML() {
+  const a = S.avatar;
+  if (a && a.k === 'img' && a.v) return `<span class="av"><img src="${esc(a.v)}" alt=""></span>`;
+  if (a && a.k === 'txt' && a.v) return `<span class="av ${isEmoji(a.v) ? 'av-emo' : 'av-txt'}${graphemes(a.v).length > 1 ? ' av-two' : ''}">${esc(a.v)}</span>`;
+  return `<span class="av av-txt">${esc(((S.name || '').trim()[0] || '?').toUpperCase())}</span>`;
+}
+function avatarPanel() {
+  const a = S.avatar, txt = a && a.k === 'txt' ? a.v : '';
+  return `<div class="panel glass av-panel"><div class="form">
+    <div class="av-prev-wrap">${avatarHTML().replace('class="av', 'class="av av-prev')}</div>
+    <div class="row"><button class="btn primary" data-act="avatar-file">Escolher imagem ou GIF</button></div>
+    <p class="hint">Imagens são recortadas em quadrado. GIFs continuam animados (até 400 KB).</p>
+    <span class="lbl">Emoji ou caractere</span>
+    <div class="av-txt-row"><input id="avText" maxlength="16" placeholder="😀 ou A" value="${esc(txt)}" enterkeyhint="done" autocomplete="off" spellcheck="false"><button class="btn" data-act="avatar-text">Usar</button></div>
+    <div class="av-emojis">${AV_EMOJIS.map(e => `<button data-act="avatar-emoji" data-v="${e}" aria-label="Usar ${e}">${e}</button>`).join('')}</div>
+    <div class="row">${a ? '<button class="btn" data-act="avatar-del">Remover foto</button>' : ''}<button class="btn" data-act="avatar-close">Pronto</button></div>
+  </div></div>`;
+}
+function setAvatar(a) {
+  S.avatar = a; save(); updateNavAvatar(); render();
+  toast(a ? 'Foto do perfil atualizada' : 'Foto do perfil removida');
+}
+function avatarFromText() {
+  const v = graphemes(($('#avText')?.value || '').trim()).slice(0, 2).join('');
+  if (!v) { toast('Digite um emoji ou um caractere'); return; }
+  setAvatar({ k: 'txt', v });
+}
+function updateNavAvatar() {
+  const el = $('nav.tabs button[data-tab="perfil"] .nav-av');
+  if (!el) return;
+  if (!el.dataset.icon) el.dataset.icon = el.innerHTML;
+  el.innerHTML = S.avatar ? avatarHTML() : el.dataset.icon;
+}
+const readAsDataURL = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+async function avatarFromFile(f) {
+  if (!f || !/^image\//.test(f.type)) { toast('Escolha uma imagem ou um GIF'); return; }
+  if (f.type === 'image/gif') {
+    if (f.size > AV_GIF_MAX) { toast('Esse GIF é grande demais. Escolha um de até 400 KB.'); return; }
+    setAvatar({ k: 'img', v: await readAsDataURL(f) }); return;
+  }
+  // Imagem comum: recorta no centro e reduz para 320×320, para ficar leve no aparelho e na sincronização
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const side = Math.min(img.naturalWidth, img.naturalHeight), N = Math.min(320, side) || 320;
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, N, N);
+    let v = c.toDataURL('image/webp', 0.86);
+    if (!v.startsWith('data:image/webp')) v = c.toDataURL('image/jpeg', 0.86);
+    setAvatar({ k: 'img', v });
+  } catch (e) { toast('Não consegui abrir essa imagem'); }
+  finally { URL.revokeObjectURL(url); }
+}
+$('#fileAvatar').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; await avatarFromFile(f); });
+updateNavAvatar();
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 const goBtn = (label, t) => `<button class="btn" data-act="goto" data-tab="${t}">${label}</button>`;
 // Baixados agrupados por podcast
@@ -2099,7 +2195,7 @@ async function viewInicio(token) {
   const ask = !S.name || editingName;
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
-    : `<div class="page-head"><h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1><button class="me-btn" data-act="goto" data-tab="perfil" aria-label="Abrir o perfil" title="Perfil">${esc((S.name.trim()[0] || '?').toUpperCase())}</button></div>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
+    : `<div class="page-head"><h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1><button class="me-btn${S.avatar ? ' has-av' : ''}" data-act="goto" data-tab="perfil" aria-label="Abrir o perfil" title="Perfil">${S.avatar ? avatarHTML() : esc((S.name.trim()[0] || '?').toUpperCase())}</button></div>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
   const upNext = S.queue.length ? `<section><h2 class="sec">A seguir <button class="btn link" data-act="open-queue">Ver fila (${S.queue.length})</button></h2>${listPanel(S.queue.slice(0, 3).map(e =>
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
@@ -2448,7 +2544,7 @@ function viewEu() {
   const tiles = (arr, act, pre) => arr.length ? `<div class="shelf">${arr.map(x => `<button class="tile" data-act="${act}" data-key="${pre}:${esc(x.id)}"><div class="art">${artHTML(x.img, x.name)}</div><span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
   if (perfilSub === 'ajustes' && q) perfilSub = null; // buscar nos favoritos volta para o Perfil
   if (perfilSub === 'ajustes') return viewAjustes();
-  paint(`<div class="page-head"><h1 class="page">Perfil</h1><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${q ? '' : recapCardHTML()}${installBanner()}
+  paint(`<div class="page-head"><div class="me-head"><button class="av-btn" data-act="avatar-edit" aria-label="Mudar a foto do perfil" title="Mudar a foto do perfil">${avatarHTML()}<span class="av-pen">${I.pen}</span></button><div style="min-width:0"><h1 class="page">Perfil</h1>${S.name ? `<span class="me-name">${esc(S.name)}</span>` : ''}</div></div><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${editingAvatar && !q ? avatarPanel() : ''}${q ? '' : recapCardHTML()}${installBanner()}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>`);
@@ -2526,7 +2622,7 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', avatar: S.avatar || null, proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue });
 // Recentes no backup: sem o texto dos artigos (fica pesado); só título, link e site
 function histBackup() {
   return { radios: S.hist.radios, episodes: S.hist.episodes,
@@ -2538,6 +2634,7 @@ function mergeBackup(d) {
   merge(S.radios, d.radios, 'id'); merge(S.podcasts, d.podcasts, 'id'); merge(S.feeds, d.feeds, 'url');
   S.cats = S.cats || []; (d.cats || []).forEach(c => { if (!S.cats.includes(c)) S.cats.push(c); });
   if (!S.name && d.name) S.name = d.name;
+  if (!S.avatar && d.avatar && (d.avatar.k === 'img' || d.avatar.k === 'txt')) S.avatar = d.avatar;
   // Recentes: junta os dois lados; no mesmo item vale o que foi tocado/lido por último
   if (d.hist && typeof d.hist === 'object') [['radios', 'id'], ['episodes', 'id'], ['articles', 'link']].forEach(([list, k]) => {
     const inc = Array.isArray(d.hist[list]) ? d.hist[list].filter(x => x && x[k]) : [];
@@ -2723,6 +2820,7 @@ function syEntries() {
   S.hist.articles.forEach(a => { E['ha:' + a.link] = { title: a.title, link: a.link, source: a.source, t: a.t, at: a.at }; });
   if (S.histClear) E['x:histClear'] = S.histClear;
   if (S.name) E['x:name'] = S.name;
+  E['x:avatar'] = S.avatar || null;
   E['x:queue'] = S.queue;
   if (S.last && S.last.url) { const l = Object.assign({}, S.last); delete l.src; E['x:last'] = l; }
   Object.entries(S.epSort || {}).forEach(([k, v]) => { E['s:' + k] = v; });
@@ -2793,6 +2891,7 @@ function syncApply(E, applied) {
   S.hist = { radios: hist('hr:', S.hist.radios, 'id'), episodes: hist('he:', S.hist.episodes, 'id'),
     articles: hist('ha:', S.hist.articles, 'link').map(a => { const o = oldArt.get(a.link); return o && o.text && !a.text ? Object.assign({}, a, { text: o.text, html: o.html }) : a; }) };
   if (applied.has('x:name')) S.name = E['x:name'] || '';
+  if (applied.has('x:avatar')) { S.avatar = E['x:avatar'] || null; updateNavAvatar(); }
   if (applied.has('x:queue') && Array.isArray(E['x:queue'])) { S.queue = E['x:queue']; setTimeout(queueChanged, 0); }
   S.epSort = {}; S.epOrder = {};
   Object.keys(E).forEach(k => { if (k.startsWith('s:')) S.epSort[k.slice(2)] = E[k]; else if (k.startsWith('eo:')) S.epOrder[k.slice(3)] = E[k]; });
@@ -3771,7 +3870,7 @@ app.addEventListener('change', e => {
   else if (id === 'rfOnline') rfSet({ online: e.target.checked, city: ($('#rfCity') || {}).value || '' });
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rfCity') { e.preventDefault(); rfSet({ city: e.target.value }); } });
-app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'avText') avatarFromText(); if (e.key === 'Enter' && e.target.id === 'userName') saveName(); if (e.key === 'Enter' && e.target.id === 'newCat') createCategory(); if (e.key === 'Escape' && addingCat) { addingCat = false; render(); } });
 
 /* ---------- Chromecast (Google Cast) ---------- */
 let castCtx = null, castPlayer = null, castCtrl = null, castSavedAt = 0, castLast = { t: 0, d: 0 };
