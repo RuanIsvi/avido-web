@@ -1000,6 +1000,18 @@ body { overscroll-behavior-y: none; }
   .sheet { margin-bottom: 24px; }
 }
 
+/* Computador (PC): seleção redonda em todos os ícones da barra lateral e Perfil só com a foto, sem o rótulo */
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  nav.tabs > button:not(.home-btn) { flex: 0 0 auto; align-self: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; align-content: center; }
+  nav.tabs > button:not(.home-btn):hover:not(.on) { background: color-mix(in srgb, var(--chip) 60%, transparent); }
+  nav.tabs button[data-tab="perfil"] { font-size: 0; }
+  nav.tabs button[data-tab="perfil"] .nav-av { margin: 0; width: 40px; height: 40px; }
+  nav.tabs button[data-tab="perfil"] .nav-av .av { width: 40px; height: 40px; font-size: 17px; }
+  nav.tabs button[data-tab="perfil"] .nav-av .av.av-emo { font-size: 24px; }
+  nav.tabs button[data-tab="perfil"] .nav-av .av.av-two { font-size: 15px !important; }
+  nav.tabs button[data-tab="perfil"].on .nav-av .av { box-shadow: var(--glass-shadow); transform: none; }
+}
+
 /* Computador: rádios (favoritas e populares) e podcasts em blocos */
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
   .panel.card-grid {
@@ -1101,7 +1113,7 @@ body { overscroll-behavior-y: none; }
   <button data-tab="podcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
   <button class="vid-btn" data-tab="video" type="button" aria-label="Vídeo do YouTube" title="Vídeo do YouTube (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>Vídeo</button>
   <button class="vid-btn mus-btn" data-tab="musica" type="button" aria-label="Música" title="Música (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Música</button>
-  <button data-tab="perfil"><span class="nav-av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Perfil</button>
+  <button data-tab="perfil" aria-label="Perfil" title="Perfil"><span class="nav-av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Perfil</button>
   <button data-tab="busca" class="search-tab" aria-label="Buscar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
   <button class="lock-btn" type="button" aria-label="Bloquear o Ávido agora" title="Bloquear agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>Bloquear</button>
 </nav>
