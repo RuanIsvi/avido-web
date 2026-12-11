@@ -654,12 +654,15 @@ body.reading { overflow: hidden; }
 google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointer; --disconnected-color: var(--muted); --connected-color: var(--accent); }
 /* Chromecast no topo (celular): ao lado da busca, só quando há aparelho na rede */
 .top-cast { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
-.top-cast[hidden] { display: none; }
+.top-cast, .top-cast[hidden] { display: none !important; } /* Chromecast/DLNA saiu do topo: agora fica discreto no player em tela cheia */
 .top-cast google-cast-launcher { width: 22px; height: 22px; }
 /* APK: botão de TV na rede (DLNA e Roku) no lugar do Chromecast */
 .tv-btn { width: 40px; height: 40px; border: 0; padding: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .tv-btn.on { color: var(--accent); }
-.fp-cast .tv-btn { color: #fff; }
+.fp-cast { opacity: .72; transition: opacity .2s; } /* discreto, como o AirPlay no iOS */
+.fp-cast:hover, .fp-cast:has(.on) { opacity: 1; }
+.fp-cast .tv-btn { color: #fff; width: 36px; height: 36px; }
+.fp-cast .tv-btn svg { width: 20px; height: 20px; }
 .fp-cast .tv-btn.on { color: #8fc1ff; }
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) { .top-cast { display: none !important; } }
 .cast-on { display: inline-flex; color: var(--accent); margin-right: 5px; vertical-align: -2px; }
@@ -708,9 +711,7 @@ nav.tabs .search-tab, .me-btn { display: none; }
     border: 1px solid var(--glass-line); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
     color: #fff; font: 700 18px var(--font-display); box-shadow: var(--glass-shadow);
   }
-  body:not(.tab-busca) header.top .search { display: none; }
-  body:not(.tab-busca) header.top { justify-content: flex-end; }
-  body:not(.tab-busca) header.top:not(:has(#topCast:not([hidden]))) { display: none; }
+  body:not(.tab-busca) header.top { display: none; } /* sem faixa no topo: a transmissão para TV fica no player em tela cheia */
 }
 
 /* Ao rolar (celular): a barra se desfaz em duas esferas — à esquerda a aba atual, à direita a Busca (sempre) —
@@ -834,7 +835,7 @@ main { touch-action: pan-y; }
 .fp-top > span:nth-child(2) { justify-self: center; }
 .fp-end { justify-self: end; display: flex; align-items: center; }
 .fp-end .fp-cast:not([hidden]) { width: 44px; height: 44px; }
-.fp-cast google-cast-launcher { --disconnected-color: #fff; --connected-color: #8fc1ff; width: 24px; height: 24px; }
+.fp-cast google-cast-launcher { --disconnected-color: #fff; --connected-color: #8fc1ff; width: 21px; height: 21px; }
 .fp-artwrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px 0; }
 .fp-art { width: min(100%, 46vh); aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); background: rgba(255,255,255,.08);
   display: grid; place-items: center; font: 700 64px var(--font-display); color: #fff; transition: transform .35s cubic-bezier(.2,.8,.3,1); }
