@@ -635,7 +635,7 @@ body.reading { overflow: hidden; }
 .player .p-line { position: absolute; top: 0; left: 34px; right: 34px; height: 2px; border-radius: 2px; pointer-events: none; overflow: hidden; }
 .player .p-line i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 2px; background: var(--accent); transition: width .5s linear, opacity .3s; }
 :root[data-pride] .player .p-line i { background: var(--pride); background-size: calc(100% / max(var(--p, 1), .01)) 100%; }
-.player.live .p-line i { width: 100%; animation: pLive 2.4s ease-in-out infinite; }
+.player.is-live .p-line i { width: 100%; animation: pLive 2.4s ease-in-out infinite; }
 .player.paused .p-line i { opacity: .35; animation: none; }
 @keyframes pLive { 50% { opacity: .45; } }
 /* Botão de tocar como no print: só o ícone, sem círculo */
@@ -1258,7 +1258,7 @@ function renderPlayer() {
   $('#pSub').innerHTML = device ? `<span class="cast-on">${I.cast}</span>Transmitindo para ${esc(device)}` : (live ? `<span class="live ${paused ? '' : 'on'}"></span>Ao vivo · ` : '') + (live && songNow() ? `<span class="song">${esc(songLine(songNow()))}</span>` : esc(now.sub || ''));
   $('#pToggle').innerHTML = paused ? I.play : I.pause;
   $('#pProg').hidden = live;
-  p.classList.toggle('live', live); p.classList.toggle('paused', !!paused);
+  p.classList.toggle('is-live', live); p.classList.toggle('paused', !!paused);
   const favId = live ? now.id : now.pod && now.pod.id;
   const on = favId && isFav(live ? 'radio' : 'podcast', favId);
   $('#pFav').innerHTML = I.heart(on); $('#pFav').classList.toggle('fav-on', !!on);
