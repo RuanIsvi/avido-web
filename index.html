@@ -1887,7 +1887,8 @@ let renderToken = 0;
 function render() {
   const token = ++renderToken;
   registry.clear();
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === navTab(tab)));
+  const lit = tab === 'video' || tab === 'musica' ? tab : navTab(tab); // Vídeo e Música (só no computador) acendem o próprio botão
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === lit));
   setPill(tabIdx(tab));
   document.body.classList.toggle('tab-busca', tab === 'busca');
   $('#q').placeholder = placeholders[tab];
