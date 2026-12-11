@@ -64,6 +64,7 @@
 @media (prefers-color-scheme: dark) { :root[data-pride]:not([data-theme="light"]) { --accent: #c77dff; --accent-2: #e2b6ff; --chip: rgba(199,125,255,.16); --orb-a: #7a3d00; --orb-b: #1c2f6e; --orb-c: #6e0a24; } }
 :root[data-pride][data-theme="dark"] { --accent: #c77dff; --accent-2: #e2b6ff; --chip: rgba(199,125,255,.16); --orb-a: #7a3d00; --orb-b: #1c2f6e; --orb-c: #6e0a24; }
 :root[data-pride] .orbs i:nth-child(2) { background: #008026; }
+:root { --orb-d: var(--orb-a); } :root[data-pride] { --orb-d: #008026; }
 :root[data-pride] header.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pride); opacity: .9; }
 :root[data-pride] nav.tabs::after { content: ""; position: absolute; left: 34px; right: 34px; top: 0; height: 2px; border-radius: 2px; background: var(--pride); opacity: .85; pointer-events: none; }
 :root[data-pride] .nav-logo { box-shadow: 0 0 0 2px transparent, 0 4px 14px rgba(115,41,130,.35); }
@@ -349,6 +350,9 @@ body {
 .orbs i:nth-child(1) { width: 460px; height: 460px; background: var(--orb-a); top: 14%; left: -150px; } /* a luz laranja desceu do canto para o meio da tela */
 .orbs i:nth-child(2) { width: 400px; height: 400px; background: var(--orb-c); top: 46%; right: -170px; opacity: .45; animation-duration: 32s; animation-delay: -8s; }
 .orbs i:nth-child(3) { width: 480px; height: 480px; background: var(--orb-b); bottom: -180px; left: 6%; opacity: .5; animation-duration: 38s; animation-delay: -16s; }
+/* Luzes animadas: cada luz aparece devagar num ponto da tela, fica um tempo e some, para surgir em outro lugar */
+.orbs.orbs-live i { transition: opacity var(--fade, 5s) ease-in-out; will-change: transform, opacity; }
+.orbs.orbs-live i.off { transition: none; }
 @keyframes orbDrift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.08); } 100% { transform: translate(-30px, 40px) scale(.96); } }
 
 .glass {
@@ -1874,6 +1878,7 @@ app.addEventListener('click', e => {
     case 'settings-back': perfilSub = null; render(); window.scrollTo({ top: 0 }); break;
     case 'quick-lock': quickLock(); break;
     case 'season-toggle': setSeasonOff(!seasonOff); break;
+    case 'orbs-toggle': setOrbs(!orbsOn()); render(); toast(orbsOn() ? 'Luzes animadas ligadas' : 'Luzes animadas desligadas'); break;
     case 'lk-bio': bioToggle(b); break;
     case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
     case 'ep-notify': setEpNotify(!S.epNotify); break;
@@ -2602,6 +2607,9 @@ function viewAjustes() {
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p>
     <div class="panel glass" style="padding:14px;margin-top:12px"><div class="form">
+      <label class="check"><input type="checkbox" data-act="orbs-toggle" ${orbsOn() ? 'checked' : ''}> Luzes animadas no fundo</label>
+      <p class="hint">${orbsOn() ? 'As luzes desfocadas aparecem e somem devagar em pontos diferentes da tela.' : 'Desligadas: as luzes ficam paradas nos lugares de sempre.'}</p>
+      <div class="divider"></div>
       <label class="check"><input type="checkbox" data-act="season-toggle" ${seasonOff ? '' : 'checked'}> Temas de época</label>
       <p class="hint">${seasonOff ? 'Desligados: o Ávido fica com as cores de sempre o ano todo.' : seasonNow ? `Agora: ${esc(seasonNow.nome)}, até ${esc(new Date(seasonNow.fim + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))}.` : 'Natal, Réveillon, Carnaval e Páscoa enfeitam o app nas datas certas.'}</p>
     </div></div></section>
@@ -3185,6 +3193,43 @@ function pickSeason() {
   const hit = cal.find(x => x && SEASONS[x.tema] && x.inicio <= today && today <= x.fim);
   return hit ? Object.assign({}, SEASONS[hit.tema], hit, { msg: hit.mensagem || SEASONS[hit.tema].msg }) : null;
 }
+/* ---------- Luzes de fundo animadas (dá para desligar em Ajustes > Aparência; vale só para este aparelho) ---------- */
+const ORBS_KEY = 'avido.orbsLive';
+const orbsOn = () => { const v = lsGet(ORBS_KEY); return v === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; };
+const orbLive = { timers: [], extra: [] };
+function setOrbs(on) { try { localStorage.setItem(ORBS_KEY, on ? '1' : '0'); } catch (e) {} startOrbs(); }
+function startOrbs() {
+  const box = document.querySelector('.orbs'); if (!box) return;
+  orbLive.timers.forEach(clearTimeout); orbLive.timers = [];
+  orbLive.extra.forEach(x => x.remove()); orbLive.extra = [];
+  box.querySelectorAll('i').forEach(i => { i.removeAttribute('style'); i.classList.remove('off'); });
+  box.classList.remove('orbs-live');
+  if (!orbsOn()) return;
+  // Mais duas luzes além das três de sempre: com as idas e vindas, quase sempre há três acesas
+  for (let k = 0; k < 2; k++) { const i = document.createElement('i'); box.appendChild(i); orbLive.extra.push(i); }
+  box.classList.add('orbs-live');
+  const R = (a, b) => a + Math.random() * (b - a), cores = ['a', 'b', 'c', 'd'];
+  const later = (fn, ms) => orbLive.timers.push(setTimeout(fn, ms));
+  const cycle = i => {
+    if (document.hidden) { later(() => cycle(i), 3000); return; } // com o app em segundo plano, espera
+    const vw = innerWidth, vh = innerHeight, big = Math.min(560, Math.max(vw, vh) * .9), size = R(.55, 1) * big;
+    const fade = R(4, 7);
+    i.classList.add('off');
+    Object.assign(i.style, { opacity: '0', width: size + 'px', height: size + 'px', left: R(-size * .45, vw - size * .55) + 'px', top: R(-size * .45, vh - size * .55) + 'px',
+      right: 'auto', bottom: 'auto', background: `var(--orb-${cores[Math.floor(Math.random() * cores.length)]})`, animationDelay: -R(0, 30) + 's' });
+    i.style.setProperty('--fade', fade + 's');
+    void i.offsetWidth; i.classList.remove('off');
+    i.style.opacity = R(.38, .6).toFixed(2);              // aparece
+    later(() => { i.style.opacity = '0'; later(() => cycle(i), fade * 1000 + R(500, 2500)); }, fade * 1000 + R(4000, 9000)); // fica e some
+  };
+  [...box.querySelectorAll('i')].forEach((i, n) => {
+    if (n < 3) { // as três de sempre começam acesas no lugar de costume e depois passam a andar
+      later(() => { i.style.setProperty('--fade', '5s'); i.style.opacity = '0'; later(() => cycle(i), 5500); }, 3000 + n * 4500);
+    } else { i.style.opacity = '0'; later(() => cycle(i), 800 + (n - 3) * 3500); }
+  });
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => { if (lsGet(ORBS_KEY) === null) startOrbs(); });
+startOrbs();
 function buildFx(tema) {
   let fx = document.querySelector('.season-fx');
   if (!tema) { if (fx) fx.remove(); return; }
