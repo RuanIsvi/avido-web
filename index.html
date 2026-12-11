@@ -210,7 +210,7 @@ nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; r
 .av { display: grid; place-items: center; overflow: hidden; border-radius: 50%; line-height: 1; }
 .av { white-space: nowrap; letter-spacing: -.02em; }
 .av-btn .av.av-two { font-size: 25px !important; } .av-panel .av-prev.av-two { font-size: 34px !important; }
-.me-btn .av.av-two { font-size: 16px !important; } nav.tabs .nav-av .av.av-two { font-size: 10px !important; }
+.me-btn .av.av-two { font-size: 16px !important; } nav.tabs .nav-av .av.av-two { font-size: 12px !important; }
 .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .av.av-txt { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); color: #fff; font-weight: 700; font-family: var(--font-display); }
 .av.av-emo { background: color-mix(in srgb, var(--chip) 80%, transparent); }
@@ -227,9 +227,12 @@ nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; r
 .av-emojis button { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; background: var(--glass); border: 1px solid var(--glass-line); cursor: pointer; }
 .av-txt-row { display: flex; gap: 8px; }
 .av-txt-row input { flex: 1; min-width: 0; text-align: center; font-size: 20px; }
-nav.tabs .nav-av { display: grid; place-items: center; width: 22px; height: 22px; }
-nav.tabs .nav-av .av { width: 26px; height: 26px; font-size: 12px; }
-nav.tabs .nav-av .av.av-emo { font-size: 17px; background: transparent; }
+/* Computador: o ícone do Perfil na barra lateral é o mesmo botão redondo do celular (foto, emoji ou inicial) */
+nav.tabs .nav-av { display: grid; place-items: center; width: 22px; height: 22px; overflow: visible; }
+nav.tabs .nav-av .av { flex: 0 0 auto; width: 32px; height: 32px; font-size: 14px; border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); transition: box-shadow .2s, transform .2s; }
+nav.tabs .nav-av .av.av-emo { font-size: 19px; }
+nav.tabs button[data-tab="perfil"] .nav-av { margin-bottom: 5px; }
+nav.tabs button[data-tab="perfil"].on .nav-av .av { box-shadow: 0 0 0 2px var(--accent), var(--glass-shadow); transform: scale(1.06); }
 .page-head .head-btn { width: 44px; height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); margin-top: 6px; }
 
 /* Modo carro: sempre escuro, alvos grandes, pouca informação */
@@ -2048,7 +2051,7 @@ let editingName = false;
 function saveName() {
   const v = ($('#userName')?.value || '').trim().replace(/\s+/g, ' ');
   if (!v) { toast('Digite como você quer ser chamado'); return; }
-  S.name = v; editingName = false; save(); render(); toast(`Prazer, ${v}!`);
+  S.name = v; editingName = false; save(); updateNavAvatar(); render(); toast(`Prazer, ${v}!`);
 }
 /* Foto do perfil: { k: 'img', v: dataURL } (imagem ou GIF) ou { k: 'txt', v: emoji/caractere } */
 let editingAvatar = false;
@@ -2087,7 +2090,7 @@ function updateNavAvatar() {
   const el = $('nav.tabs button[data-tab="perfil"] .nav-av');
   if (!el) return;
   if (!el.dataset.icon) el.dataset.icon = el.innerHTML;
-  el.innerHTML = S.avatar ? avatarHTML() : el.dataset.icon;
+  el.innerHTML = avatarHTML(); // sem foto: a inicial do nome, como no celular
 }
 const readAsDataURL = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
 async function avatarFromFile(f) {
@@ -2890,7 +2893,7 @@ function syncApply(E, applied) {
   const oldArt = new Map(S.hist.articles.map(a => [a.link, a]));
   S.hist = { radios: hist('hr:', S.hist.radios, 'id'), episodes: hist('he:', S.hist.episodes, 'id'),
     articles: hist('ha:', S.hist.articles, 'link').map(a => { const o = oldArt.get(a.link); return o && o.text && !a.text ? Object.assign({}, a, { text: o.text, html: o.html }) : a; }) };
-  if (applied.has('x:name')) S.name = E['x:name'] || '';
+  if (applied.has('x:name')) { S.name = E['x:name'] || ''; updateNavAvatar(); }
   if (applied.has('x:avatar')) { S.avatar = E['x:avatar'] || null; updateNavAvatar(); }
   if (applied.has('x:queue') && Array.isArray(E['x:queue'])) { S.queue = E['x:queue']; setTimeout(queueChanged, 0); }
   S.epSort = {}; S.epOrder = {};
