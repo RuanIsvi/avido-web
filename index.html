@@ -384,6 +384,9 @@ h2.sec button { font: 600 12px var(--font-body); text-transform: none; letter-sp
 }
 .item .art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
 .item .meta { flex: 1; min-width: 0; cursor: pointer; }
+.sh-list .item { padding-block: 6px; }
+.sh-list .sh-ico { width: 36px; height: 36px; display: grid; place-items: center; color: var(--muted); background: var(--chip); border-radius: 50%; }
+.sh-list .meta strong { font-weight: 600; }
 .item .meta strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .item .meta small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .acts { display: flex; gap: 4px; flex: 0 0 auto; }
@@ -1731,6 +1734,7 @@ function openQueue() {
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.news')) { e.preventDefault(); e.target.click(); } });
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  if (tab === 'busca' && query.trim() && !b.dataset.act.startsWith('sh-')) shAdd(query); // tocou num resultado: guarda a pesquisa
   const d = registry.get(b.dataset.key);
   switch (b.dataset.act) {
     case 'play-radio': playItem({ kind: 'radio', id: d.id, name: d.name, sub: d.sub, url: d.url, img: d.img }); break;
@@ -1766,6 +1770,9 @@ app.addEventListener('click', e => {
     case 'import-opml': $('#fileOpml').click(); break;
     case 'del-feed': S.feeds = S.feeds.filter(f => f.url !== b.dataset.url); save(); render(); toast('Feed removido'); break;
     case 'goto': goTab(b.dataset.tab); break;
+    case 'sh-go': { const q = shGet()[+b.dataset.i]; if (!q) break; shAdd(q); $('#q').value = q; $('#qClear').hidden = false; query = q; render(); window.scrollTo({ top: 0 }); break; }
+    case 'sh-del': { const l = shGet(); l.splice(+b.dataset.i, 1); shSet(l); render(); break; }
+    case 'sh-clear': shSet([]); render(); break;
     case 'install-hide': S.installHide = true; save(); render(); break;
     case 'install': if (installPrompt) { installPrompt.prompt(); installPrompt.userChoice.finally(() => { installPrompt = null; render(); }); } break;
     case 'wipe': openSheet('Apagar todos os dados?', 'Favoritos, feeds, categorias, histórico, downloads, nome e a conexão com o GitHub saem deste aparelho. O backup no seu GitHub não é apagado.', 'Apagar tudo', wipeAll); break;
@@ -2027,9 +2034,21 @@ function viewDlPod() {
     <button class="btn link" data-act="dl-del-pod">Apagar os ${eps.length} downloads deste podcast</button>`);
   return true;
 }
+// Histórico da Busca: últimas pesquisas, guardadas neste aparelho
+const SH_KEY = 'avido.searchHist';
+const shGet = () => { try { return JSON.parse(localStorage.getItem(SH_KEY)) || []; } catch (e) { return []; } };
+const shSet = l => { try { localStorage.setItem(SH_KEY, JSON.stringify(l)); } catch (e) {} };
+function shAdd(raw) {
+  const q = (raw || '').trim().replace(/\s+/g, ' '); if (q.length < 2) return;
+  shSet([q, ...shGet().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 12));
+}
 async function viewBusca(token) {
   if (query.trim()) return viewInicio(token);
-  paint(`<h1 class="page">Buscar</h1><p class="hint">Procure rádios, podcasts, notícias dos seus feeds ou sites novos para seguir no Feed.</p>`);
+  const hist = shGet();
+  const icon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`;
+  const list = hist.length ? `<section><h2 class="sec">Pesquisas recentes <button class="btn link" data-act="sh-clear">Limpar</button></h2><div class="panel glass sh-list">${hist.map((q, i) =>
+    `<div class="item"><div class="art sh-ico">${icon}</div><div class="meta" data-act="sh-go" data-i="${i}"><strong>${esc(q)}</strong></div><div class="acts"><button class="icon-btn" data-act="sh-del" data-i="${i}" aria-label="Apagar “${esc(q)}” do histórico">✕</button></div></div>`).join('')}</div></section>` : '';
+  paint(`<h1 class="page">Buscar</h1>${list || '<p class="hint">Procure rádios, podcasts, notícias dos seus feeds ou sites novos para seguir no Feed.</p>'}`);
 }
 async function viewInicio(token) {
   if (dlPod && !query.trim() && viewDlPod()) return;
@@ -5057,7 +5076,7 @@ $('#q').addEventListener('input', e => {
   if (tab === 'video' || tab === 'musica') return; // aqui a barra recebe links, não filtra
   qTimer = setTimeout(() => { query = e.target.value; if (tab === 'podcast') openPod = null; render(); }, instant ? 120 : 450);
 });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'musica') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitMusic(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; openPod = null; render(); e.target.blur(); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && tab === 'musica') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitMusic(val); e.target.blur(); return; } if (e.key === 'Enter' && tab === 'video') { const val = e.target.value; e.target.value = ''; $('#qClear').hidden = true; query = ''; submitVideo(val); e.target.blur(); return; } if (e.key === 'Enter') { clearTimeout(qTimer); query = e.target.value; if (tab === 'busca') shAdd(query); openPod = null; render(); e.target.blur(); } });
 $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').hidden = true; query = ''; render(); $('#q').focus(); };
 
 /* Último áudio fica pronto no player, sem tocar sozinho */
