@@ -2606,7 +2606,7 @@ function viewAjustes() {
       ${proxyKey ? '<p class="hint">A chave fica só neste aparelho, como o token do GitHub. Ela não vai no arquivo de backup.</p>' : ''}
       <div class="row"><button class="btn primary" data-act="proxy-save">Salvar</button>${S.proxy ? '<button class="btn" data-act="proxy-clear">Remover</button>' : ''}</div>
     </div></div></section>
-    ${NATIVE ? '' : `<section><h2 class="sec">Sincronização</h2><div class="panel glass" style="padding:16px 14px">${syncPanel()}</div></section>`}
+    <section><h2 class="sec">Sincronização</h2><div class="panel glass" style="padding:16px 14px">${syncPanel()}</div></section>
     <section><h2 class="sec">Aparência</h2><div class="segment glass" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button role="radio" aria-checked="${theme === v}" class="${theme === v ? 'on' : ''}" data-act="theme" data-val="${v}">${l}</button>`).join('')}
     </div><p class="hint" style="margin-top:8px">No automático, o Ávido segue o tema do seu celular.</p>
@@ -2842,7 +2842,7 @@ try { SY = JSON.parse(localStorage.getItem(SY_KEY) || '{}') || {}; } catch (e) {
 SY = Object.assign({ code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {}, dev: '', err: '' }, SY);
 if (!SY.dev) SY.dev = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
 const syncSave = () => { try { localStorage.setItem(SY_KEY, JSON.stringify(SY)); } catch (e) {} };
-const syncOn = () => !NATIVE && !!SY.code && !!S.proxy;
+const syncOn = () => !!SY.code && !!S.proxy;
 const SY_TOMB = /^(r|p|f|c|s|eo):/;          // remoções que valem para os outros aparelhos
 const SY_HIST = /^(he|hr|ha):/;              // recentes: só os 12 últimos de cada lista
 const syHash = v => { const s = JSON.stringify(v); return s.length + '.' + shortId(s); };
@@ -2962,6 +2962,13 @@ function syncDoc() {
 }
 
 async function syncCall(method, body) {
+  const headers = { 'X-Avido-Sync': SY.code, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
+  // No APK o pedido sai pelo Android (sem as regras do navegador) e se apresenta como o Ávido da web, que o servidor já aceita
+  if (NATIVE && NHTTP) {
+    const r = await NHTTP.request({ url: S.proxy + '/sync', method, headers: { ...headers, Origin: 'https://avidoradioapp.online' }, data: body || undefined, connectTimeout: 20000, readTimeout: 30000 });
+    let data = r.data; if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+    return { status: r.status, data: data || {} };
+  }
   const r = await fetch(S.proxy + '/sync', { method, headers: { 'X-Avido-Sync': SY.code, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!body && JSON.stringify(body).length < 60000 && document.hidden });
   let data = null; try { data = await r.json(); } catch (e) {}
   return { status: r.status, data: data || {} };
@@ -3025,7 +3032,8 @@ function syncNewCode() {
   return Array.from(b, x => abc[x % abc.length]).join('').match(/.{5}/g).join('-');
 }
 const normCode = v => String(v || '').trim().toLowerCase().replace(/^.*#sync=/, '').replace(/&.*$/, '').replace(/[^a-z0-9]/g, '').replace(/(.{5})(?=.)/g, '$1-');
-const syncLink = () => `${location.origin}${location.pathname}#sync=${SY.code}&s=${encodeURIComponent(S.proxy)}${proxyKey ? '&k=' + encodeURIComponent(proxyKey) : ''}`;
+// No APK o endereço da página é interno (localhost), então o link aponta sempre para o Ávido na web
+const syncLink = () => `${NATIVE ? 'https://avidoradioapp.online/' : location.origin + location.pathname}#sync=${SY.code}&s=${encodeURIComponent(S.proxy)}${proxyKey ? '&k=' + encodeURIComponent(proxyKey) : ''}`;
 
 async function syncCreate() {
   if (!S.proxy) { toast('Configure primeiro o servidor de feeds'); return; }
@@ -3097,7 +3105,12 @@ document.addEventListener('click', async e => {
   const a = b.dataset.sync;
   if (a === 'copy') { try { await navigator.clipboard.writeText(syncLink()); toast('Link copiado'); } catch (err) { prompt('Copie o link:', syncLink()); } }
   else if (a === 'create') syncCreate();
-  else if (a === 'join') syncJoin(($('#syncCode') || {}).value || '');
+  else if (a === 'join') { // aceita o código ou o link inteiro (que também traz o servidor e a chave)
+    const v = ($('#syncCode') || {}).value || '', m = v.match(/#(sync=.*)$/);
+    if (!m) syncJoin(v);
+    else { const p = new URLSearchParams(m[1]), server = p.get('s') || '';
+      if (server && !/^https:\/\/[^\s/]+\/?$/i.test(server)) toast('Esse link de sincronização está incompleto. Copie de novo no outro aparelho.');
+      else syncJoin(p.get('sync'), server, p.get('k') || ''); } }
   else if (a === 'now') syncNow(true);
   else if (a === 'show') syncShowLink();
   else if (a === 'leave') openSheet('Desligar a sincronização?', 'Este aparelho para de receber e enviar mudanças. Tudo o que já está aqui continua guardado, e os outros aparelhos seguem sincronizados entre si.', 'Desligar', syncLeave);
@@ -3106,14 +3119,18 @@ document.addEventListener('click', async e => {
 const syncStatusHTML = () => `<span class="ok-dot${SY.err ? ' bad' : ''}"></span>${SY.err ? esc(SY.err) : SY.last ? 'Sincronizado ' + esc(ago(SY.last)) : 'Sincronizando…'}`;
 function syncPaintStatus() { const el = document.getElementById('syncStatus'); if (el) el.innerHTML = syncStatusHTML(); }
 function syncPanel() {
-  if (NATIVE) return '';
-  if (!S.proxy) return `<p class="hint">Para sincronizar, primeiro configure o <b>servidor de feeds</b> logo acima. A sincronização usa o mesmo servidor.</p>`;
+  if (!S.proxy && !SY.code) return `<p class="hint">Para sincronizar, primeiro configure o <b>servidor de feeds</b> logo acima. A sincronização usa o mesmo servidor.</p>
+    <div class="divider"></div>
+    <h3 class="sub-h">Já ativou em outro aparelho?</h3>
+    <p class="hint" style="margin-bottom:8px">Cole aqui o link de sincronização de lá. Ele já traz o servidor e a chave:</p>
+    <div class="form"><input id="syncCode" placeholder="Link de sincronização" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button class="btn" data-sync="join" style="justify-self:start">Conectar este aparelho</button></div>`;
   if (!SY.code) return `<p class="hint" style="margin-bottom:10px">Favoritos, feeds, episódios ouvidos (com o ponto onde parou), fila, histórico e preferências ficam iguais no computador e no celular.</p>
     <div class="row"><button class="btn primary" data-sync="create">Ativar sincronização</button></div>
     <div class="divider"></div>
     <h3 class="sub-h">Já ativou em outro aparelho?</h3>
-    <p class="hint" style="margin-bottom:8px">O mais fácil é abrir o link ou o QR code de lá. Ou cole o código aqui:</p>
-    <div class="form"><input id="syncCode" placeholder="xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <p class="hint" style="margin-bottom:8px">${NATIVE ? 'Copie o link de sincronização no outro aparelho e cole aqui (o código sozinho também serve):' : 'O mais fácil é abrir o link ou o QR code de lá. Ou cole o código ou o link aqui:'}</p>
+    <div class="form"><input id="syncCode" placeholder="Código ou link de sincronização" autocapitalize="off" autocomplete="off" spellcheck="false">
     <button class="btn" data-sync="join" style="justify-self:start">Conectar este aparelho</button></div>`;
   return `<div class="status-line" id="syncStatus">${syncStatusHTML()}</div>
     <div class="form">
