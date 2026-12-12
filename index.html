@@ -924,11 +924,14 @@ main { touch-action: pan-y; }
 .fp-skip:active { background: rgba(255,255,255,.12); }
 .fp-play { width: 74px; height: 74px; flex: 0 0 auto; border: 0; border-radius: 50%; background: #fff; color: #111318; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .fp-play svg { width: 30px; height: 30px; }
-.fp-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
-.fullplayer.is-live .fp-bottom { justify-content: center; } /* rádio: só o timer, centralizado sob o play */
+.fp-bottom { display: flex; justify-content: flex-start; align-items: center; gap: 10px; margin-top: 12px; } /* tudo no canto inferior esquerdo */
 .fp-chip { border: 0; border-radius: 999px; padding: 9px 14px; background: rgba(255,255,255,.16); color: #fff; font: 700 13px var(--font-body); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .fp-chip.on { background: #fff; color: #111318; }
 .fp-chip svg { width: 16px; height: 16px; }
+/* Fila e timer: só o ícone, num botão redondo do tamanho do chip */
+.fp-chip.fp-ico { position: relative; width: 38px; height: 38px; padding: 0; justify-content: center; }
+.fp-chip.fp-ico svg { width: 18px; height: 18px; }
+.fp-badge { position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #fff; color: #111318; font: 800 10.5px/17px var(--font-body); text-align: center; }
 .qsheet .qbtns .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .sheet .choice { width: 100%; text-align: left; }
 
@@ -4227,8 +4230,8 @@ function renderFull() {
       </div>
       <div class="fp-bottom">
         ${live ? '' : `<button class="fp-chip" data-fp="speed" aria-label="Velocidade">${String(S.speed || 1).replace('.', ',')}×</button>`}
-        ${live ? '' : `<button class="fp-chip ${S.queue.length ? 'on' : ''}" data-fp="queue" aria-label="Fila de reprodução">${I.queue}<span>${S.queue.length ? `Fila · ${S.queue.length}` : 'Fila'}</span></button>`}
-        <button class="fp-chip ${sleepEnd ? 'on' : ''}" data-fp="sleep" aria-label="Timer para desligar">${I.timer}<span id="fpSleep">${sleepLabel()}</span></button>
+        ${live ? '' : `<button class="fp-chip fp-ico" data-fp="queue" aria-label="Fila de reprodução${S.queue.length ? `, ${S.queue.length} na fila` : ''}" title="Fila">${I.queue}${S.queue.length ? `<b class="fp-badge" aria-hidden="true">${S.queue.length > 99 ? '99+' : S.queue.length}</b>` : ''}</button>`}
+        <button class="fp-chip fp-ico ${sleepEnd ? 'on' : ''}" id="fpSleep" data-fp="sleep" aria-label="Timer para desligar${sleepEnd ? ': faltam ' + sleepLabel() : ''}" title="${sleepEnd ? 'Faltam ' + sleepLabel() : 'Timer para desligar'}">${I.timer}</button>
       </div>
     </div>`;
   // O botão de transmitir é o mesmo do mini player: muda de lugar enquanto a tela cheia está aberta
@@ -4262,7 +4265,7 @@ function setSleep(min) {
         if (isCasting()) { if (!castPlayer.isPaused) castCtrl.playOrPause(); } else audio.pause();
         toast('Timer encerrado: a reprodução foi pausada');
       }
-      const l = $('#fpSleep'); if (l) l.textContent = sleepLabel();
+      const l = $('#fpSleep'); if (l) { const t = sleepEnd ? 'Faltam ' + sleepLabel() : 'Timer para desligar'; l.title = t; l.setAttribute('aria-label', 'Timer para desligar' + (sleepEnd ? ': faltam ' + sleepLabel() : '')); l.classList.toggle('on', !!sleepEnd); }
     }, 15000);
     toast(`O Ávido vai pausar em ${min} minutos`);
   } else toast('Timer desligado');
