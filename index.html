@@ -924,7 +924,7 @@ main { touch-action: pan-y; }
 .fp-skip:active { background: rgba(255,255,255,.12); }
 .fp-play { width: 74px; height: 74px; flex: 0 0 auto; border: 0; border-radius: 50%; background: #fff; color: #111318; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .fp-play svg { width: 30px; height: 30px; }
-.fp-bottom { display: flex; justify-content: flex-start; align-items: center; gap: 10px; margin-top: 12px; } /* tudo no canto inferior esquerdo */
+.fp-bottom { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; } /* velocidade, fila e timer juntos, no centro, sob o play */
 .fp-chip { border: 0; border-radius: 999px; padding: 9px 14px; background: rgba(255,255,255,.16); color: #fff; font: 700 13px var(--font-body); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .fp-chip.on { background: #fff; color: #111318; }
 .fp-chip svg { width: 16px; height: 16px; }
@@ -4160,8 +4160,29 @@ tvSetup();
 const full = $('#full');
 let fullOpen = false, sleepEnd = 0, sleepTimer = null;
 const cssUrl = u => String(u).replace(/["\\\n\r]/g, encodeURIComponent);
+/* No celular, atrás do player aberto fica sempre o Início (com o "Boa noite" à mostra).
+   Ao fechar, a tela volta para onde estava: aba, podcast aberto, Ajustes, busca e rolagem. */
+let fullBehind = null;
+function showHomeBehind() {
+  fullBehind = null;
+  if (!MOBILE_MQ.matches) return;
+  const y = window.scrollY;
+  if (tab === 'inicio' && !dlPod && !query.trim() && y < 4) return; // já está no topo do Início
+  fullBehind = { tab, openPod, dlPod, perfilSub, query, y };
+  tab = 'inicio'; dlPod = null; perfilSub = null; query = ''; $('#q').value = ''; $('#qClear').hidden = true;
+  render(); window.scrollTo({ top: 0 });
+  if (window.__navResync) window.__navResync();
+}
+function restoreBehind() {
+  const b = fullBehind; fullBehind = null; if (!b) return;
+  tab = b.tab; openPod = b.openPod; dlPod = b.dlPod; perfilSub = b.perfilSub; query = b.query;
+  $('#q').value = query; $('#qClear').hidden = !query;
+  render(); requestAnimationFrame(() => window.scrollTo({ top: b.y }));
+  if (window.__navResync) window.__navResync();
+}
 function openFull() {
   if (!now || fullOpen) return;
+  showHomeBehind();
   fullOpen = true; full.hidden = false; document.body.classList.add('reading');
   history.pushState({ full: 1, n: navN() }, '');
   renderFull();
@@ -4171,6 +4192,7 @@ function closeFull(fromHistory) {
   if (!fullOpen) return;
   fullOpen = false; full.classList.remove('open'); full.style.transform = '';
   if (reader.hidden) document.body.classList.remove('reading');
+  restoreBehind();
   const launcher = full.querySelector('google-cast-launcher'); if (launcher) $('#castWrap').appendChild(launcher);
   setTimeout(() => { if (!fullOpen) { full.hidden = true; full.innerHTML = ''; } }, 320);
   if (!fromHistory && history.state && history.state.full) navBack();
@@ -4315,7 +4337,7 @@ full.addEventListener('click', e => {
     case 'fav': $('#pFav').click(); break;
     case 'share': shareEpisode(); break;
     case 'queue': openQueue(); break;
-    case 'pod': { const p = now.pod; closeFull(false); setTimeout(() => { openPod = p; goTab('podcast'); render(); }, 50); break; }
+    case 'pod': { const p = now.pod; fullBehind = null; closeFull(false); setTimeout(() => { openPod = p; goTab('podcast'); render(); }, 50); break; }
     case 'speed': {
       const opts = [0.8, 1, 1.25, 1.5, 1.75, 2];
       openChoices('Velocidade', 'Vale para todos os episódios.', opts.map(v => ({ label: String(v).replace('.', ',') + '×', on: (S.speed || 1) === v, fn: () => { S.speed = v; save(); if (now && now.kind === 'episode' && !isCasting()) audio.defaultPlaybackRate = audio.playbackRate = v; renderFull(); } })));
@@ -4545,6 +4567,7 @@ if (!NATIVE) (function webBack() {
   const at = () => history.state && history.state.av;
   const isLayer = () => !!(history.state && (history.state.car || history.state.full || history.state.reader));
   let depth = 0;
+  window.__navResync = () => { depth = steps(); }; // o player troca a tela de trás sem ser um passo de navegação
   try { history.replaceState({ av: 'base' }, ''); } catch (e) {}
   // a "trava" acima da entrada inicial só é criada depois de um toque (o navegador ignora entradas criadas sem toque)
   const arm = () => { if (at() === 'base') { try { history.pushState({ av: 'guard', n: 0 }, ''); } catch (e) {} } };
