@@ -361,7 +361,11 @@ body {
 }
 
 /* Cabeçalho */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--sat, env(safe-area-inset-top, 0px)); z-index: 30; background: var(--sky-1); }
+/* Barra de status imersiva: em vez de uma faixa sólida, um véu desfocado que some aos poucos, deixando as luzes de fundo aparecerem por trás dos ícones do sistema */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: calc(var(--sat, env(safe-area-inset-top, 0px)) * 1.7); z-index: 30; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--sky-1) 70%, transparent), color-mix(in srgb, var(--sky-1) 0%, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent); mask-image: linear-gradient(to bottom, #000 50%, transparent); }
 header.top {
   position: sticky; top: var(--sat, env(safe-area-inset-top, 0px)); z-index: 20;
   padding: 12px max(16px, var(--sar, env(safe-area-inset-right, 0px))) 10px max(16px, var(--sal, env(safe-area-inset-left, 0px)));
