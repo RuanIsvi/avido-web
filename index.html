@@ -5317,11 +5317,12 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
 
 // Deslizar pela barra: o indicador segue o dedo e para na aba mais próxima
 (() => {
-  const nav = $('nav.tabs'); let sx = null, start = 0, moved = false, cur = 0;
-  nav.addEventListener('touchstart', e => { sx = e.touches[0].clientX; start = tabIdx(tab); moved = false; cur = start; }, { passive: true });
+  const nav = $('nav.tabs'); let sx = null, start = 0, moved = false, cur = 0, lx = 0, ly = 0;
+  nav.addEventListener('touchstart', e => { sx = lx = e.touches[0].clientX; ly = e.touches[0].clientY; start = tabIdx(tab); moved = false; cur = start; }, { passive: true });
   nav.addEventListener('touchmove', e => {
     if (sx == null || document.body.classList.contains('nav-min')) return;
-    const dx = e.touches[0].clientX - sx;
+    lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+    const dx = lx - sx;
     if (!moved && Math.abs(dx) < 12) return;
     moved = true; nav.classList.add('dragging');
     cur = start + dx / (nav.clientWidth / TABS.length); setPill(cur);
@@ -5333,7 +5334,10 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
     nav.querySelectorAll('button.hover').forEach(b => b.classList.remove('hover'));
     if (!moved) return;
     navDragAt = Date.now();
-    const t = Math.max(0, Math.min(TABS.length - 1, Math.round(cur)));
+    // Soltou em cima de uma aba: vai para ela. Antes valia só a distância arrastada, e um toque que escorregava
+    // um pouco voltava para a aba atual e ainda bloqueava o clique (a bolinha ia e voltava sem trocar de aba).
+    const under = document.elementFromPoint(lx, ly), ub = under && under.closest('nav.tabs button[data-tab]');
+    const t = ub && TABS.includes(ub.dataset.tab) ? TABS.indexOf(ub.dataset.tab) : Math.max(0, Math.min(TABS.length - 1, Math.round(cur)));
     if (t !== start) goTab(TABS[t]); else setPill(start);
   };
   nav.addEventListener('touchend', end); nav.addEventListener('touchcancel', end);
