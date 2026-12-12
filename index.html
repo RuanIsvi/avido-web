@@ -2964,11 +2964,12 @@ function syncDoc() {
 async function syncCall(method, body) {
   const headers = { 'X-Avido-Sync': SY.code, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
   // No APK o pedido sai pelo Android (sem as regras do navegador) e se apresenta como o Ávido da web, que o servidor já aceita
-  if (NATIVE && NHTTP) {
+  // Se der errado por esse caminho, tenta como página do APK (https://localhost), endereço liberado no servidor
+  if (NATIVE && NHTTP) try {
     const r = await NHTTP.request({ url: S.proxy + '/sync', method, headers: { ...headers, Origin: 'https://avidoradioapp.online' }, data: body || undefined, connectTimeout: 20000, readTimeout: 30000 });
     let data = r.data; if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
-    return { status: r.status, data: data || {} };
-  }
+    if (r.status !== 403) return { status: r.status, data: data || {} };
+  } catch (e) {}
   const r = await fetch(S.proxy + '/sync', { method, headers: { 'X-Avido-Sync': SY.code, ...(proxyKey ? { 'X-Avido-Chave': proxyKey } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!body && JSON.stringify(body).length < 60000 && document.hidden });
   let data = null; try { data = await r.json(); } catch (e) {}
   return { status: r.status, data: data || {} };

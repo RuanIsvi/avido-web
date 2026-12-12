@@ -10,6 +10,7 @@ const ORIGENS_PERMITIDAS = [
   'https://avidoradioapp.online',
   'https://www.avidoradioapp.online',
   'https://ruanisvi.github.io',
+  'https://localhost', // APK do Ávido (é o endereço interno da página dentro do app)
 ];
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024;       // 5 MB por feed ou página
