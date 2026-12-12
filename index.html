@@ -4160,24 +4160,20 @@ tvSetup();
 const full = $('#full');
 let fullOpen = false, sleepEnd = 0, sleepTimer = null;
 const cssUrl = u => String(u).replace(/["\\\n\r]/g, encodeURIComponent);
-/* No celular, atrás do player aberto fica sempre o Início (com o "Boa noite" à mostra).
-   Ao fechar, a tela volta para onde estava: aba, podcast aberto, Ajustes, busca e rolagem. */
+/* No celular, abrir o player leva a tela de trás para o topo do Início (com o "Boa noite" à mostra),
+   e ela continua lá ao fechar: assim, ao deslizar o player para baixo, não parece que o app pulou de tela. */
 let fullBehind = null;
 function showHomeBehind() {
   fullBehind = null;
   if (!MOBILE_MQ.matches) return;
-  const y = window.scrollY;
-  if (tab === 'inicio' && !dlPod && !query.trim() && y < 4) return; // já está no topo do Início
-  fullBehind = { tab, openPod, dlPod, perfilSub, query, y };
+  if (tab === 'inicio' && !dlPod && !query.trim() && window.scrollY < 4) return; // já está no topo do Início
+  fullBehind = true;
   tab = 'inicio'; dlPod = null; perfilSub = null; query = ''; $('#q').value = ''; $('#qClear').hidden = true;
   render(); window.scrollTo({ top: 0 });
   if (window.__navResync) window.__navResync();
 }
-function restoreBehind() {
-  const b = fullBehind; fullBehind = null; if (!b) return;
-  tab = b.tab; openPod = b.openPod; dlPod = b.dlPod; perfilSub = b.perfilSub; query = b.query;
-  $('#q').value = query; $('#qClear').hidden = !query;
-  render(); requestAnimationFrame(() => window.scrollTo({ top: b.y }));
+function restoreBehind() { // fica no Início; só acerta a contagem do voltar
+  if (!fullBehind) return; fullBehind = null;
   if (window.__navResync) window.__navResync();
 }
 function openFull() {
