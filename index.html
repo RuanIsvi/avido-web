@@ -910,7 +910,10 @@ main { touch-action: pan-y; }
 .fp-live { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 12.5px var(--font-body); letter-spacing: 1.4px; color: rgba(255,255,255,.8); }
 .fp-live .live { width: 8px; height: 8px; }
 .fp-live { flex-direction: column; gap: 10px; }
-.fp-onair { display: flex; align-items: center; gap: 8px; }
+/* "Ao vivo" só no topo, com ponto vermelho piscando (pausado, o ponto fica parado) */
+.fp-top .fp-onair { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.fp-top .fp-onair .live { width: 8px; height: 8px; background: #ff3b30; box-shadow: 0 0 8px rgba(255,59,48,.7); }
+.fp-top .fp-onair .live:not(.on) { box-shadow: none; opacity: .6; }
 .fp-song { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 10px 16px 10px 12px; border-radius: 18px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); letter-spacing: 0; text-align: left; animation: songIn .35s ease; }
 .fp-song .note { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff; }
 .fp-song .txt { min-width: 0; }
@@ -4233,13 +4236,13 @@ function renderFull() {
     <div class="fp-bg ${now.img ? '' : 'none'}" ${now.img ? `style="background-image:url('${cssUrl(now.img)}')"` : ''}></div>
     <div class="fp-shade"></div>
     <div class="fp-inner">
-      <div class="fp-top"><button class="fp-btn" data-fp="close" aria-label="Fechar tela cheia">${I.chevDown}</button><span>${live ? 'Ao vivo' : 'Tocando agora'}</span><span class="fp-end">${!live && now.pod && now.pod.id ? `<button class="fp-btn" data-fp="share" aria-label="Compartilhar episódio" title="Compartilhar">${I.share}</button>` : ''}<span class="fp-cast" ${castCtx && !$('#castWrap').hidden ? '' : 'hidden'}></span></span></div>
+      <div class="fp-top"><button class="fp-btn" data-fp="close" aria-label="Fechar tela cheia">${I.chevDown}</button><span${live ? ' class="fp-onair"' : ''}>${live ? `<span class="live ${paused ? '' : 'on'}" aria-hidden="true"></span>Ao vivo` : 'Tocando agora'}</span><span class="fp-end">${!live && now.pod && now.pod.id ? `<button class="fp-btn" data-fp="share" aria-label="Compartilhar episódio" title="Compartilhar">${I.share}</button>` : ''}<span class="fp-cast" ${castCtx && !$('#castWrap').hidden ? '' : 'hidden'}></span></span></div>
       <div class="fp-artwrap"><div class="fp-art">${art}</div></div>
       <div class="fp-meta">
         <div class="fp-text"><strong class="fp-title" title="${esc(now.name)}"><span class="mq"><span>${esc(now.name)}</span><span aria-hidden="true">${esc(now.name)}</span></span></strong><small class="${!live && now.pod ? 'link' : ''}" ${!live && now.pod ? 'data-fp="pod"' : ''}>${esc(device ? 'Transmitindo para ' + device : (now.sub || (live ? 'Rádio' : '')))}</small></div>
         ${favId ? `<button class="fp-round ${fav ? 'on' : ''}" data-fp="fav" aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${I.heart(fav)}</button>` : ''}
       </div>
-      ${live ? `<div class="fp-live"><div class="fp-onair"><span class="live ${paused ? '' : 'on'}"></span>AO VIVO</div>${songNow() ? `<div class="fp-song" aria-live="polite"><span class="note">${I.note}</span><div class="txt"><strong>${esc(songNow().title)}</strong>${songNow().artist ? `<small>${esc(songNow().artist)}</small>` : ''}</div></div>` : ''}</div>`
+      ${live ? (songNow() ? `<div class="fp-live">${songNow() ? `<div class="fp-song" aria-live="polite"><span class="note">${I.note}</span><div class="txt"><strong>${esc(songNow().title)}</strong>${songNow().artist ? `<small>${esc(songNow().artist)}</small>` : ''}</div></div>` : ''}</div>` : '')
              : `<div class="fp-prog"><input type="range" id="fpSeek" min="0" max="1000" value="0" aria-label="Posição do episódio"><div class="fp-times"><span id="fpCur">0:00</span><span id="fpLeft">-0:00</span></div></div>`}
       <div class="fp-ctrls">
         ${live ? '' : `<button class="fp-skip" data-fp="back" aria-label="Voltar 15 segundos">${I.back15}</button>`}
