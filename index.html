@@ -937,6 +937,13 @@ main { touch-action: pan-y; }
 .fp-badge { position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #fff; color: #111318; font: 800 10.5px/17px var(--font-body); text-align: center; }
 .qsheet .qbtns .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .sheet .choice { width: 100%; text-align: left; }
+/* Trocar a capa da rádio */
+.cover-prev { display: grid; place-items: center; margin: 2px 0 4px; }
+.cover-prev .art { width: 112px; height: 112px; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: var(--glass); font: 800 30px var(--font-display); }
+.cover-prev .art img { width: 100%; height: 100%; object-fit: cover; }
+.cover-err { color: var(--danger); font-size: 13px; text-align: center; min-height: 1em; margin: 0; }
+.fp-art { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.fp-art.holding { transform: scale(.97); transition: transform .5s ease; }
 
 /* Ordem dos episódios */
 .ep-tools { display: grid; gap: 10px; }
@@ -1219,6 +1226,7 @@ const blank = () => ({ radios: [], podcasts: [], feeds: [], cats: [], tab: 'radi
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 S.hist = Object.assign({ radios: [], episodes: [], articles: [] }, S.hist || {});
+S.covers = S.covers && typeof S.covers === 'object' ? S.covers : {}; // capas trocadas pelo usuário: id da rádio → { img, orig }
 S.queue = Array.isArray(S.queue) ? S.queue : [];   // fila de reprodução (episódios de qualquer podcast)
 S.epSort = S.epSort || {};                         // ordem escolhida por podcast: { by: 'date'|'name'|'custom', dir: 'asc'|'desc' }
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
@@ -1247,7 +1255,7 @@ async function rb(path, params) {
 }
 // Navegadores bloqueiam rádios em HTTP dentro de sites HTTPS: mostramos só as que tocam
 const playable = list => list.filter(r => r.url_resolved && (NATIVE ? /^https?:\/\//.test(r.url_resolved) : r.url_resolved.startsWith('https://')) && !/\.m3u8(\?|$)/i.test(r.url_resolved))
-  .map(r => ({ id: r.stationuuid, name: r.name.trim(), url: r.url_resolved, img: r.favicon || '', sub: [r.state, r.country].filter(Boolean).join(' · ') || (r.tags || '').split(',').slice(0, 2).join(', ') }));
+  .map(r => ({ id: r.stationuuid, name: r.name.trim(), url: r.url_resolved, img: (S.covers[r.stationuuid] && S.covers[r.stationuuid].img) || r.favicon || '', sub: [r.state, r.country].filter(Boolean).join(' · ') || (r.tags || '').split(',').slice(0, 2).join(', ') }));
 
 // iTunes: busca de podcasts por JSONP (funciona sem depender de CORS)
 let jsonpN = 0;
@@ -1288,6 +1296,7 @@ function pushHist(list, item, key) {
   S.hist[list] = [item, ...S.hist[list].filter(x => x[key] !== item[key])].slice(0, 12);
 }
 function playItem(item) {
+  if (item.kind === 'radio' && S.covers[item.id]) item = Object.assign({}, item, { img: S.covers[item.id].img });
   if (now && now.url === item.url && (audio.getAttribute('src') || (isCasting() && castMediaUrl() === item.url))) { togglePlay(); return; }
   now = item; S.last = Object.assign({}, item, { src: undefined });
   resetRadioSong();
@@ -2850,7 +2859,7 @@ SY = Object.assign({ code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {
 if (!SY.dev) SY.dev = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
 const syncSave = () => { try { localStorage.setItem(SY_KEY, JSON.stringify(SY)); } catch (e) {} };
 const syncOn = () => !!SY.code && !!S.proxy;
-const SY_TOMB = /^(r|p|f|c|s|eo):/;          // remoções que valem para os outros aparelhos
+const SY_TOMB = /^(r|p|f|c|s|eo|cv):/;          // remoções que valem para os outros aparelhos
 const SY_HIST = /^(he|hr|ha):/;              // recentes: só os 12 últimos de cada lista
 const syHash = v => { const s = JSON.stringify(v); return s.length + '.' + shortId(s); };
 // Texto igual para o mesmo conteúdo, não importa a ordem das chaves (para saber se há algo novo a enviar)
@@ -2863,6 +2872,7 @@ function syEntries() {
   S.podcasts.forEach(p => { E['p:' + p.id] = p; });
   S.feeds.forEach(f => { const c = Object.assign({}, f); delete c.via; E['f:' + f.url] = c; }); // via = intermediário deste aparelho
   (S.cats || []).forEach(c => { E['c:' + c] = 1; });
+  Object.keys(S.covers).forEach(id => { E['cv:' + id] = S.covers[id]; }); // capas trocadas
   E['o:radios'] = S.radios.map(x => x.id); E['o:podcasts'] = S.podcasts.map(x => x.id);
   E['o:feeds'] = S.feeds.map(x => x.url); E['o:cats'] = (S.cats || []).slice();
   S.hist.radios.forEach(x => { E['hr:' + x.id] = x; });
@@ -2943,6 +2953,7 @@ function syncApply(E, applied) {
   if (applied.has('x:name')) { S.name = E['x:name'] || ''; updateNavAvatar(); }
   if (applied.has('x:avatar')) { S.avatar = E['x:avatar'] || null; updateNavAvatar(); }
   if (applied.has('x:queue') && Array.isArray(E['x:queue'])) { S.queue = E['x:queue']; setTimeout(queueChanged, 0); }
+  S.covers = {}; Object.keys(E).forEach(k => { if (k.startsWith('cv:') && E[k] && E[k].img) S.covers[k.slice(3)] = E[k]; });
   S.epSort = {}; S.epOrder = {};
   Object.keys(E).forEach(k => { if (k.startsWith('s:')) S.epSort[k.slice(2)] = E[k]; else if (k.startsWith('eo:')) S.epOrder[k.slice(3)] = E[k]; });
   // O que estava tocando no outro aparelho fica pronto no player, se este estiver parado
@@ -4325,6 +4336,66 @@ $('#player .line').addEventListener('click', e => {
     if (dy > 90 || fast) full.style.transform = ''; else closeFull(false);
   };
   mini.addEventListener('touchend', end); mini.addEventListener('touchcancel', end);
+})();
+/* Segurar a capa de uma rádio no player abre "Trocar capa": cola o link de uma imagem da web.
+   Vale para essa rádio em todo o app (favoritas, recentes, busca, carro, tela de bloqueio) e sincroniza entre aparelhos. */
+function setRadioCover(id, img) {
+  const cur = S.covers[id];
+  const base = cur ? cur.orig : ((now && now.id === id && now.img) || (S.radios.find(r => r.id === id) || {}).img || (S.hist.radios.find(r => r.id === id) || {}).img || '');
+  if (img) S.covers[id] = { img, orig: base || '' }; else delete S.covers[id];
+  const v = img || base || '';
+  const fix = r => { if (r && r.id === id) r.img = v; };
+  S.radios.forEach(fix); S.hist.radios.forEach(fix); fix(S.last);
+  if (now && now.id === id) now = Object.assign({}, now, { img: v });
+  save(); renderPlayer(); render(); if (fullOpen) renderFull();
+  try { if (now && now.id === id) setMediaSession(); } catch (e) {} // tela de bloqueio com a capa nova
+}
+function openCoverSheet() {
+  if (!now || now.kind !== 'radio') return;
+  const id = now.id, name = now.name, custom = !!S.covers[id];
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="Trocar capa"><strong>Trocar capa</strong>
+    <p>Cole o link de uma imagem da web para usar como capa de ${esc(name)}.</p>
+    <div class="cover-prev"><div class="art" id="cvPrev">${artHTML(now.img, name)}</div></div>
+    <div class="form"><input id="cvUrl" type="url" inputmode="url" placeholder="https://site.com/imagem.png" aria-label="Link da imagem" autocomplete="off" spellcheck="false" enterkeyhint="done" value="${custom ? esc(S.covers[id].img) : ''}"></div>
+    <p class="cover-err" id="cvErr" aria-live="polite"></p>
+    <button class="btn primary" data-cv="save">Usar esta capa</button>
+    ${custom ? '<button class="btn" data-cv="reset">Voltar à capa original</button>' : ''}
+    <button class="btn" data-sheet="cancel">Cancelar</button></div>`;
+  sheet.hidden = false; sheet.queueOpen = false; sheet.onAction = null;
+  requestAnimationFrame(() => sheet.classList.add('open'));
+  const inp = $('#cvUrl'), err = $('#cvErr'), prev = $('#cvPrev');
+  let ok = custom ? S.covers[id].img : null, seq = 0;
+  const norm = u => { u = (u || '').trim(); if (/^\/\//.test(u)) u = 'https:' + u; return u.replace(/^http:\/\//i, 'https://'); }; // o app é https: imagem http não carrega
+  const test = () => {
+    const u = norm(inp.value), my = ++seq; ok = null; err.textContent = '';
+    if (!u) { prev.innerHTML = artHTML(now && now.id === id ? (S.covers[id] ? S.covers[id].orig : now.img) : '', name); return; }
+    if (!/^https:\/\/\S+\.\S+/i.test(u)) { err.textContent = 'Isso não parece um link. Ele começa com https://'; return; }
+    err.textContent = 'Carregando a imagem…';
+    const im = new Image(); im.referrerPolicy = 'no-referrer';
+    im.onload = () => { if (my !== seq) return; ok = u; err.textContent = ''; prev.innerHTML = `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">`; };
+    im.onerror = () => { if (my !== seq) return; err.textContent = 'Não consegui abrir essa imagem. Use o link da imagem em si (toque e segure nela e escolha "copiar endereço da imagem").'; };
+    im.src = u;
+  };
+  let t = 0; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(test, 450); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); test(); } });
+  sheet.querySelectorAll('[data-cv]').forEach(b => b.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (b.dataset.cv === 'reset') { closeSheet(); setRadioCover(id, null); toast('Capa original de volta'); return; }
+    if (!ok) { if (!inp.value.trim()) err.textContent = 'Cole o link de uma imagem.'; else if (!err.textContent) test(); return; }
+    closeSheet(); setRadioCover(id, ok); toast('Capa trocada');
+  }));
+}
+(() => {
+  let timer = null, sx = 0, sy = 0, el = null;
+  const cancel = () => { clearTimeout(timer); timer = null; if (el) el.classList.remove('holding'); el = null; };
+  full.addEventListener('pointerdown', e => {
+    const a = e.target.closest('.fp-art'); if (!a || !now || now.kind !== 'radio') return;
+    sx = e.clientX; sy = e.clientY; el = a; a.classList.add('holding');
+    timer = setTimeout(() => { cancel(); try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} openCoverSheet(); }, 550);
+  });
+  full.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => full.addEventListener(ev, cancel));
+  full.addEventListener('contextmenu', e => { if (e.target.closest('.fp-art')) e.preventDefault(); }); // sem o menu "salvar imagem"
 })();
 full.addEventListener('click', e => {
   const b = e.target.closest('[data-fp]'); if (!b) return;
