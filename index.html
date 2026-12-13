@@ -942,6 +942,12 @@ main { touch-action: pan-y; }
 .cover-prev .art { width: 112px; height: 112px; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: var(--glass); font: 800 30px var(--font-display); }
 .cover-prev .art img { width: 100%; height: 100%; object-fit: cover; }
 .cover-err { color: var(--danger); font-size: 13px; text-align: center; min-height: 1em; margin: 0; }
+.sheet.tall { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+.rs-lbl { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rs-where { margin-top: 2px; }
+.sheet p.rs-msg { margin: -2px 0 0; font-size: 12.5px; min-height: 1em; }
+.sheet p.rs-msg.ok { color: var(--ok, #2fae6b); }
+.sheet p.rs-msg.bad { color: var(--danger); }
 .fp-art { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .fp-art.holding { transform: scale(.97); transition: transform .5s ease; }
 
@@ -1191,6 +1197,7 @@ const I = {
   fwd30: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/><text x="12" y="15.2" text-anchor="middle" font-size="6.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">30</text></svg>',
   timer: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
   plus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  pencil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   down: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 20h14"/></svg>',
   check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>',
   sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -1593,6 +1600,8 @@ function refreshPlayButtons() {
 /* ---------- Favoritos ---------- */
 function toggleFavRadio(r) {
   const i = S.radios.findIndex(x => x.id === r.id);
+  // Rádio inserida por link só existe nos favoritos: tirar de lá é apagar, então pede confirmação
+  if (i >= 0 && S.radios[i].custom) { const c = S.radios[i]; openSheet(`Apagar “${c.name}”?`, 'Essa rádio foi inserida por link. Tirando dos favoritos, ela sai do app (e dos outros aparelhos sincronizados).', 'Apagar rádio', () => deleteMyRadio(c.id)); refreshFavButtons(); return; }
   if (i >= 0) { S.radios.splice(i, 1); toast('Removida dos favoritos'); }
   else { S.radios.unshift(r); toast('Rádio adicionada aos favoritos'); }
   save(); renderPlayer(); refreshFavButtons();
@@ -1621,6 +1630,7 @@ function radioRow(r) {
     <div class="art">${artHTML(r.img, r.name)}</div>
     <div class="meta" data-act="play-radio" data-key="r:${esc(r.id)}"><strong>${esc(r.name)}</strong><small>${esc(r.sub || 'Rádio')}</small></div>
     <div class="acts">
+      ${r.custom ? `<button class="icon-btn" data-act="rs-edit" data-key="r:${esc(r.id)}" aria-label="Editar ${esc(r.name)}">${I.pencil}</button>` : ''}
       <button class="icon-btn" data-act="fav-radio" data-key="r:${esc(r.id)}" data-fav="radio:${esc(r.id)}"></button>
       <button class="icon-btn play" data-act="play-radio" data-key="r:${esc(r.id)}" data-play="${esc(r.url)}" aria-label="Tocar ${esc(r.name)}"></button>
     </div></div>`;
@@ -1835,6 +1845,8 @@ app.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'play-radio': playItem({ kind: 'radio', id: d.id, name: d.name, sub: d.sub, url: d.url, img: d.img }); break;
     case 'fav-radio': toggleFavRadio(d); break;
+    case 'rs-add': openRadioEditor(null); break;
+    case 'rs-edit': openRadioEditor(S.radios.find(x => x.id === d.id) || d); break;
     case 'open-pod':
       openPod = d;
       if (tab !== 'podcast') { tab = 'podcast'; S.tab = tab; save(); query = ''; $('#q').value = ''; $('#qClear').hidden = true; }
@@ -2029,7 +2041,7 @@ function rfForm(countries, states) {
       <input id="rfCity" type="search" placeholder="Cidade" aria-label="Cidade" value="${esc(rFilt.city)}" enterkeyhint="search">
     </div>
     <label class="check"><input id="rfOnline" type="checkbox" ${rFilt.online ? 'checked' : ''}> Só rádios online (web rádios)</label>
-    <div class="row"><button class="btn primary" data-act="rf-go">Buscar</button>${rfIsDefault(rFilt) ? '' : '<button class="btn" data-act="rf-clear">Limpar filtros</button>'}</div>
+    <div class="row"><button class="btn primary" data-act="rf-go">Buscar</button>${rfIsDefault(rFilt) ? '' : '<button class="btn" data-act="rf-clear">Limpar filtros</button>'}<button class="btn" data-act="rs-add">${I.plus} Inserir link de rádio</button></div>
   </div></div></section>`;
 }
 function rfSet(patch) { Object.assign(rFilt, patch); rfSave(); render(); }
@@ -2039,16 +2051,18 @@ async function viewRadio(token) {
   if (q) {
     paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>${I.spin}`);
     try {
+      const fq = fold(q), mine = myRadios().filter(r => fold([r.name, r.city, rsStateLabel(r)].join(' ')).includes(fq));
       const list = playable(await rb('stations/search', { name: q, limit: 60, hidebroken: 'true', order: 'clickcount', reverse: 'true' })).slice(0, 30);
       if (stale(token)) return;
-      paint(`<h1 class="page">Resultados para “${esc(q)}”</h1><section>${listPanel(list.map(radioRow), 'Nenhuma rádio encontrada. Tente outro nome ou cidade.')}</section>`);
-    } catch (e) { if (!stale(token)) paint(`<h1 class="page">Rádio</h1><p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>`); }
+      paint(`<h1 class="page">Resultados para “${esc(q)}”</h1>${myRadiosSection(mine)}<section>${listPanel(list.map(radioRow), 'Nenhuma rádio encontrada. Tente outro nome ou cidade.')}</section>`);
+    } catch (e) { if (!stale(token)) paint(`<h1 class="page">Rádio</h1>${myRadiosSection(myRadios().filter(r => fold(r.name).includes(fold(q))))}<p class="hint">Sem conexão com a busca de rádios agora. Tente de novo em instantes.</p>`); }
     return;
   }
   const favs = S.radios.length ? `<section><h2 class="sec">Suas favoritas</h2><div class="panel glass card-grid">${S.radios.slice(0, 4).map(radioRow).join('')}</div></section>` : '';
   const key = JSON.stringify([rFilt.cc, rFilt.state, rFilt.city.trim().toLowerCase(), rFilt.online]);
   const title = rfIsDefault(rFilt) ? 'Populares no Brasil' : rfTitle(rFilt);
-  const page = (form, body) => `<h1 class="page">Rádio</h1>${favs}${form}<section><h2 class="sec">${esc(title)}</h2>${body}</section>`;
+  const mine = rfIsDefault(rFilt) ? [] : myRadios().filter(r => rsMatches(r, rFilt));
+  const page = (form, body) => `<h1 class="page">Rádio</h1>${favs}${form}${myRadiosSection(mine)}<section><h2 class="sec">${esc(title)}</h2>${body}</section>`;
   const states = rFilt.country === 'Brazil' ? UFS.map(([uf, nome]) => ({ value: uf, label: nome })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')) : (cache.states[rFilt.country] || null);
   paint(page(rfForm(cache.countries, rFilt.cc ? states : []), cache.rfilt[key] ? '' : I.spin));
   // Listas de países e estados carregam em paralelo com as rádios
@@ -2063,6 +2077,123 @@ async function viewRadio(token) {
   const sts = rFilt.cc ? (st.status === 'fulfilled' ? st.value : null) : [];
   const empty = rFilt.online ? 'Nenhuma rádio online encontrada com esses filtros. Tente tirar a cidade ou o estado.' : 'Nenhuma rádio encontrada com esses filtros. Tente outra cidade ou só o estado.';
   paint(page(rfForm(c.status === 'fulfilled' ? c.value : null, sts), listPanel(list.map(radioRow), empty).replace('class="panel glass"', 'class="panel glass card-grid"')));
+}
+
+/* Rádios inseridas por link: ficam nos favoritos (S.radios, com custom: true), então já entram no backup e na sincronização.
+   Guardam país (cc), estado e cidade, que dá para editar, e aparecem na busca quando batem com os filtros. */
+const myRadios = () => S.radios.filter(r => r.custom);
+const rsStateLabel = r => r.cc === 'BR' ? ((UFS.find(([u]) => u === r.state) || [])[1] || r.state || '') : (r.state || '');
+const rsSub = r => [r.city, rsStateLabel(r), r.cc ? regionName(r.cc) : ''].filter(Boolean).join(' · ') || 'Rádio inserida por link';
+function rsMatches(r, f) {
+  if (f.cc && r.cc !== f.cc) return false;
+  if (f.state && fold(r.state) !== fold(f.state)) return false;
+  const c = fold(f.city); if (c && !fold(r.city).includes(c)) return false;
+  return true;
+}
+const myRadiosSection = list => list.length ? `<section><h2 class="sec">Inseridas por você</h2><div class="panel glass card-grid">${list.map(radioRow).join('')}</div></section>` : '';
+function rsUpdateEverywhere(r) {
+  const fix = x => { if (x && x.id === r.id) Object.assign(x, { name: r.name, sub: r.sub, url: r.url, img: r.img }); };
+  S.hist.radios.forEach(fix); fix(S.last);
+  if (now && now.id === r.id) {
+    const urlChanged = now.url !== r.url;
+    now = Object.assign({}, now, { name: r.name, sub: r.sub, url: r.url, img: r.img });
+    if (urlChanged) playItem({ kind: 'radio', id: r.id, name: r.name, sub: r.sub, url: r.url, img: r.img });
+    else { try { setMediaSession(); } catch (e) {} }
+  }
+}
+function deleteMyRadio(id) {
+  const i = S.radios.findIndex(x => x.id === id); if (i < 0) return;
+  S.radios.splice(i, 1); save(); renderPlayer(); render(); toast('Rádio apagada');
+}
+function openRadioEditor(r) {
+  const editing = !!(r && r.custom);
+  const v = editing ? r : { name: '', url: '', img: '', cc: rFilt.cc || 'BR', state: rFilt.cc === 'BR' ? rFilt.state : '', city: rFilt.city || '' };
+  let cc = v.cc || '';
+  const countryOpts = list => `<option value="">Sem país</option>` + (list || [{ cc, label: cc ? regionName(cc) : '' }].filter(x => x.cc))
+    .map(c => `<option value="${esc(c.cc)}" ${c.cc === cc ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
+  // No Brasil, as 27 UFs; nos outros países, campo livre com sugestões da base de rádios
+  const stateField = (val) => {
+    if (cc === 'BR') return `<select id="rsState" aria-label="Estado"><option value="">Sem estado</option>${UFS.map(([u, n]) => [u, n]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([u, n]) => `<option value="${u}" ${u === val ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    const c = (cache.countries || []).find(x => x.cc === cc), sug = c && cache.states[c.name] || [];
+    return `<input id="rsState" type="text" placeholder="Estado / região" aria-label="Estado" value="${esc(val || '')}" list="rsStateList" ${cc ? '' : 'disabled'} autocomplete="off"><datalist id="rsStateList">${sug.map(x => `<option value="${esc(x.label)}">`).join('')}</datalist>`;
+  };
+  sheet.innerHTML = `<div class="sheet glass tall" role="dialog" aria-modal="true" aria-label="${editing ? 'Editar rádio' : 'Inserir link de rádio'}"><strong>${editing ? 'Editar rádio' : 'Inserir link de rádio'}</strong>
+    <p>${editing ? 'Mude o que quiser. As mudanças valem em todo o app e nos aparelhos sincronizados.' : 'Cole o link do stream (o endereço do áudio, não o site da rádio) e diga de onde ela é.'}</p>
+    <div class="form">
+      <label class="rs-lbl">Nome<input id="rsName" type="text" placeholder="Ex.: Rádio Cidade" value="${esc(v.name)}" autocomplete="off"></label>
+      <label class="rs-lbl">Link do stream<input id="rsUrl" type="url" inputmode="url" placeholder="https://stream.exemplo.com/radio.mp3" value="${esc(v.url)}" autocomplete="off" spellcheck="false"></label>
+      <p class="rs-msg" id="rsMsg" aria-live="polite"></p>
+      <label class="rs-lbl">Capa (opcional)<input id="rsImg" type="url" inputmode="url" placeholder="https://site.com/logo.png" value="${esc(v.img || '')}" autocomplete="off" spellcheck="false"></label>
+      <div class="rf-grid rs-where">
+        <label class="rs-lbl">País<select id="rsCountry" aria-label="País">${countryOpts(cache.countries)}</select></label>
+        <label class="rs-lbl" id="rsStateWrap">Estado${stateField(v.state)}</label>
+        <label class="rs-lbl">Cidade<input id="rsCity" type="text" placeholder="Cidade" value="${esc(v.city || '')}" autocomplete="off"></label>
+      </div>
+    </div>
+    <p class="cover-err" id="rsErr" aria-live="polite"></p>
+    <button class="btn primary" id="rsSave">${editing ? 'Salvar alterações' : 'Adicionar rádio'}</button>
+    ${editing ? '<button class="btn danger" id="rsDel">Apagar rádio</button>' : ''}
+    <button class="btn" data-sheet="cancel">Cancelar</button></div>`;
+  sheet.hidden = false; sheet.queueOpen = false; sheet.onAction = null;
+  requestAnimationFrame(() => sheet.classList.add('open'));
+  const $s = s => sheet.querySelector(s), err = $s('#rsErr'), msg = $s('#rsMsg');
+  const fillCountries = list => { const sel = $s('#rsCountry'); if (sel) sel.innerHTML = countryOpts(list); };
+  if (!cache.countries) rfCountries().then(fillCountries).catch(() => {});
+  const redoState = keep => { $s('#rsStateWrap').innerHTML = 'Estado' + stateField(keep); };
+  $s('#rsCountry').addEventListener('change', e => {
+    cc = e.target.value; redoState('');
+    const c = (cache.countries || []).find(x => x.cc === cc);
+    if (c && cc !== 'BR' && !cache.states[c.name]) rfStates(c.name).then(() => { if ($s('#rsCountry') && cc === c.cc) redoState(($s('#rsState') || {}).value || ''); }).catch(() => {});
+  });
+  // Testa se o link toca (só avisa; dá para salvar mesmo assim)
+  const normUrl = u => { u = (u || '').trim(); if (/^\/\//.test(u)) u = 'https:' + u; return u; };
+  let seq = 0, probe = null;
+  const stopProbe = () => { if (probe) { try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (e) {} probe = null; } };
+  const urlProblem = u => {
+    if (!u) return 'Cole o link do stream.';
+    if (!/^https?:\/\/\S+\.\S+/i.test(u)) return 'Isso não parece um link. Ele começa com https://';
+    if (!NATIVE && /^http:\/\//i.test(u)) return 'Links que começam com http:// não tocam no navegador. Veja se a rádio tem o mesmo link com https://';
+    if (/\.m3u8(\?|$)/i.test(u)) return 'Links .m3u8 ainda não tocam no Ávido. Procure o link direto do áudio (mp3, aac).';
+    return '';
+  };
+  const testUrl = () => {
+    const u = normUrl($s('#rsUrl').value), my = ++seq; stopProbe(); msg.className = 'rs-msg';
+    const p = urlProblem(u); if (p) { msg.textContent = u ? p : ''; msg.classList.toggle('bad', !!u); return; }
+    if (/\.(pls|m3u)(\?|$)/i.test(u)) { msg.textContent = 'Esse é um arquivo de lista (.pls/.m3u). Se não tocar, abra ele e use o link de dentro.'; }
+    else msg.textContent = 'Testando o link…';
+    const a = new Audio(); probe = a; a.preload = 'auto'; a.muted = true;
+    const done = (ok, text) => { if (my !== seq) return; stopProbe(); msg.textContent = text; msg.classList.toggle('ok', ok); msg.classList.toggle('bad', !ok); };
+    a.addEventListener('canplay', () => done(true, 'O link está tocando.'), { once: true });
+    a.addEventListener('error', () => done(false, 'Não consegui tocar esse link. Confira se é o endereço do áudio e não o site da rádio.'), { once: true });
+    setTimeout(() => { if (my === seq && probe === a) done(false, 'O link demorou para responder. Pode ser só lentidão: dá para salvar e testar tocando.'); }, 12000);
+    a.src = u;
+  };
+  let t = 0; $s('#rsUrl').addEventListener('input', () => { clearTimeout(t); t = setTimeout(testUrl, 600); });
+  if (v.url) testUrl();
+  const close = () => { seq++; stopProbe(); closeSheet(); };
+  sheet.querySelector('[data-sheet="cancel"]').addEventListener('click', () => { seq++; stopProbe(); });
+  if (editing) $s('#rsDel').addEventListener('click', ev => { ev.stopPropagation(); close(); setTimeout(() => openSheet(`Apagar “${r.name}”?`, 'A rádio sai do app e dos outros aparelhos sincronizados.', 'Apagar rádio', () => deleteMyRadio(r.id)), 200); });
+  $s('#rsSave').addEventListener('click', ev => {
+    ev.stopPropagation();
+    const name = $s('#rsName').value.trim(), url = normUrl($s('#rsUrl').value);
+    let img = normUrl($s('#rsImg').value).replace(/^http:\/\//i, 'https://');
+    if (!name) { err.textContent = 'Dê um nome para a rádio.'; $s('#rsName').focus(); return; }
+    const p = urlProblem(url); if (p) { err.textContent = p; $s('#rsUrl').focus(); return; }
+    if (img && !/^https:\/\/\S+\.\S+/i.test(img)) { err.textContent = 'O link da capa precisa começar com https://'; return; }
+    const st = $s('#rsState'), stateVal = st && !st.disabled ? st.value.trim() : '';
+    const data = { name, url, img, cc, state: stateVal, city: $s('#rsCity').value.trim() };
+    const dupe = S.radios.find(x => x.url === url && x.id !== (editing ? r.id : null));
+    if (dupe) { err.textContent = `Essa rádio já está nos seus favoritos como “${dupe.name}”.`; return; }
+    if (editing) {
+      const cur = S.radios.find(x => x.id === r.id); if (!cur) { close(); return; }
+      Object.assign(cur, data); cur.sub = rsSub(cur);
+      rsUpdateEverywhere(cur); toast('Rádio atualizada');
+    } else {
+      const nr = { id: 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), custom: true, ...data };
+      nr.sub = rsSub(nr); S.radios.unshift(nr); toast('Rádio adicionada aos favoritos');
+    }
+    close(); save(); renderPlayer(); render();
+  });
 }
 
 /* Podcast */
