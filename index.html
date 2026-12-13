@@ -1929,7 +1929,7 @@ function render() {
   document.body.classList.toggle('tab-musica', tab === 'musica'); paintMStage();
   return ({ feed: viewFeed, radio: viewRadio, inicio: viewInicio, podcast: viewPodcast, perfil: viewEu, busca: viewBusca, video: viewVideo, musica: viewMusic })[tab](token);
 }
-function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); }
+function paint(html) { app.innerHTML = `<div class="view">${html}</div>`; refreshFavButtons(); refreshPlayButtons(); refreshDlButtons(); refreshQueueButtons(); enhanceRows(); if (window.climaRender) climaRender(); }
 const stale = token => token !== renderToken;
 
 /* Rádio */
@@ -2251,7 +2251,7 @@ async function viewInicio(token) {
   const ask = !S.name || editingName;
   const hello = ask
     ? `<div class="panel glass name-card"><h1 class="page">${editingName ? 'Como prefere ser chamado?' : 'Como posso te chamar?'}</h1><div class="form"><input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="${esc(S.name || '')}"><div class="row"><button class="btn primary" data-act="name-save">Salvar</button>${editingName ? '<button class="btn" data-act="name-cancel">Cancelar</button>' : ''}</div></div></div>`
-    : `<div class="page-head"><h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1><button class="me-btn${S.avatar ? ' has-av' : ''}" data-act="goto" data-tab="perfil" aria-label="Abrir o perfil" title="Perfil">${S.avatar ? avatarHTML() : esc((S.name.trim()[0] || '?').toUpperCase())}</button></div>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}`;
+    : `<div class="page-head"><h1 class="page hello" data-act="name-edit" title="Toque para mudar seu nome">${greeting()}, ${esc(S.name)}</h1><button class="me-btn${S.avatar ? ' has-av' : ''}" data-act="goto" data-tab="perfil" aria-label="Abrir o perfil" title="Perfil">${S.avatar ? avatarHTML() : esc((S.name.trim()[0] || '?').toUpperCase())}</button></div>${seasonNow ? `<div class="season-note">${esc(seasonNow.msg)}</div>` : ''}<div id="clima"></div>`;
   const upNext = S.queue.length ? `<section><h2 class="sec">A seguir <button class="btn link" data-act="open-queue">Ver fila (${S.queue.length})</button></h2>${listPanel(S.queue.slice(0, 3).map(e =>
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
@@ -5460,5 +5460,6 @@ setTimeout(maybeCheck, 5000);
 syncBoot();
 })();
 </script>
+<script src="clima.js"></script>
 </body>
 </html>
