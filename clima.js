@@ -13,7 +13,7 @@
 
   const CHAVE_LOCAL = 'avido_clima_local';   // cidade/coords escolhidas
   const CHAVE_CACHE = 'avido_clima_cache';   // último clima baixado
-  const VALIDADE_MS = 30 * 60 * 1000;        // 30 minutos
+  const VALIDADE_MS = 15 * 60 * 1000;        // 15 minutos (a Open-Meteo atualiza nesse ritmo)
 
   // ---------- estilos (vidro, no padrão do app) ----------
   const css = `
