@@ -4547,6 +4547,7 @@ function paintReader(n, bodyHTML, note) {
       <button class="r-btn" data-r="close" aria-label="Fechar">${readerModal() ? I.x : I.close}</button>
       <span class="src-name">${esc(n.source || '')}</span>
       <button class="r-btn r-aa ${rPanelOpen ? 'on' : ''}" data-r="aa" aria-expanded="${rPanelOpen}" aria-label="Aparência da leitura: fundo e fonte">A<small>a</small></button>
+      ${n.link ? `<button class="r-btn" data-r="share" aria-label="Compartilhar artigo" title="Compartilhar">${I.share}</button>` : ''}
       ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site" title="Abrir no site">${I.ext}</a>` : ''}
       <button class="r-btn r-wide" data-r="wide" aria-label="${rWide ? 'Voltar ao painel' : 'Expandir para tela inteira'}" title="${rWide ? 'Voltar ao painel' : 'Expandir'}">${rWide ? I.shrink : I.expand}</button>
       ${rPanelOpen ? readerPanelHTML() : ''}
@@ -4611,7 +4612,23 @@ reader.addEventListener('click', e => {
   if (b.dataset.r === 'close') closeReader(false);
   else if (b.dataset.r === 'wide') { rWide = !rWide; try { localStorage.setItem('avido.readerWide', rWide ? '1' : '0'); } catch (e) {} applyReaderWide(); }
   else if (b.dataset.r === 'aa') { rPanelOpen = !rPanelOpen; paintReaderPanel(); }
+  else if (b.dataset.r === 'share') shareArticle(readerItem);
 });
+// Compartilhar o artigo aberto no modo de leitura: título, site e o link original da matéria
+async function shareArticle(n) {
+  if (!n || !n.link) return;
+  const url = n.link, title = n.title || '', text = [title, n.source].filter(Boolean).join(' · ') + '\nLendo no Ávido 📰';
+  if (NATIVE && CAP.Plugins && CAP.Plugins.Share) {
+    try { await CAP.Plugins.Share.share({ title, text, url, dialogTitle: 'Compartilhar artigo' }); return; }
+    catch (e) { if (/cancel/i.test((e && e.message) || '')) return; }
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link do artigo copiado'); }
+  catch (e) { prompt('Copie o link do artigo:', url); }
+}
 if (NATIVE) window.addEventListener('popstate', () => { if (carOpen) closeCar(true); else if (!reader.hidden) closeReader(true); else if (fullOpen) closeFull(true); });
 /* Botão ou gesto de voltar do Android (APK): fecha o que estiver aberto, um passo por vez.
    Devolve false quando não há mais nada para fechar; aí o app vai para segundo plano, sem parar o áudio. */
