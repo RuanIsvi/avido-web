@@ -626,7 +626,11 @@ body.reading { overflow: hidden; }
 /* Notícias */
 .news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
 .news:first-child { border-top: 0; }
-[data-long] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#app [data-long], #app .item, #app .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#app .item, #app .tile, #app .news { transition: transform .18s ease, opacity .18s ease; }
+#app .pressing { transform: scale(.97); opacity: .8; }
+.toast.has-act:not([hidden]) { display: flex; align-items: center; gap: 12px; padding-right: 8px; white-space: nowrap; width: max-content; }
+.toast-act { border: 0; border-radius: 999px; padding: 5px 12px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
 .news strong { display: block; font-weight: 700; line-height: 1.35; }
 .news p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .news small { display: block; margin-top: 5px; color: var(--accent); font-size: 12px; font-weight: 600; }
@@ -1240,9 +1244,15 @@ S.epSort = S.epSort || {};                         // ordem escolhida por podcas
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} try { syncQueue(); } catch (e) {} };
 
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);
+// Aviso rápido no topo. action = { label, fn } mostra um botão (ex.: "Desfazer") e deixa o aviso mais tempo na tela.
+function toast(msg, action) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false; t.classList.toggle('has-act', !!action);
+  if (action) {
+    const b = document.createElement('button'); b.className = 'toast-act'; b.textContent = action.label;
+    b.onclick = () => { clearTimeout(toast.t); t.hidden = true; action.fn(); };
+    t.appendChild(b);
+  }
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, action ? 5000 : 2600);
 }
 function artHTML(img, name) {
   return img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(initials(name))}'))">` : esc(initials(name));
@@ -4114,40 +4124,129 @@ sheet.addEventListener('click', e => {
   if (b && b.dataset.sheet === 'ok') { const fn = sheet.onAction; closeSheet(); fn && fn(); }
   else if (b || e.target === sheet) closeSheet();
 });
-// Tirar um item dos recentes (rádio, episódio ou artigo). Avisa os outros aparelhos para não trazê-lo de volta.
+// Tirar um item dos recentes (rádio, episódio ou artigo) na hora, com "Desfazer" no aviso.
+// Avisa os outros aparelhos para não trazê-lo de volta (só volta se for tocado ou lido de novo).
+const HIST_OF = { hr: ['radios', 'id'], he: ['episodes', 'id'], ha: ['articles', 'link'] };
 function removeRecent(hk) {
-  const i = hk.indexOf(':'), pre = hk.slice(0, i), id = hk.slice(i + 1);
-  const list = { hr: 'radios', he: 'episodes', ha: 'articles' }[pre], key = pre === 'ha' ? 'link' : 'id';
+  const c = hk.indexOf(':'), [list, key] = HIST_OF[hk.slice(0, c)] || [], id = hk.slice(c + 1);
   if (!list) return;
-  S.hist[list] = S.hist[list].filter(x => String(x[key]) !== id);
+  const pos = S.hist[list].findIndex(x => String(x[key]) === id); if (pos < 0) return;
+  const [item] = S.hist[list].splice(pos, 1);
   try { SY.d[hk] = Date.now(); syHard = true; syncSave(); } catch (e) {}
-  save(); render(); toast('Removido dos recentes');
+  save(); render();
+  toast('Removido dos recentes', { label: 'Desfazer', fn: () => {
+    if (S.hist[list].some(x => String(x[key]) === id)) return;
+    S.hist[list].splice(Math.min(pos, S.hist[list].length), 0, item);
+    try { delete SY.d[hk]; syncSave(); } catch (e) {}
+    save(); render();
+  } });
 }
-// Segurar uma categoria abre a opção de apagar; segurar um item dos recentes oferece tirá-lo da lista
+// Marcar um episódio recente como ouvido (ou voltar para não ouvido). Não muda a ordem dos recentes.
+function markHeard(id, heard) {
+  const h = S.hist.episodes.find(x => x.id === id); if (!h) return;
+  const old = { pos: h.pos, dur: h.dur };
+  if (heard) { h.dur = h.dur || Math.round((h.len || 0) / 1000) || Math.max(h.pos || 0, 1); h.pos = h.dur; } else h.pos = 0;
+  save(); render();
+  toast(heard ? 'Marcado como ouvido' : 'Marcado como não ouvido', { label: 'Desfazer', fn: () => { Object.assign(h, old); save(); render(); } });
+}
+// Menu ao segurar (ou clique direito) numa rádio, podcast ou episódio, em qualquer tela
+function itemMenu(key, hk) {
+  const kind = key.slice(0, 2), d = registry.get(key); if (!d) return;
+  const items = [];
+  if (kind === 'r:') {
+    const fav = isFav('radio', d.id);
+    items.push({ label: 'Tocar', fn: () => playItem({ kind: 'radio', id: d.id, name: d.name, sub: d.sub, url: d.url, img: d.img }) });
+    items.push({ label: fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos', fn: () => toggleFavRadio(d) });
+    items.push({ label: 'Compartilhar', fn: () => shareRadio(d) });
+    if (S.hist.radios.some(x => x.id === d.id)) hk = 'hr:' + d.id;
+    openItemMenu(d.name, d.sub || 'Rádio', items, hk);
+  } else if (kind === 'p:') {
+    const fav = isFav('podcast', d.id);
+    items.push({ label: 'Abrir', fn: () => { openPod = d; goTab('podcast'); render(); window.scrollTo({ top: 0 }); } });
+    items.push({ label: fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos', fn: () => toggleFavPod(d) });
+    if (/^\d+$/.test(String(d.id))) items.push({ label: 'Compartilhar', fn: () => shareLink(d.name, `${d.name}\nOuvindo no Ávido 🎧`, `https://podcasts.apple.com/br/podcast/id${d.id}`, 'Link do podcast copiado') });
+    openItemMenu(d.name, d.author || d.genre || 'Podcast', items);
+  } else if (kind === 'e:') {
+    const playing = now && now.kind === 'episode' && now.id === d.id, q = inQueue(d.id);
+    const h = S.hist.episodes.find(x => x.id === d.id), heard = !!(h && h.dur && h.pos >= h.dur - 20);
+    items.push({ label: playing && !isPausedNow() ? 'Pausar' : 'Tocar', fn: () => playing ? togglePlay() : playEpisode(d) });
+    if (!playing) {
+      items.push({ label: 'Tocar a seguir', fn: () => queueAdd(d, true) });
+      items.push(q ? { label: 'Tirar da fila', fn: () => queueRemove(d.id) } : { label: 'Adicionar ao fim da fila', fn: () => queueAdd(d, false) });
+    }
+    if (dl.get(d.id)?.status !== 'done' && d.url) items.push({ label: 'Baixar', fn: () => downloadEpisode(d) });
+    if (h && !playing) items.push({ label: heard ? 'Marcar como não ouvido' : 'Marcar como ouvido', fn: () => markHeard(d.id, !heard) });
+    const pod = d.pod || (openPod && (cache.episodes[openPod.id] || []).some(x => x.id === d.id) ? openPod : null);
+    if (pod && /^\d+$/.test(String(pod.id))) items.push({ label: 'Compartilhar', fn: () => shareLink(d.name, `${d.name} · ${pod.name || d.podName || ''}\nOuvindo no Ávido 🎧`, `https://podcasts.apple.com/br/podcast/id${pod.id}` + (/^\d+$/.test(String(d.id)) ? `?i=${d.id}` : ''), 'Link do episódio copiado') });
+    if (h) hk = 'he:' + d.id;
+    openItemMenu(d.name, d.podName || (pod && pod.name) || '', items, hk);
+  } else if (kind === 'h:' && hk) {
+    items.push({ label: 'Abrir', fn: () => { const el = app.querySelector(`[data-key="${key}"]`); if (el) el.click(); } });
+    items.push({ label: 'Compartilhar', fn: () => shareArticle(d) });
+    openItemMenu(d.title, d.source || '', items, hk);
+  }
+}
+function openItemMenu(title, sub, items, hk) {
+  if (hk) items.push({ label: 'Remover dos recentes', fn: () => removeRecent(hk) });
+  openChoices(title || '', sub, items);
+}
+async function shareLink(title, text, url, copied) {
+  if (NATIVE && CAP.Plugins && CAP.Plugins.Share) {
+    try { await CAP.Plugins.Share.share({ title, text, url, dialogTitle: 'Compartilhar' }); return; }
+    catch (e) { if (/cancel/i.test((e && e.message) || '')) return; }
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(copied || 'Link copiado'); }
+  catch (e) { prompt('Copie o link:', url); }
+}
+// Rádio: manda o endereço da transmissão (abre em qualquer player de áudio)
+const shareRadio = r => shareLink(r.name, `${r.name}\nOuvindo no Ávido 📻`, r.home || r.homepage || r.url, 'Link da rádio copiado');
+
+// Segurar uma categoria abre a opção de apagar; segurar uma rádio, podcast, episódio ou artigo recente abre o menu do item
 let longPressAt = 0;
 (() => {
   let timer = null, sx = 0, sy = 0;
   const cancel = () => { clearTimeout(timer); timer = null; };
-  app.addEventListener('pointerdown', e => {
-    const chip = e.target.closest('[data-long]'); if (!chip || e.target.closest('.acts')) return;
-    sx = e.clientX; sy = e.clientY; cancel();
-    timer = setTimeout(() => {
-      timer = null; longPressAt = Date.now();
-      if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
-      if (chip.dataset.long === 'hist') {
-        const hk = chip.dataset.hk, name = (chip.querySelector('strong, span') || {}).textContent || '';
-        openSheet('Remover dos recentes?', name ? `“${name}” sai da lista de recentes. Favoritos, downloads e o resto do histórico continuam.` : 'O item sai da lista de recentes.', 'Remover', () => removeRecent(hk));
-        return;
-      }
-      const name = chip.dataset.cat, n = S.feeds.filter(f => f.cat === name).length;
+  // Acha o item segurado e a chave dele (r:, p:, e:, h:). Botões, alças de arrastar e campos ficam de fora.
+  const targetOf = t => {
+    if (t.closest('.acts, .grip, input, textarea, select, .reorder')) return null;
+    const el = t.closest('[data-long], .item, .tile, .news'); if (!el) return null;
+    if (el.dataset.long === 'cat') return { el, cat: true };
+    const k = el.dataset.key || (el.querySelector('[data-key]') || {}).dataset?.key || '';
+    if (!/^[rpe]:/.test(k) && !(k.startsWith('h:') && el.dataset.hk)) return null;
+    return { el, key: k, hk: el.dataset.hk };
+  };
+  const fire = t => {
+    longPressAt = Date.now();
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+    if (t.cat) {
+      const name = t.el.dataset.cat, n = S.feeds.filter(f => f.cat === name).length;
       openSheet(`Apagar “${name}”?`, n ? `Os ${n} feeds desta categoria não serão apagados: eles continuam em Tudo, sem categoria.` : 'Esta categoria está vazia.', 'Apagar categoria', () => deleteCategory(name));
-    }, 550);
+    } else itemMenu(t.key, t.hk);
+  };
+  app.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const t = targetOf(e.target); if (!t) return;
+    sx = e.clientX; sy = e.clientY; cancel();
+    t.el.classList.add('pressing');
+    timer = setTimeout(() => { timer = null; t.el.classList.remove('pressing'); fire(t); }, 550);
+    const clear = () => t.el.classList.remove('pressing');
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => t.el.addEventListener(ev, clear, { once: true }));
   });
-  app.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) cancel(); });
+  app.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { cancel(); app.querySelectorAll('.pressing').forEach(x => x.classList.remove('pressing')); } });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => app.addEventListener(t, cancel));
-  app.addEventListener('contextmenu', e => { if (e.target.closest('[data-long]')) e.preventDefault(); });
-  app.addEventListener('click', e => { if (Date.now() - longPressAt < 700 && e.target.closest('[data-long="hist"]')) { e.stopPropagation(); e.preventDefault(); } }, true);
-  app.addEventListener('scroll', cancel, true);
+  // No computador, o clique direito abre o mesmo menu
+  app.addEventListener('contextmenu', e => {
+    const t = targetOf(e.target); if (!t) return;
+    e.preventDefault();
+    if (Date.now() - longPressAt > 700 && (e.pointerType === 'mouse' || !('ontouchstart' in window))) fire(t);
+  });
+  // O toque que termina o "segurar" não abre nem toca o item
+  app.addEventListener('click', e => { if (Date.now() - longPressAt < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
+  app.addEventListener('scroll', () => { cancel(); app.querySelectorAll('.pressing').forEach(x => x.classList.remove('pressing')); }, true);
 })();
 app.addEventListener('change', e => {
   const id = e.target.id;
