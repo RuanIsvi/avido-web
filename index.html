@@ -2420,7 +2420,10 @@ function applyProxy() {
 applyProxy();
 async function fetchWithTimeout(url, ms) {
   if (NHTTP) {
-    const r = await NHTTP.get({ url, responseType: 'text', connectTimeout: ms, readTimeout: ms, headers: { 'Accept': '*/*', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7' } });
+    // A conexão nativa do APK não manda "Origin" sozinha, e o servidor de feeds recusa pedido sem origem (403).
+    // Por isso, só nos pedidos ao seu servidor (endereço/?url=...), o APK se identifica com o endereço interno dele.
+    const own = /\/\?url=/.test(url) && !/allorigins|codetabs|corsproxy/i.test(url);
+    const r = await NHTTP.get({ url, responseType: 'text', connectTimeout: ms, readTimeout: ms, headers: { 'Accept': '*/*', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.7', ...(own ? { Origin: 'https://localhost' } : {}) } });
     if (!r || r.status < 200 || r.status >= 400) throw new Error(r ? r.status : 'rede');
     return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
   }
