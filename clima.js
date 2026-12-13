@@ -28,10 +28,15 @@
   #clima .clima-cidade{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #clima .clima-sub{color:var(--muted);font-size:.9em}
   #clima .clima-form{display:flex;gap:8px;margin-top:8px}
-  #clima .clima-form input{flex:1;padding:10px 14px;border-radius:14px;
+  #clima .clima-form input{flex:1;min-width:0;padding:10px 14px;border-radius:14px;
     border:1px solid var(--glass-line);background:var(--chip);color:var(--text);font:inherit}
+  #clima .clima-opcoes{display:flex;flex-direction:column;margin-top:6px}
+  #clima .clima-opcao{display:flex;flex-direction:column;gap:2px;padding:10px 4px;border:0;
+    border-top:1px solid var(--glass-line);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  #clima .clima-opcao:first-child{border-top:0}
+  #clima .clima-aviso{padding:8px 4px}
   #clima .clima-form button{padding:10px 14px;border-radius:14px;border:0;
-    background:var(--accent);color:var(--accent-ink);font:inherit;cursor:pointer}`;
+    background:var(--chip);color:var(--text);font:inherit;cursor:pointer}`;
   const style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -70,21 +75,76 @@
     document.getElementById('clima-ativar').onclick = usarGPS;
   }); }
 
-  function telaDigitarCidade(msg) { mostrar(() => {
+  // Busca de cidade com sugestões enquanto digita (cidades com o mesmo nome aparecem com estado e país)
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const busca = { msg: '', texto: '', opcoes: [], aviso: '' };
+  let espera = null, pedido = 0, focado = false;
+
+  function telaDigitarCidade(msg) {
+    busca.msg = msg || 'Digite sua cidade'; busca.texto = ''; busca.opcoes = []; busca.aviso = '';
+    focado = true;
+    mostrar(desenharBusca);
+  }
+
+  function listaHTML() {
+    if (busca.aviso) return `<span class="clima-sub clima-aviso">${esc(busca.aviso)}</span>`;
+    return busca.opcoes.map((c, i) => `
+      <button type="button" class="clima-opcao" data-i="${i}">
+        <strong>${esc(c.name)}</strong>
+        <span class="clima-sub">${esc([c.admin1, c.country].filter(Boolean).join(', '))}</span>
+      </button>`).join('');
+  }
+
+  function desenharBusca() {
+    const temLocal = !!ler(CHAVE_LOCAL);
     ALVO.innerHTML = `
       <div class="clima-card" style="flex-direction:column;align-items:stretch;cursor:default">
-        <span class="clima-sub">${msg || 'Digite sua cidade'}</span>
+        <span class="clima-sub">${esc(busca.msg)}</span>
         <form class="clima-form" id="clima-form">
-          <input id="clima-cidade" placeholder="Ex.: Ribeirão Preto" autocomplete="off">
-          <button type="submit">OK</button>
+          <input id="clima-cidade" placeholder="Ex.: Ribeirão Preto" autocomplete="off" enterkeyhint="search" value="${esc(busca.texto)}">
+          ${temLocal ? '<button type="button" class="clima-cancelar" id="clima-cancelar">Cancelar</button>' : ''}
         </form>
+        <div class="clima-opcoes" id="clima-opcoes">${listaHTML()}</div>
       </div>`;
-    document.getElementById('clima-form').onsubmit = async (e) => {
-      e.preventDefault();
-      const nome = document.getElementById('clima-cidade').value.trim();
-      if (nome) await buscarCidade(nome);
+    const campo = document.getElementById('clima-cidade');
+    campo.onfocus = () => { focado = true; };
+    campo.onblur = () => { setTimeout(() => { if (campo.isConnected) focado = false; }); }; // sumiu num redesenho: continua digitando
+    if (focado) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); } // o app redesenhou a tela enquanto digitava
+    campo.oninput = () => {
+      busca.texto = campo.value;
+      clearTimeout(espera);
+      const nome = campo.value.trim();
+      if (nome.length < 2) { busca.opcoes = []; busca.aviso = ''; return atualizarLista(); }
+      espera = setTimeout(() => buscarCidade(nome), 350);
     };
-  }); }
+    document.getElementById('clima-form').onsubmit = (e) => {
+      e.preventDefault();
+      clearTimeout(espera);
+      if (busca.opcoes.length === 1) return escolher(0);
+      const nome = campo.value.trim();
+      if (nome) buscarCidade(nome);
+    };
+    const cancelar = document.getElementById('clima-cancelar');
+    if (cancelar) cancelar.onclick = () => { const l = ler(CHAVE_LOCAL); if (l) carregarClima(l); };
+    ligarOpcoes();
+  }
+
+  function atualizarLista() {
+    const caixa = document.getElementById('clima-opcoes');
+    if (!caixa) return;
+    caixa.innerHTML = listaHTML();
+    ligarOpcoes();
+  }
+
+  function ligarOpcoes() {
+    document.querySelectorAll('#clima .clima-opcao').forEach(b => { b.onclick = () => escolher(+b.dataset.i); });
+  }
+
+  function escolher(i) {
+    const c = busca.opcoes[i];
+    if (!c) return;
+    salvarLocal({ lat: c.latitude, lon: c.longitude, cidade: c.name });
+  }
 
   function telaClima(d) { mostrar(() => {
     const [icone, texto] = descrever(d.codigo, d.dia);
@@ -117,13 +177,18 @@
   }
 
   async function buscarCidade(nome) {
+    const meu = ++pedido;
     try {
-      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nome)}&count=1&language=pt`);
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nome)}&count=8&language=pt`);
       const j = await r.json();
-      if (!j.results || !j.results.length) return telaDigitarCidade('Cidade não encontrada. Tente de novo:');
-      const c = j.results[0];
-      salvarLocal({ lat: c.latitude, lon: c.longitude, cidade: c.name });
-    } catch { telaDigitarCidade('Sem conexão. Tente de novo:'); }
+      if (meu !== pedido) return; // chegou uma busca mais nova
+      busca.opcoes = j.results || [];
+      busca.aviso = busca.opcoes.length ? '' : 'Nenhuma cidade encontrada com esse nome.';
+    } catch {
+      if (meu !== pedido) return;
+      busca.opcoes = []; busca.aviso = 'Sem conexão. Tente de novo.';
+    }
+    atualizarLista();
   }
 
   function salvarLocal(local) {
