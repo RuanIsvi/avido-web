@@ -32,7 +32,9 @@ Também tem tema claro, escuro ou automático, áudio em segundo plano com contr
 ## 📲 Como usar
 
 - **No computador:** acesse [avidoradioapp.online](https://avidoradioapp.online) no navegador.
-- **No Android:** é só acessar o site [avidoradioapp.online](https://avidoradioapp.online), não precisa baixar nada. Se quiser um ícone na tela inicial, no Chrome toque em **⋮ → Adicionar à tela inicial**.
+- **No Android:** dá para usar de dois jeitos, com as mesmas funções.
+  - **Pelo site:** acesse [avidoradioapp.online](https://avidoradioapp.online), sem baixar nada. Se quiser um ícone na tela inicial, no Chrome toque em **⋮ → Adicionar à tela inicial**.
+  - **Pelo app (APK):** instale o arquivo do Ávido para Android. Ele traz alguns extras do aparelho, como transmitir para TVs com DLNA e Roku.
 
 ## 🔒 Privacidade
 
