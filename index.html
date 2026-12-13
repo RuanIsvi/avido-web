@@ -626,6 +626,7 @@ body.reading { overflow: hidden; }
 /* Notícias */
 .news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
 .news:first-child { border-top: 0; }
+[data-long] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .news strong { display: block; font-weight: 700; line-height: 1.35; }
 .news p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .news small { display: block; margin-top: 5px; color: var(--accent); font-size: 12px; font-weight: 600; }
@@ -2373,20 +2374,20 @@ async function viewInicio(token) {
   const H = S.hist;
   H.radios.forEach(r => registry.set('r:' + r.id, r));
   const radios = H.radios.length
-    ? `<div class="shelf">${H.radios.map(r => `<button class="tile round" data-act="play-radio" data-key="r:${esc(r.id)}"><div class="art">${artHTML(r.img, r.name)}</div><span>${esc(r.name)}</span></button>`).join('')}</div>`
+    ? `<div class="shelf">${H.radios.map(r => `<button class="tile round" data-act="play-radio" data-key="r:${esc(r.id)}" data-long="hist" data-hk="hr:${esc(r.id)}"><div class="art">${artHTML(r.img, r.name)}</div><span>${esc(r.name)}</span></button>`).join('')}</div>`
     : `<div class="panel glass empty-cta"><p>As rádios que você ouvir aparecem aqui.</p>${goBtn('Explorar', 'radio')}</div>`;
   const eps = H.episodes.length
     ? listPanel(H.episodes.slice(0, 8).map(e => {
         registry.set('e:' + e.id, e);
         const pct = e.dur ? Math.min(100, Math.round(e.pos / e.dur * 100)) : 0;
         const left = e.dur && e.pos >= e.dur - 20 ? 'Ouvido' : e.dur && e.pos > 0 ? `Faltam ${Math.max(1, Math.round((e.dur - e.pos) / 60))} min` : 'Não iniciado';
-        return `<div class="item recent-ep"><div class="art">${artHTML(e.img, e.name)}</div>
+        return `<div class="item recent-ep" data-long="hist" data-hk="he:${esc(e.id)}"><div class="art">${artHTML(e.img, e.name)}</div>
           <div class="meta" data-act="play-ep" data-key="e:${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')} · ${left}</small>${pct ? `<div class="bar-wrap"><i style="width:${pct}%"></i></div>` : ''}</div>
           <div class="acts"><button class="icon-btn play" data-act="play-ep" data-key="e:${esc(e.id)}" data-play="${esc(e.url)}" aria-label="Tocar episódio"></button></div></div>`;
       }), '')
     : `<div class="panel glass empty-cta"><p>Os episódios que você ouvir aparecem aqui, e continuam de onde você parou.</p>${goBtn('Explorar', 'podcast')}</div>`;
   const arts = H.articles.length
-    ? listPanel(H.articles.slice(0, 8).map((n, i) => { registry.set('h:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="h:${i}"><strong>${esc(n.title)}</strong><small>${esc(n.source || '')} · lido ${esc(ago(n.at))}</small></div>`; }), '')
+    ? listPanel(H.articles.slice(0, 8).map((n, i) => { registry.set('h:' + i, n); return `<div class="news" role="button" tabindex="0" data-act="read" data-key="h:${i}" data-long="hist" data-hk="ha:${esc(n.link)}"><strong>${esc(n.title)}</strong><small>${esc(n.source || '')} · lido ${esc(ago(n.at))}</small></div>`; }), '')
     : `<div class="panel glass empty-cta"><p>Os artigos que você abrir no Feed aparecem aqui.</p>${goBtn('Ir ao Feed', 'feed')}</div>`;
   const any = H.radios.length || H.episodes.length || H.articles.length;
   const dlList = [...dl.values()].filter(x => x.status === 'done' && x.meta).map(x => x.meta).sort((a, b) => b.savedAt - a.savedAt);
@@ -4113,17 +4114,31 @@ sheet.addEventListener('click', e => {
   if (b && b.dataset.sheet === 'ok') { const fn = sheet.onAction; closeSheet(); fn && fn(); }
   else if (b || e.target === sheet) closeSheet();
 });
-// Segurar uma categoria abre a opção de apagar
+// Tirar um item dos recentes (rádio, episódio ou artigo). Avisa os outros aparelhos para não trazê-lo de volta.
+function removeRecent(hk) {
+  const i = hk.indexOf(':'), pre = hk.slice(0, i), id = hk.slice(i + 1);
+  const list = { hr: 'radios', he: 'episodes', ha: 'articles' }[pre], key = pre === 'ha' ? 'link' : 'id';
+  if (!list) return;
+  S.hist[list] = S.hist[list].filter(x => String(x[key]) !== id);
+  try { SY.d[hk] = Date.now(); syHard = true; syncSave(); } catch (e) {}
+  save(); render(); toast('Removido dos recentes');
+}
+// Segurar uma categoria abre a opção de apagar; segurar um item dos recentes oferece tirá-lo da lista
 let longPressAt = 0;
 (() => {
   let timer = null, sx = 0, sy = 0;
   const cancel = () => { clearTimeout(timer); timer = null; };
   app.addEventListener('pointerdown', e => {
-    const chip = e.target.closest('[data-long="cat"]'); if (!chip) return;
+    const chip = e.target.closest('[data-long]'); if (!chip || e.target.closest('.acts')) return;
     sx = e.clientX; sy = e.clientY; cancel();
     timer = setTimeout(() => {
       timer = null; longPressAt = Date.now();
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+      if (chip.dataset.long === 'hist') {
+        const hk = chip.dataset.hk, name = (chip.querySelector('strong, span') || {}).textContent || '';
+        openSheet('Remover dos recentes?', name ? `“${name}” sai da lista de recentes. Favoritos, downloads e o resto do histórico continuam.` : 'O item sai da lista de recentes.', 'Remover', () => removeRecent(hk));
+        return;
+      }
       const name = chip.dataset.cat, n = S.feeds.filter(f => f.cat === name).length;
       openSheet(`Apagar “${name}”?`, n ? `Os ${n} feeds desta categoria não serão apagados: eles continuam em Tudo, sem categoria.` : 'Esta categoria está vazia.', 'Apagar categoria', () => deleteCategory(name));
     }, 550);
@@ -4131,6 +4146,7 @@ let longPressAt = 0;
   app.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) cancel(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => app.addEventListener(t, cancel));
   app.addEventListener('contextmenu', e => { if (e.target.closest('[data-long]')) e.preventDefault(); });
+  app.addEventListener('click', e => { if (Date.now() - longPressAt < 700 && e.target.closest('[data-long="hist"]')) { e.stopPropagation(); e.preventDefault(); } }, true);
   app.addEventListener('scroll', cancel, true);
 })();
 app.addEventListener('change', e => {
