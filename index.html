@@ -1450,10 +1450,22 @@ $('#pFav').onclick = () => {
   else if (now.pod) toggleFavPod(now.pod);
 };
 
-/* ---------- O que está tocando na rádio (APK) ----------
+/* ---------- O que está tocando na rádio ----------
    O APK lê o título que a rádio manda junto do áudio (metadados ICY). A cada 20 s ele abre
-   uma conexão curta, lê só até o primeiro título (uns 16 KB) e fecha, para não gastar dados. */
+   uma conexão curta, lê só até o primeiro título (uns 16 KB) e fecha, para não gastar dados.
+   Na web o navegador não consegue ler esses metadados, então quem lê é o servidor de feeds (rota /nowplaying).
+   Sem servidor, ou com um servidor antigo que ainda não tem essa rota, a web simplesmente não mostra a música. */
 const ICY = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('IcyMeta') : CAP.Plugins && CAP.Plugins.IcyMeta) : null;
+let icyServerOld = ''; // endereço do servidor que respondeu sem a rota /nowplaying: não pergunta de novo
+const icyOn = () => !!ICY || (!NATIVE && !!S.proxy && icyServerOld !== S.proxy);
+async function icyFetch(url) {
+  if (ICY) return ICY.fetch({ url });
+  const base = S.proxy;
+  const r = await fetchWithTimeoutRaw(base + '/nowplaying?radio=' + encodeURIComponent(url) + kq(), 12000);
+  if (r.status === 400 && r.headers.get('X-Avido-Servidor') !== '4') { icyServerOld = base; return null; } // servidor sem a rota nova
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
 let radioSong = null, icyTimer = null, icyBusy = false, icySeq = 0, icyFails = 0;
 const icyNone = new Set(); // rádios que não mandam título: não insiste
 const songNow = () => (radioSong && now && now.kind === 'radio' && radioSong.url === now.url ? radioSong : null);
@@ -1478,15 +1490,16 @@ function resetRadioSong() { icySeq++; clearTimeout(icyTimer); icyTimer = null; i
 function stopIcy() { clearTimeout(icyTimer); icyTimer = null; }
 async function pollIcy() {
   clearTimeout(icyTimer); icyTimer = null;
-  if (!ICY || icyBusy || !now || now.kind !== 'radio' || isCasting() || isPausedNow()) return;
+  if (!icyOn() || icyBusy || !now || now.kind !== 'radio' || isCasting() || isPausedNow()) return;
   const url = now.url;
   if (icyNone.has(url) || /\.m3u8(\?|$)/i.test(url)) return;
   const seq = ++icySeq; icyBusy = true;
   let next = 20000;
   try {
-    const r = await ICY.fetch({ url });
+    const r = await icyFetch(url);
     if (seq !== icySeq) return;
-    if (!r || !r.supported) { icyNone.add(url); return; } // esta rádio não informa o que está tocando
+    if (!r) return; // servidor antigo: fica sem a música
+    if (!r.supported) { icyNone.add(url); return; } // esta rádio não informa o que está tocando
     icyFails = 0;
     const song = parseSong(r.title);
     setRadioSong(song ? Object.assign(song, { url }) : null);
@@ -1497,11 +1510,9 @@ async function pollIcy() {
   } finally { if (seq === icySeq) icyBusy = false; }
   if (seq === icySeq && now && now.kind === 'radio' && now.url === url && !isPausedNow()) icyTimer = setTimeout(pollIcy, next);
 }
-if (ICY) {
-  audio.addEventListener('playing', () => { if (now && now.kind === 'radio' && !icyTimer) pollIcy(); });
-  audio.addEventListener('pause', stopIcy);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && now && now.kind === 'radio' && !isPausedNow()) pollIcy(); });
-}
+audio.addEventListener('playing', () => { if (icyOn() && now && now.kind === 'radio' && !icyTimer) pollIcy(); });
+audio.addEventListener('pause', stopIcy);
+document.addEventListener('visibilitychange', () => { if (icyOn() && !document.hidden && now && now.kind === 'radio' && !isPausedNow()) pollIcy(); });
 
 /* Capa na tela de bloqueio (APK). O plugin nativo baixaria a imagem sozinho, mas sem limite de tempo e no tamanho
    original (imagem grande demais derruba a notificação). Então o app baixa pela conexão nativa, reduz para 300×300
@@ -2418,6 +2429,10 @@ function applyProxy() {
   PROXIES = base ? [u => base + '/?url=' + encodeURIComponent(u) + kq(), ...BASE_PROXIES] : BASE_PROXIES;
 }
 applyProxy();
+async function fetchWithTimeoutRaw(url, ms) { // devolve a resposta inteira (status e cabeçalhos), sem ler o corpo
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { signal: ctl.signal, cache: 'no-store' }); } finally { clearTimeout(t); }
+}
 async function fetchWithTimeout(url, ms) {
   if (NHTTP) {
     // A conexão nativa do APK não manda "Origin" sozinha, e o servidor de feeds recusa pedido sem origem (403).

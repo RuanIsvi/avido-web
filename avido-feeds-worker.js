@@ -41,6 +41,7 @@ export default {
     }
 
     if (new URL(request.url).pathname === '/sync') return sincronizar(request, env, cors);
+    if (new URL(request.url).pathname === '/nowplaying') return tocandoAgora(request, cors);
     if (request.method !== 'GET') return new Response('Método não permitido', { status: 405, headers: cors });
 
     const alvo = new URL(request.url).searchParams.get('url');
@@ -99,6 +100,60 @@ export default {
     }
   },
 };
+
+/* ---------- O que está tocando na rádio (versão web) ----------
+   O navegador não consegue ler o título que a rádio manda junto do áudio (metadados ICY).
+   Então o servidor abre o áudio da rádio pedindo esses metadados, lê só até o primeiro título
+   (no máximo uns 200 KB) e fecha. Uso: /nowplaying?radio=<endereço do áudio>.
+   Resposta: { supported: true, title: "Artista - Música" } ou { supported: false } se a rádio não informa. */
+const ICY_MAXIMO = 200 * 1024;
+async function tocandoAgora(request, cors) {
+  const json = (dados, status = 200) => new Response(JSON.stringify(dados), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Avido-Servidor': '4' },
+  });
+  const radio = new URL(request.url).searchParams.get('radio');
+  if (!radio || !/^https?:\/\//i.test(radio)) return json({ erro: 'Informe o endereço em ?radio=' }, 400);
+  const ctl = new AbortController();
+  const tempo = setTimeout(() => ctl.abort(), 10000);
+  let leitor = null;
+  try {
+    const resposta = await fetch(radio, {
+      headers: { 'Icy-MetaData': '1', 'User-Agent': 'Mozilla/5.0 (Ávido)', 'Accept': '*/*' },
+      redirect: 'follow', signal: ctl.signal,
+    });
+    const intervalo = parseInt(resposta.headers.get('icy-metaint') || '', 10);
+    if (!resposta.ok || !resposta.body || !(intervalo > 0) || intervalo > ICY_MAXIMO) {
+      try { resposta.body && resposta.body.cancel(); } catch (e) {}
+      return json({ supported: false });
+    }
+    leitor = resposta.body.getReader();
+    // Junta bytes até ter o áudio do intervalo + 1 byte de tamanho + o bloco de metadados
+    let partes = [], total = 0, precisa = intervalo + 1;
+    const juntar = () => { const b = new Uint8Array(total); let o = 0; for (const p of partes) { b.set(p, o); o += p.length; } partes = [b]; return b; };
+    while (true) {
+      while (total < precisa) {
+        const { done, value } = await leitor.read();
+        if (done) return json({ supported: false });
+        partes.push(value); total += value.length;
+        if (total > ICY_MAXIMO + 4096) return json({ supported: false });
+      }
+      const b = juntar();
+      const tam = b[intervalo] * 16;
+      if (tam === 0) return json({ supported: true, title: '' });
+      if (total < intervalo + 1 + tam) { precisa = intervalo + 1 + tam; continue; }
+      const bloco = b.slice(intervalo + 1, intervalo + 1 + tam);
+      let texto = new TextDecoder('utf-8', { fatal: false }).decode(bloco);
+      if (texto.includes('\uFFFD')) texto = new TextDecoder('latin1').decode(bloco); // rádios antigas mandam em Latin-1
+      const m = texto.match(/StreamTitle='([\s\S]*?)';/);
+      return json({ supported: true, title: m ? m[1].trim() : '' });
+    }
+  } catch (e) {
+    return json({ erro: 'Não consegui ouvir essa rádio' }, 502);
+  } finally {
+    clearTimeout(tempo);
+    try { leitor && leitor.cancel(); } catch (e) {}
+  }
+}
 
 /* ---------- Sincronização entre aparelhos ----------
    O app manda o código de sincronização no cabeçalho X-Avido-Sync. O banco nunca guarda o código,
