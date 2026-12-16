@@ -24,6 +24,7 @@ Sem cadastro, sem anúncios e sem coletar seus dados.
 | ⬇️ **Downloads** | Episódios baixados para ouvir sem internet |
 | 📰 **Feed** | Notícias por categoria, fontes em círculos e modo de leitura claro ou escuro |
 | 🔖 **Artigos salvos** | Guarde artigos com o texto completo e organize em listas, direto no Perfil |
+| 🖍️ **Grifos e notas** | Grife trechos em quatro cores, escreva notas e compartilhe o trecho com o link da matéria |
 | 🔎 **Busca de feeds** | Encontre sites por tema, nome ou endereço, ou importe seu arquivo OPML |
 | 🔒 **Backup** | Em arquivo ou no seu próprio repositório do GitHub |
 | 📺 **Chromecast** | Transmita rádios e episódios para a TV (versão web, no Chrome) |

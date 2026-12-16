@@ -638,6 +638,36 @@ body.reading { overflow: hidden; }
 .sheet .sv-new .btn { width: auto; padding: 11px 16px; }
 .sheet .sv-lists { display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 .reader .r-btn.saved { color: var(--r-link); }
+/* Grifos e notas */
+.reader mark.hl { color: inherit; border-radius: 3px; padding: 1px 0; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.reader mark.hl[data-c="y"], .hl-dot[data-c="y"] { background: rgba(255, 204, 0, .42); }
+.reader mark.hl[data-c="g"], .hl-dot[data-c="g"] { background: rgba(52, 199, 89, .34); }
+.reader mark.hl[data-c="b"], .hl-dot[data-c="b"] { background: rgba(10, 132, 255, .30); }
+.reader mark.hl[data-c="p"], .hl-dot[data-c="p"] { background: rgba(255, 55, 135, .30); }
+.reader mark.hl.has-note { text-decoration: underline dotted; text-underline-offset: 3px; }
+.reader mark.hl.flash { animation: hlFlash 1.4s ease 2; }
+@keyframes hlFlash { 50% { box-shadow: 0 0 0 4px rgba(255, 204, 0, .55); } }
+.hl-bar { position: fixed; left: 50%; bottom: calc(18px + var(--sab, env(safe-area-inset-bottom, 0px))); transform: translate(-50%, 140%); z-index: 65; display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 999px;
+  background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: 0 10px 30px rgba(0,0,0,.22); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: transform .2s cubic-bezier(.2,.8,.3,1); color: var(--text); -webkit-user-select: none; user-select: none; }
+.hl-bar.open { transform: translate(-50%, 0); }
+.hl-bar button { border: 0; background: transparent; color: inherit; cursor: pointer; }
+.hl-dot { width: 30px; height: 30px; border-radius: 50%; display: block; flex: 0 0 auto; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12); }
+.hl-bar .hl-dot { width: 34px; height: 34px; }
+.hl-bar .hl-txt { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border-radius: 999px; font: 700 13px var(--font-body); }
+.hl-bar .hl-sep { width: 1px; height: 22px; background: var(--glass-line); margin: 0 2px; }
+.sheet .hl-quote { margin: 0; padding: 4px 0 4px 12px; border-left: 4px solid; font: italic 15px/1.5 var(--font-read); color: var(--text); max-height: 8.5em; overflow-y: auto; }
+.sheet .hl-colors { display: flex; gap: 12px; padding: 2px 0; }
+.sheet .hl-colors button { border: 0; cursor: pointer; padding: 0; }
+.sheet .hl-colors .on { box-shadow: 0 0 0 3px var(--glass-strong), 0 0 0 5px var(--accent); }
+.sheet textarea.hl-note { width: 100%; min-height: 84px; resize: vertical; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); font: 15px/1.45 var(--font-body); }
+.note-row { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); }
+.note-row:first-child { border-top: 0; }
+.note-row q { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; quotes: none; padding-left: 10px; border-left: 4px solid; font: 15px/1.5 var(--font-read); }
+.note-row q[data-c="y"] { border-color: rgb(255, 204, 0); } .note-row q[data-c="g"] { border-color: rgb(52, 199, 89); }
+.note-row q[data-c="b"] { border-color: rgb(10, 132, 255); } .note-row q[data-c="p"] { border-color: rgb(255, 55, 135); }
+.note-row em { display: block; margin: 6px 0 0 14px; color: var(--text); font-size: 14px; }
+.note-row small { display: block; margin: 6px 0 0 14px; color: var(--muted); }
+.chips .chip .hl-dot { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; }
 /* Notícias */
 .news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
 .news:first-child { border-top: 0; }
@@ -1260,6 +1290,7 @@ S.epSort = S.epSort || {};                         // ordem escolhida por podcas
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
 S.saved = Array.isArray(S.saved) ? S.saved : [];   // artigos salvos: { link, title, source, t, byline, html, text, lists: [ids], at }
 S.lists = Array.isArray(S.lists) ? S.lists : [];   // listas dos artigos salvos: { id, name }
+S.notes = Array.isArray(S.notes) ? S.notes : [];   // grifos: { id, link, title, source, quote, pre, post, c: cor, note, at }
 const SV_HTML_MAX = 120000;      // texto guardado no aparelho por artigo
 const SV_SYNC_ITEM = 40000;      // na sincronização, artigo com texto maior vai só com título e resumo
 const SV_SYNC_BUDGET = 600000;   // total de texto dos salvos que vai na sincronização (o servidor aceita 1,5 MB no todo)
@@ -1949,6 +1980,9 @@ app.addEventListener('click', e => {
     case 'feed-src': feedSrc = feedSrc === b.dataset.url ? null : b.dataset.url; render(); break;
     case 'read': openReader(d); break;
     case 'sv-menu': if (d) openSaveSheet(d.link); break;
+    case 'note-open': openNote(b.dataset.id); break;
+    case 'note-color': noteColor = b.dataset.c || null; render(); break;
+    case 'notes-export': exportNotes(); break;
     case 'sv-list': svList = b.dataset.id || null; render(); break;
     case 'sv-list-new': openTextSheet('Nova lista', '', 'Criar', v => { const l = createList(v); if (l) { svList = l.id; render(); toast(`Lista ${l.name} criada`); } }); break;
     case 'sv-list-ren': renameList(b.dataset.id); break;
@@ -2791,6 +2825,7 @@ function viewEu() {
   if (perfilSub === 'ajustes') return viewAjustes();
   paint(`<div class="page-head"><div class="me-head"><button class="av-btn" data-act="avatar-edit" aria-label="Mudar a foto do perfil" title="Mudar a foto do perfil">${avatarHTML()}<span class="av-pen">${I.pen}</span></button><div style="min-width:0"><h1 class="page">Perfil</h1>${S.name ? `<span class="me-name">${esc(S.name)}</span>` : ''}</div></div><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${editingAvatar && !q ? avatarPanel() : ''}${q ? '' : recapCardHTML()}${installBanner()}
     ${savedSectionHTML(q)}
+    ${notesSectionHTML(q)}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>`);
@@ -2871,7 +2906,7 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', avatar: S.avatar || null, proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue, saved: savedForTransfer(0), lists: S.lists });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', avatar: S.avatar || null, proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue, saved: savedForTransfer(0), lists: S.lists, notes: S.notes });
 // Recentes no backup: sem o texto dos artigos (fica pesado); só título, link e site
 function histBackup() {
   return { radios: S.hist.radios, episodes: S.hist.episodes,
@@ -2900,6 +2935,7 @@ function mergeBackup(d) {
   Object.entries(d.epOrder || {}).forEach(([k, v]) => { if (!S.epOrder[k] && Array.isArray(v)) S.epOrder[k] = v; });
   // Artigos salvos e listas: entra só o que falta
   if (Array.isArray(d.lists)) d.lists.forEach(l => { if (l && l.id && l.name && !S.lists.some(x => x.id === l.id)) S.lists.push({ id: l.id, name: l.name }); });
+  if (Array.isArray(d.notes)) { d.notes.forEach(h => { if (h && h.id && h.quote && !S.notes.some(x => x.id === h.id)) S.notes.push(h); }); S.notes.sort((a, b) => (b.at || 0) - (a.at || 0)); }
   if (Array.isArray(d.saved)) { d.saved.forEach(a => { if (a && a.link && !savedOf(a.link)) S.saved.push(a); }); S.saved.sort((a, b) => (b.at || 0) - (a.at || 0)); }
   if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
   save(); render();
@@ -2982,7 +3018,7 @@ const ghFileUrl = () => `/repos/${GH.repo}/contents/${GH.path.split('/').map(enc
 let ghBusy = false, ghLastSent = '';
 async function ghPush(silent) {
   if (!GH.token || !GH.repo || ghBusy) return;
-  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats, saved: S.saved.map(a => [a.link, a.lists]), lists: S.lists };
+  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats, saved: S.saved.map(a => [a.link, a.lists]), lists: S.lists, notes: S.notes };
   const sig = JSON.stringify(payload);
   // Favoritos e feeds vão na hora; recentes, fila e retrospectiva mudam o tempo todo, então vão no máximo a cada 6 h
   const soft = JSON.stringify([S.hist.radios.map(x => x.id), S.hist.episodes.map(x => x.id + ':' + x.pos), S.hist.articles.map(x => x.link), S.queue.map(x => x.id), S.stats]);
@@ -3052,7 +3088,7 @@ SY = Object.assign({ code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {
 if (!SY.dev) SY.dev = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
 const syncSave = () => { try { localStorage.setItem(SY_KEY, JSON.stringify(SY)); } catch (e) {} };
 const syncOn = () => !!SY.code && !!S.proxy;
-const SY_TOMB = /^(r|p|f|c|s|eo|cv|sv|ls):/;          // remoções que valem para os outros aparelhos
+const SY_TOMB = /^(r|p|f|c|s|eo|cv|sv|ls|hl):/;          // remoções que valem para os outros aparelhos
 const SY_HIST = /^(he|hr|ha):/;              // recentes: só os 12 últimos de cada lista
 const syHash = v => { const s = JSON.stringify(v); return s.length + '.' + shortId(s); };
 // Texto igual para o mesmo conteúdo, não importa a ordem das chaves (para saber se há algo novo a enviar)
@@ -3068,6 +3104,7 @@ function syEntries() {
   Object.keys(S.covers).forEach(id => { E['cv:' + id] = S.covers[id]; }); // capas trocadas
   savedForTransfer(SV_SYNC_BUDGET).forEach(a => { E['sv:' + a.link] = a; }); // artigos salvos (o texto vai até o limite)
   S.lists.forEach(l => { E['ls:' + l.id] = l; }); E['o:lists'] = S.lists.map(l => l.id);
+  S.notes.forEach(h => { E['hl:' + h.id] = h; }); // grifos e notas
   E['o:radios'] = S.radios.map(x => x.id); E['o:podcasts'] = S.podcasts.map(x => x.id);
   E['o:feeds'] = S.feeds.map(x => x.url); E['o:cats'] = (S.cats || []).slice();
   S.hist.radios.forEach(x => { E['hr:' + x.id] = x; });
@@ -3154,6 +3191,8 @@ function syncApply(E, applied) {
   S.saved = pick('sv:', S.saved, 'link').filter(a => a && a.link).map(a => { const o = oldSv.get(a.link); return o && o.html && !a.html ? Object.assign({}, a, { html: o.html }) : a; }).sort((a, b) => (b.at || 0) - (a.at || 0));
   S.lists = ordered(pick('ls:', S.lists, 'id').filter(l => l && l.id), E['o:lists'], 'id');
   if (svList && !S.lists.some(l => l.id === svList)) svList = null;
+  S.notes = pick('hl:', S.notes, 'id').filter(h => h && h.id && h.quote).sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!reader.hidden && [...applied].some(k => k.startsWith('hl:'))) setTimeout(refreshMarks, 0); // grifo feito em outro aparelho
   S.epSort = {}; S.epOrder = {};
   Object.keys(E).forEach(k => { if (k.startsWith('s:')) S.epSort[k.slice(2)] = E[k]; else if (k.startsWith('eo:')) S.epOrder[k.slice(3)] = E[k]; });
   // O que estava tocando no outro aparelho fica pronto no player, se este estiver parado
@@ -4133,6 +4172,7 @@ function deleteCategory(name) {
   render(); toast(n ? `Categoria apagada. ${n} feeds foram para Tudo` : 'Categoria apagada');
 }
 const sheet = $('#sheet');
+sheet.addEventListener('input', e => { if (e.target.id === 'hlNote') hlNoteInput(e.target.value); });
 sheet.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'svNewList') { e.preventDefault(); svSheetAction('new'); }
@@ -4151,6 +4191,8 @@ function openChoices(title, text, items) {
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
 sheet.addEventListener('click', e => {
+  const hb = e.target.closest('[data-hls]');
+  if (hb) { hlSheetAction(hb.dataset.hls, hb.dataset.c); return; }
   const svb = e.target.closest('[data-sv]');
   if (svb) { if (svb.dataset.sv === 'text-ok') svTextOk(); else svSheetAction(svb.dataset.sv, svb.dataset.id); return; }
   const shb = e.target.closest('[data-sh]'); if (shb) { recapAction(shb.dataset.sh, shb.dataset.v); return; }
@@ -4872,6 +4914,7 @@ function paintReader(n, bodyHTML, note) {
     </article></div>`;
   reader.classList.toggle('wide', rWide);
   const sheet2 = reader.querySelector('.r-sheet'); sheet2.scrollTop = keep; // a matéria completa chega sem pular para o topo
+  applyMarks();
   if (readerModal() && (!oldSheet || hadFocus)) sheet2.focus({ preventScroll: true }); // setas e Page Down rolam o painel
 }
 let readerToken = 0, readerItem = null, readerBody = '', readerNote = '';
@@ -4909,7 +4952,7 @@ async function openReader(n) {
 }
 function closeReader(fromHistory) {
   if (reader.hidden) return;
-  readerToken++; rPanelOpen = false; reader.hidden = true; reader.innerHTML = ''; document.body.classList.remove('reading');
+  readerToken++; rPanelOpen = false; hlBarHide(true); reader.hidden = true; reader.innerHTML = ''; document.body.classList.remove('reading');
   if (!fromHistory && history.state && history.state.reader) navBack();
 }
 reader.addEventListener('click', e => {
@@ -4922,6 +4965,8 @@ reader.addEventListener('click', e => {
     else if (p.dataset.rp === 'size') rPrefs.size = Math.max(14, Math.min(28, rPrefs.size + (+v)));
     saveReaderPrefs(); return;
   }
+  const mk = e.target.closest('mark.hl');
+  if (mk && !e.target.closest('a') && (window.getSelection() || {}).isCollapsed !== false) { if (rPanelOpen) { rPanelOpen = false; paintReaderPanel(); } openHlSheet(mk.dataset.hl); return; }
   const b = e.target.closest('[data-r]');
   if (!b) { if (rPanelOpen && !e.target.closest('.bar')) { rPanelOpen = false; paintReaderPanel(); } return; } // tocar no texto fecha o painel
   if (b.dataset.r === 'close') closeReader(false);
@@ -5025,6 +5070,193 @@ function savedSectionHTML(q) {
     return `<div class="sv-row"><div class="news" role="button" tabindex="0" data-act="read" data-key="sv:${esc(a.link)}"><strong>${esc(a.title)}</strong><small>${esc([a.source, 'salvo ' + ago(a.at)].filter(Boolean).join(' · '))}</small>${tags.length && !svList ? `<div class="sv-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div><button class="icon-btn" data-act="sv-menu" data-key="sv:${esc(a.link)}" aria-label="Listas de ${esc(a.title)}" title="Listas">${I.bookmark(true)}</button></div>`; });
   const count = svList ? items.length : S.saved.length;
   return `<section><h2 class="sec">Artigos salvos <span style="text-transform:none;letter-spacing:0">${count}</span></h2>${chips}${tools}${listPanel(rows, svList ? 'Nenhum artigo nesta lista ainda. Toque no marcador de um artigo salvo para colocá-lo aqui.' : 'Nada encontrado.')}</section>`;
+}
+/* ---------- Grifos e notas ----------
+   O grifo guarda o trecho e algumas letras antes e depois, para ser reencontrado no texto em qualquer aparelho. */
+const HL_COLORS = [['y', 'Amarelo'], ['g', 'Verde'], ['b', 'Azul'], ['p', 'Rosa']];
+const HL_CTX = 32;
+let hlLast = 'y', hlSel = null, hlTouch = 0, hlHideT = 0, pendingHl = null, noteColor = null, hlNoteT = 0;
+try { hlLast = localStorage.getItem('avido.hlColor') || 'y'; } catch (e) {}
+const hlContent = () => reader.querySelector('.r-article .content');
+const hlFind = id => S.notes.find(h => h.id === id);
+const hlName = c => (HL_COLORS.find(x => x[0] === c) || HL_COLORS[0])[1];
+// Posição do trecho no texto da matéria; se aparecer mais de uma vez, vale a que tem o mesmo contexto
+function hlLocate(full, h) {
+  let best = -1, bs = -1, i = full.indexOf(h.quote);
+  while (i >= 0) {
+    const sc = (h.pre && full.slice(Math.max(0, i - h.pre.length), i) === h.pre ? 1 : 0) + (h.post && full.slice(i + h.quote.length, i + h.quote.length + h.post.length) === h.post ? 1 : 0);
+    if (sc > bs) { bs = sc; best = i; if (sc === 2) break; }
+    i = full.indexOf(h.quote, i + 1);
+  }
+  return best;
+}
+function hlWrap(root, start, end, make) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = []; let t;
+  while ((t = w.nextNode())) nodes.push(t);
+  let pos = 0;
+  nodes.forEach(t => {
+    const len = t.data.length, a = pos; pos += len;
+    if (a + len <= start || a >= end) return;
+    const s0 = Math.max(start, a) - a, e0 = Math.min(end, a + len) - a;
+    let node = t; if (s0 > 0) node = node.splitText(s0);
+    if (e0 - s0 < node.data.length) node.splitText(e0 - s0);
+    if (!node.data.trim()) return; // espaço entre parágrafos não ganha cor
+    const m = make(); node.parentNode.insertBefore(m, node); m.appendChild(node);
+  });
+}
+function applyMarks() {
+  const root = hlContent(); if (!root || !readerItem) return;
+  const mine = S.notes.filter(h => h.link === readerItem.link); if (!mine.length) return;
+  mine.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(h => {
+    const full = root.textContent, i = hlLocate(full, h); if (i < 0) return;
+    hlWrap(root, i, i + h.quote.length, () => { const m = document.createElement('mark'); m.className = 'hl' + (h.note ? ' has-note' : ''); m.dataset.hl = h.id; m.dataset.c = h.c; return m; });
+  });
+  if (pendingHl) { const m = root.querySelector(`mark[data-hl="${CSS.escape(pendingHl)}"]`); if (m) { pendingHl = null; m.scrollIntoView({ block: 'center' }); root.querySelectorAll(`mark[data-hl="${CSS.escape(m.dataset.hl)}"]`).forEach(x => x.classList.add('flash')); } }
+}
+function refreshMarks() {
+  const root = hlContent(); if (!root) return;
+  root.querySelectorAll('mark.hl').forEach(m => { m.replaceWith(...m.childNodes); });
+  root.normalize(); applyMarks();
+}
+// Barra que aparece ao selecionar texto no leitor
+const hlBar = document.createElement('div');
+hlBar.className = 'hl-bar'; hlBar.setAttribute('role', 'toolbar'); hlBar.setAttribute('aria-label', 'Grifar trecho'); hlBar.hidden = true;
+hlBar.innerHTML = HL_COLORS.map(([c, n]) => `<button class="hl-dot" data-hb="color" data-c="${c}" aria-label="Grifar em ${n.toLowerCase()}" title="${n}"></button>`).join('')
+  + `<span class="hl-sep"></span><button class="hl-txt" data-hb="note" aria-label="Grifar e escrever nota">${I.pen} Nota</button><button class="hl-txt" data-hb="share" aria-label="Compartilhar trecho">${I.share.replace('<svg ', '<svg width="16" height="16" ')}</button>`;
+document.body.appendChild(hlBar);
+function hlBarShow() { clearTimeout(hlHideT); if (!hlBar.hidden && hlBar.classList.contains('open')) return; hlBar.hidden = false; requestAnimationFrame(() => hlBar.classList.add('open')); }
+function hlBarHide(now) {
+  clearTimeout(hlHideT);
+  const go = () => { hlBar.classList.remove('open'); setTimeout(() => { if (!hlBar.classList.contains('open')) hlBar.hidden = true; }, 220); };
+  if (now) { hlSel = null; go(); } else hlHideT = setTimeout(() => { if (Date.now() - hlTouch < 700) return; hlSel = null; go(); }, 350);
+}
+// Trecho selecionado: posição no texto da matéria
+function hlReadSelection() {
+  const sel = window.getSelection(), root = hlContent();
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !root || reader.hidden) return null;
+  const r = sel.getRangeAt(0);
+  if (!root.contains(r.commonAncestorContainer)) return null;
+  const before = document.createRange(); before.selectNodeContents(root); before.setEnd(r.startContainer, r.startOffset);
+  let start = before.toString().length, end = start + r.toString().length;
+  const full = root.textContent;
+  while (start < end && /\s/.test(full[start])) start++;
+  while (end > start && /\s/.test(full[end - 1])) end--;
+  const wl = /[\p{L}\p{N}]/u; // palavra cortada no meio entra inteira
+  while (start > 0 && wl.test(full[start - 1] || '') && wl.test(full[start] || '')) start--;
+  while (end < full.length && wl.test(full[end] || '') && wl.test(full[end - 1] || '')) end++;
+  if (end - start < 2) return null;
+  end = Math.min(end, start + 2000);
+  return { quote: full.slice(start, end), pre: full.slice(Math.max(0, start - HL_CTX), start), post: full.slice(end, end + HL_CTX) };
+}
+document.addEventListener('selectionchange', () => {
+  if (reader.hidden) return;
+  clearTimeout(hlReadSelection.t);
+  hlReadSelection.t = setTimeout(() => { const s = hlReadSelection(); if (s) { hlSel = s; hlBarShow(); } else if (!hlBar.hidden) hlBarHide(false); }, 180);
+});
+hlBar.addEventListener('pointerdown', e => { hlTouch = Date.now(); if (e.pointerType === 'mouse') e.preventDefault(); }); // não perde a seleção ao clicar
+hlBar.addEventListener('click', e => {
+  const b = e.target.closest('[data-hb]'); if (!b) return;
+  const s = hlSel || hlReadSelection(); if (!s || !readerItem) { hlBarHide(true); return; }
+  if (b.dataset.hb === 'share') { shareQuote(s, '', readerItem); }
+  else { const h = createHl(s, b.dataset.hb === 'color' ? b.dataset.c : hlLast); if (b.dataset.hb === 'note' && h) openHlSheet(h.id, true); }
+  try { window.getSelection().removeAllRanges(); } catch (err) {}
+  hlBarHide(true);
+});
+function createHl(s, c) {
+  const n = readerItem; if (!n || !n.link) return null;
+  hlLast = c; try { localStorage.setItem('avido.hlColor', c); } catch (e) {}
+  const h = { id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), link: n.link, title: n.title || '', source: n.source || '', quote: s.quote, pre: s.pre, post: s.post, c, note: '', at: Date.now() };
+  S.notes.unshift(h);
+  const wasSaved = !!savedOf(n.link);
+  if (!wasSaved) saveArticle(n, true); // o grifo precisa do texto do artigo para aparecer de novo
+  save(); refreshMarks(); svChanged();
+  if (!wasSaved) toast('Grifado. O artigo foi para os salvos');
+  return h;
+}
+// Folha do grifo: cor, nota, compartilhar e apagar
+function openHlSheet(id, focus) {
+  const h = hlFind(id); if (!h) return;
+  const old = $('#hlNote'), keep = old && sheet.hlId === id ? old.value : null;
+  const rgb = { y: '255,204,0', g: '52,199,89', b: '10,132,255', p: '255,55,135' }[h.c] || '255,204,0';
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="Grifo"><strong>Grifo</strong>
+    <p class="hl-quote" style="border-color:rgb(${rgb})">${esc(h.quote)}</p>
+    <div class="hl-colors" role="radiogroup" aria-label="Cor do grifo">${HL_COLORS.map(([c, n]) => `<button class="hl-dot ${h.c === c ? 'on' : ''}" data-hls="color" data-c="${c}" role="radio" aria-checked="${h.c === c}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
+    <textarea id="hlNote" class="hl-note" placeholder="Escreva uma nota sobre este trecho (opcional)" maxlength="2000">${esc(keep ?? h.note ?? '')}</textarea>
+    <button class="btn primary" data-hls="share">${I.share.replace('<svg ', '<svg width="16" height="16" style="vertical-align:-3px;margin-right:6px" ')}Compartilhar trecho e nota</button>
+    <button class="btn danger-outline" data-hls="del" style="width:100%;justify-self:stretch">Apagar grifo</button>
+    <button class="btn" data-sheet="cancel">Pronto</button></div>`;
+  sheet.hidden = false; sheet.hlId = id; sheet.queueOpen = false; sheet.onAction = null;
+  requestAnimationFrame(() => { sheet.classList.add('open'); if (focus) { const t = $('#hlNote'); if (t) t.focus(); } });
+}
+function hlNoteInput(v) {
+  const h = hlFind(sheet.hlId); if (!h) return;
+  h.note = v.slice(0, 2000);
+  clearTimeout(hlNoteT); hlNoteT = setTimeout(() => { save(); if (!reader.hidden) refreshMarks(); if (tab === 'perfil' && !perfilSub && reader.hidden) render(); }, 600);
+}
+function hlSheetAction(act, c) {
+  const h = hlFind(sheet.hlId); if (!h) { closeSheet(); return; }
+  const t = $('#hlNote'); if (t && t.value !== (h.note || '')) { h.note = t.value.slice(0, 2000); save(); }
+  if (act === 'color') { h.c = c; hlLast = c; try { localStorage.setItem('avido.hlColor', c); } catch (e) {} save(); refreshMarks(); openHlSheet(h.id); if (tab === 'perfil' && reader.hidden) render(); }
+  else if (act === 'share') shareQuote(h, h.note, h);
+  else if (act === 'del') {
+    closeSheet(); const i = S.notes.indexOf(h); S.notes.splice(i, 1); save(); refreshMarks(); if (tab === 'perfil' && reader.hidden) render();
+    toast('Grifo apagado', { label: 'Desfazer', fn: () => { if (!hlFind(h.id)) { S.notes.splice(Math.min(i, S.notes.length), 0, h); save(); refreshMarks(); if (tab === 'perfil' && reader.hidden) render(); } } });
+  }
+}
+// Compartilha o trecho (e a nota, se houver) com o título e o link original da matéria
+async function shareQuote(q, note, n) {
+  if (!n || !n.link) return;
+  const title = n.title || '', url = n.link;
+  const text = `“${q.quote}”` + (note && note.trim() ? `\n\n${note.trim()}` : '') + `\n\n— ${[title, n.source].filter(Boolean).join(' · ')}`;
+  if (NATIVE && CAP.Plugins && CAP.Plugins.Share) {
+    try { await CAP.Plugins.Share.share({ title, text, url, dialogTitle: 'Compartilhar trecho' }); return; }
+    catch (e) { if (/cancel/i.test((e && e.message) || '')) return; }
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Trecho copiado'); }
+  catch (e) { prompt('Copie o trecho:', `${text}\n${url}`); }
+}
+// Abre o artigo já no trecho grifado
+function openNote(id) {
+  const h = hlFind(id); if (!h) return;
+  pendingHl = id;
+  openReader(savedOf(h.link) || { title: h.title, link: h.link, source: h.source });
+}
+// Seção Notas do Perfil
+function notesSectionHTML(q) {
+  if (!S.notes.length) return S.saved.length && !q ? `<section><h2 class="sec">Notas</h2><p class="hint">Selecione um trecho ao ler um artigo para grifar em cores e escrever uma nota. Seus grifos aparecem aqui.</p></section>` : '';
+  if (noteColor && !S.notes.some(h => h.c === noteColor)) noteColor = null;
+  const items = S.notes.filter(h => (!noteColor || h.c === noteColor) && (!q || (h.quote + ' ' + (h.note || '') + ' ' + h.title).toLowerCase().includes(q)));
+  if (q && !items.length) return '';
+  const used = HL_COLORS.filter(([c]) => S.notes.some(h => h.c === c));
+  const chips = q || used.length < 2 ? '' : `<div class="chips">${[['', 'Todas'], ...used].map(([c, n]) => `<button class="chip ${(noteColor || '') === c ? 'on' : ''}" data-act="note-color" data-c="${c}" aria-label="${c ? 'Grifos em ' + n.toLowerCase() : 'Todas as notas'}">${c ? `<span class="hl-dot" data-c="${c}"></span> ${n}` : n}</button>`).join('')}</div>`;
+  const rows = items.map(h => `<button class="note-row" data-act="note-open" data-id="${esc(h.id)}"><q data-c="${esc(h.c)}">${esc(h.quote)}</q>${h.note ? `<em>${esc(h.note)}</em>` : ''}<small>${esc([h.title, h.source, ago(h.at)].filter(Boolean).join(' · '))}</small></button>`);
+  return `<section><h2 class="sec"><span>Notas <span style="text-transform:none;letter-spacing:0">${S.notes.length}</span></span><button class="btn link" data-act="notes-export">Exportar</button></h2>${chips}${listPanel(rows, 'Nada encontrado.')}</section>`;
+}
+// Exporta os grifos e notas num arquivo de texto (Markdown), agrupados por artigo
+async function exportNotes() {
+  const by = new Map();
+  S.notes.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(h => { if (!by.has(h.link)) by.set(h.link, []); by.get(h.link).push(h); });
+  const md = `# Notas do Ávido\n\nExportado em ${new Date().toLocaleDateString('pt-BR')}\n` + [...by.values()].map(list => {
+    const a = list[0];
+    return `\n## ${a.title || a.link}\n${a.source ? a.source + ' · ' : ''}${a.link}\n` + list.map(h => `\n> ${h.quote.replace(/\n+/g, '\n> ')}\n\n${h.note ? h.note + '\n\n' : ''}_${hlName(h.c)} · ${new Date(h.at).toLocaleDateString('pt-BR')}_\n`).join('');
+  }).join('');
+  const name = `avido-notas-${new Date().toISOString().slice(0, 10)}.md`;
+  if (NATIVE) {
+    try { const r = await CAP.Plugins.Filesystem.writeFile({ path: name, data: md, directory: 'CACHE', encoding: 'utf8' }); await CAP.Plugins.Share.share({ title: 'Notas do Ávido', files: [r.uri], dialogTitle: 'Salvar as notas em…' }); }
+    catch (e) { if (!/cancel/i.test((e && e.message) || '')) { try { await navigator.clipboard.writeText(md); toast('Notas copiadas'); } catch (err) {} } }
+    return;
+  }
+  const file = new File([md], name, { type: 'text/markdown' });
+  if (IS_IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Notas do Ávido' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000); toast('Notas salvas na pasta Downloads');
 }
 // Compartilhar o artigo aberto no modo de leitura: título, site e o link original da matéria
 async function shareArticle(n) {
