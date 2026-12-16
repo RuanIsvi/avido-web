@@ -623,6 +623,21 @@ body.reading { overflow: hidden; }
 @keyframes rPop { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .reader, .reader .r-sheet { animation: none !important; } }
 
+/* Artigos salvos */
+.sv-row { display: flex; align-items: flex-start; gap: 6px; border-top: 1px solid var(--glass-line); }
+.sv-row:first-child { border-top: 0; }
+.sv-row .news { flex: 1; min-width: 0; border-top: 0; }
+.sv-row .icon-btn { margin-top: 10px; flex: 0 0 auto; color: var(--accent); }
+.sv-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.sv-tags span { font: 600 11px var(--font-body); color: var(--accent); border: 1px solid var(--glass-line); border-radius: 999px; padding: 2px 8px; }
+.sv-tools { display: flex; gap: 14px; margin: 8px 2px 10px; }
+.sheet .sv-choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.sheet .sv-choice .ck { width: 20px; height: 20px; border-radius: 6px; border: 2px solid currentColor; display: grid; place-items: center; flex: 0 0 auto; font-size: 13px; line-height: 1; }
+.sheet .sv-new { display: flex; gap: 8px; }
+.sheet .sv-new input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); font: 15px var(--font-body); }
+.sheet .sv-new .btn { width: auto; padding: 11px 16px; }
+.sheet .sv-lists { display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.reader .r-btn.saved { color: var(--r-link); }
 /* Notícias */
 .news { display: block; cursor: pointer; padding: 13px 0; border-top: 1px solid var(--glass-line); color: inherit; text-decoration: none; }
 .news:first-child { border-top: 0; }
@@ -1195,6 +1210,7 @@ const I = {
   play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
   pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg>',
   heart: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.4C19.5 15.4 12 20 12 20Z"/></svg>`,
+  bookmark: on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.6L5 21V4.5a1 1 0 0 1 1-1Z"/></svg>`,
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   cast: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18.5a2.5 2.5 0 0 1 2.5 2.5M3 14.5A6.5 6.5 0 0 1 9.5 21M3 10.5A10.5 10.5 0 0 1 13.5 21"/><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/></svg>',
   chevDown: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
@@ -1242,6 +1258,14 @@ S.covers = S.covers && typeof S.covers === 'object' ? S.covers : {}; // capas tr
 S.queue = Array.isArray(S.queue) ? S.queue : [];   // fila de reprodução (episódios de qualquer podcast)
 S.epSort = S.epSort || {};                         // ordem escolhida por podcast: { by: 'date'|'name'|'custom', dir: 'asc'|'desc' }
 S.epOrder = S.epOrder || {};                       // ordem personalizada por podcast: [ids dos episódios]
+S.saved = Array.isArray(S.saved) ? S.saved : [];   // artigos salvos: { link, title, source, t, byline, html, text, lists: [ids], at }
+S.lists = Array.isArray(S.lists) ? S.lists : [];   // listas dos artigos salvos: { id, name }
+const SV_HTML_MAX = 120000;      // texto guardado no aparelho por artigo
+const SV_SYNC_ITEM = 40000;      // na sincronização, artigo com texto maior vai só com título e resumo
+const SV_SYNC_BUDGET = 600000;   // total de texto dos salvos que vai na sincronização (o servidor aceita 1,5 MB no todo)
+let svList = null;               // lista escolhida no Perfil (null = todos os salvos)
+const savedOf = link => link ? S.saved.find(x => x.link === link) : null;
+const plainOf = html => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { ghAutoQueue(); } catch (e) {} try { syncQueue(); } catch (e) {} };
 
 // Aviso rápido no topo. action = { label, fn } mostra um botão (ex.: "Desfazer") e deixa o aviso mais tempo na tela.
@@ -1924,6 +1948,11 @@ app.addEventListener('click', e => {
     case 'move-feed': { const f = S.feeds.find(x => x.url === b.dataset.url); if (f) { f.cat = feedCat; save(); toast(`${f.title} agora está em ${feedCat}`); render(); } break; }
     case 'feed-src': feedSrc = feedSrc === b.dataset.url ? null : b.dataset.url; render(); break;
     case 'read': openReader(d); break;
+    case 'sv-menu': if (d) openSaveSheet(d.link); break;
+    case 'sv-list': svList = b.dataset.id || null; render(); break;
+    case 'sv-list-new': openTextSheet('Nova lista', '', 'Criar', v => { const l = createList(v); if (l) { svList = l.id; render(); toast(`Lista ${l.name} criada`); } }); break;
+    case 'sv-list-ren': renameList(b.dataset.id); break;
+    case 'sv-list-del': deleteList(b.dataset.id); break;
     case 'export': exportBackup(); break;
     case 'import': $('#fileBackup').click(); break;
     case 'theme': setTheme(b.dataset.val); break;
@@ -2761,6 +2790,7 @@ function viewEu() {
   if (perfilSub === 'ajustes' && q) perfilSub = null; // buscar nos favoritos volta para o Perfil
   if (perfilSub === 'ajustes') return viewAjustes();
   paint(`<div class="page-head"><div class="me-head"><button class="av-btn" data-act="avatar-edit" aria-label="Mudar a foto do perfil" title="Mudar a foto do perfil">${avatarHTML()}<span class="av-pen">${I.pen}</span></button><div style="min-width:0"><h1 class="page">Perfil</h1>${S.name ? `<span class="me-name">${esc(S.name)}</span>` : ''}</div></div><button class="icon-btn head-btn" data-act="settings" aria-label="Abrir os ajustes" title="Ajustes">${I.gear}</button></div>${editingAvatar && !q ? avatarPanel() : ''}${q ? '' : recapCardHTML()}${installBanner()}
+    ${savedSectionHTML(q)}
     <section><h2 class="sec">Rádios favoritas</h2>${tiles(radios, 'play-radio', 'r') || '<p class="hint">Toque no coração de uma rádio para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Podcasts favoritos</h2>${tiles(pods, 'open-pod', 'p') || '<p class="hint">Toque no coração de um podcast para guardar aqui.</p>'}</section>
     <section><h2 class="sec">Feeds salvos${feeds.length ? ` <span style="text-transform:none;letter-spacing:0">${feeds.length}</span>` : ''}</h2>${listPanel(feeds.slice().sort((a, b) => { const c = feedCats(), ia = a.cat ? c.indexOf(a.cat) : 999, ib = b.cat ? c.indexOf(b.cat) : 999; return ia - ib; }).map(f => `<div class="item"><div class="meta"><strong>${esc(f.title)}</strong><small>${esc(f.url)}</small></div><div class="acts"><select class="feed-cat-select" data-feed-url="${esc(f.url)}" aria-label="Categoria de ${esc(f.title)}"><option value="">Sem categoria</option>${feedCats().map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><button class="icon-btn" data-act="del-feed" data-url="${esc(f.url)}" aria-label="Remover feed">${I.trash}</button></div></div>`), 'Nenhum feed salvo ainda. Adicione na aba Feed.')}</section>`);
@@ -2841,7 +2871,7 @@ function ghPanel() {
       <button class="btn primary" data-act="gh-connect" style="justify-self:start">Conectar e enviar</button>
     </div>`;
 }
-const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', avatar: S.avatar || null, proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue });
+const backupData = () => ({ app: 'avido', version: 1, exportedAt: new Date().toISOString(), radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats || [], name: S.name || '', avatar: S.avatar || null, proxy: S.proxy || '', epSort: S.epSort, epOrder: S.epOrder, stats: S.stats, hist: histBackup(), queue: S.queue, saved: savedForTransfer(0), lists: S.lists });
 // Recentes no backup: sem o texto dos artigos (fica pesado); só título, link e site
 function histBackup() {
   return { radios: S.hist.radios, episodes: S.hist.episodes,
@@ -2868,6 +2898,9 @@ function mergeBackup(d) {
   // Ordens dos episódios: o que já existe no aparelho tem prioridade
   Object.entries(d.epSort || {}).forEach(([k, v]) => { if (!S.epSort[k]) S.epSort[k] = v; });
   Object.entries(d.epOrder || {}).forEach(([k, v]) => { if (!S.epOrder[k] && Array.isArray(v)) S.epOrder[k] = v; });
+  // Artigos salvos e listas: entra só o que falta
+  if (Array.isArray(d.lists)) d.lists.forEach(l => { if (l && l.id && l.name && !S.lists.some(x => x.id === l.id)) S.lists.push({ id: l.id, name: l.name }); });
+  if (Array.isArray(d.saved)) { d.saved.forEach(a => { if (a && a.link && !savedOf(a.link)) S.saved.push(a); }); S.saved.sort((a, b) => (b.at || 0) - (a.at || 0)); }
   if (!S.proxy && d.proxy) { S.proxy = d.proxy; applyProxy(); }
   save(); render();
 }
@@ -2949,7 +2982,7 @@ const ghFileUrl = () => `/repos/${GH.repo}/contents/${GH.path.split('/').map(enc
 let ghBusy = false, ghLastSent = '';
 async function ghPush(silent) {
   if (!GH.token || !GH.repo || ghBusy) return;
-  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats };
+  const payload = { radios: S.radios, podcasts: S.podcasts, feeds: S.feeds, cats: S.cats, saved: S.saved.map(a => [a.link, a.lists]), lists: S.lists };
   const sig = JSON.stringify(payload);
   // Favoritos e feeds vão na hora; recentes, fila e retrospectiva mudam o tempo todo, então vão no máximo a cada 6 h
   const soft = JSON.stringify([S.hist.radios.map(x => x.id), S.hist.episodes.map(x => x.id + ':' + x.pos), S.hist.articles.map(x => x.link), S.queue.map(x => x.id), S.stats]);
@@ -3019,7 +3052,7 @@ SY = Object.assign({ code: '', ver: 0, last: 0, t: {}, d: {}, snap: {}, peers: {
 if (!SY.dev) SY.dev = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
 const syncSave = () => { try { localStorage.setItem(SY_KEY, JSON.stringify(SY)); } catch (e) {} };
 const syncOn = () => !!SY.code && !!S.proxy;
-const SY_TOMB = /^(r|p|f|c|s|eo|cv):/;          // remoções que valem para os outros aparelhos
+const SY_TOMB = /^(r|p|f|c|s|eo|cv|sv|ls):/;          // remoções que valem para os outros aparelhos
 const SY_HIST = /^(he|hr|ha):/;              // recentes: só os 12 últimos de cada lista
 const syHash = v => { const s = JSON.stringify(v); return s.length + '.' + shortId(s); };
 // Texto igual para o mesmo conteúdo, não importa a ordem das chaves (para saber se há algo novo a enviar)
@@ -3033,6 +3066,8 @@ function syEntries() {
   S.feeds.forEach(f => { const c = Object.assign({}, f); delete c.via; E['f:' + f.url] = c; }); // via = intermediário deste aparelho
   (S.cats || []).forEach(c => { E['c:' + c] = 1; });
   Object.keys(S.covers).forEach(id => { E['cv:' + id] = S.covers[id]; }); // capas trocadas
+  savedForTransfer(SV_SYNC_BUDGET).forEach(a => { E['sv:' + a.link] = a; }); // artigos salvos (o texto vai até o limite)
+  S.lists.forEach(l => { E['ls:' + l.id] = l; }); E['o:lists'] = S.lists.map(l => l.id);
   E['o:radios'] = S.radios.map(x => x.id); E['o:podcasts'] = S.podcasts.map(x => x.id);
   E['o:feeds'] = S.feeds.map(x => x.url); E['o:cats'] = (S.cats || []).slice();
   S.hist.radios.forEach(x => { E['hr:' + x.id] = x; });
@@ -3114,6 +3149,11 @@ function syncApply(E, applied) {
   if (applied.has('x:avatar')) { S.avatar = E['x:avatar'] || null; updateNavAvatar(); }
   if (applied.has('x:queue') && Array.isArray(E['x:queue'])) { S.queue = E['x:queue']; setTimeout(queueChanged, 0); }
   S.covers = {}; Object.keys(E).forEach(k => { if (k.startsWith('cv:') && E[k] && E[k].img) S.covers[k.slice(3)] = E[k]; });
+  // Artigos salvos: se a nuvem mandou sem o texto, fica o texto que este aparelho já tinha
+  const oldSv = new Map(S.saved.map(a => [a.link, a]));
+  S.saved = pick('sv:', S.saved, 'link').filter(a => a && a.link).map(a => { const o = oldSv.get(a.link); return o && o.html && !a.html ? Object.assign({}, a, { html: o.html }) : a; }).sort((a, b) => (b.at || 0) - (a.at || 0));
+  S.lists = ordered(pick('ls:', S.lists, 'id').filter(l => l && l.id), E['o:lists'], 'id');
+  if (svList && !S.lists.some(l => l.id === svList)) svList = null;
   S.epSort = {}; S.epOrder = {};
   Object.keys(E).forEach(k => { if (k.startsWith('s:')) S.epSort[k.slice(2)] = E[k]; else if (k.startsWith('eo:')) S.epOrder[k.slice(3)] = E[k]; });
   // O que estava tocando no outro aparelho fica pronto no player, se este estiver parado
@@ -4093,6 +4133,11 @@ function deleteCategory(name) {
   render(); toast(n ? `Categoria apagada. ${n} feeds foram para Tudo` : 'Categoria apagada');
 }
 const sheet = $('#sheet');
+sheet.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'svNewList') { e.preventDefault(); svSheetAction('new'); }
+  else if (e.target.id === 'svText') { e.preventDefault(); svTextOk(); }
+});
 function openSheet(title, text, actionLabel, onAction, kind = 'danger') {
   sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong><p>${esc(text)}</p><button class="btn ${kind}" data-sheet="ok">${esc(actionLabel)}</button><button class="btn" data-sheet="cancel">Cancelar</button></div>`;
   sheet.hidden = false; sheet.onAction = onAction; sheet.queueOpen = false;
@@ -4106,6 +4151,8 @@ function openChoices(title, text, items) {
   requestAnimationFrame(() => sheet.classList.add('open'));
 }
 sheet.addEventListener('click', e => {
+  const svb = e.target.closest('[data-sv]');
+  if (svb) { if (svb.dataset.sv === 'text-ok') svTextOk(); else svSheetAction(svb.dataset.sv, svb.dataset.id); return; }
   const shb = e.target.closest('[data-sh]'); if (shb) { recapAction(shb.dataset.sh, shb.dataset.v); return; }
   const qa = e.target.closest('[data-qa]');
   if (qa) {
@@ -4811,6 +4858,7 @@ function paintReader(n, bodyHTML, note) {
       <button class="r-btn" data-r="close" aria-label="Fechar">${readerModal() ? I.x : I.close}</button>
       <span class="src-name">${esc(n.source || '')}</span>
       <button class="r-btn r-aa ${rPanelOpen ? 'on' : ''}" data-r="aa" aria-expanded="${rPanelOpen}" aria-label="Aparência da leitura: fundo e fonte">A<small>a</small></button>
+      ${n.link ? `<button class="r-btn ${savedOf(n.link) ? 'saved' : ''}" data-r="save" aria-label="${savedOf(n.link) ? 'Artigo salvo: escolher listas' : 'Salvar artigo'}" title="${savedOf(n.link) ? 'Salvo' : 'Salvar'}">${I.bookmark(!!savedOf(n.link))}</button>` : ''}
       ${n.link ? `<button class="r-btn" data-r="share" aria-label="Compartilhar artigo" title="Compartilhar">${I.share}</button>` : ''}
       ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site" title="Abrir no site">${I.ext}</a>` : ''}
       <button class="r-btn r-wide" data-r="wide" aria-label="${rWide ? 'Voltar ao painel' : 'Expandir para tela inteira'}" title="${rWide ? 'Voltar ao painel' : 'Expandir'}">${rWide ? I.shrink : I.expand}</button>
@@ -4834,10 +4882,13 @@ async function openReader(n) {
   const token = ++readerToken; readerItem = n; { const os = reader.querySelector('.r-sheet'); if (os) os.scrollTop = 0; }
   reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0; reader.classList.toggle('wide', rWide);
   if (!history.state || !history.state.reader) history.pushState({ reader: 1, n: navN() }, '');
+  // Artigo salvo com o texto guardado: abre na hora, mesmo sem internet
+  const sv = savedOf(n.link);
+  if (sv && sv.html) { if (sv.byline) n.byline = sv.byline; readerBody = sv.html; readerNote = ''; paintReader(n, readerBody); return; }
   const feedHTML = n.html || '';
   const feedText = feedHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   // O próprio feed às vezes traz a matéria inteira: abre na hora
-  if (feedText.length > 900) { readerBody = cleanHTML(feedHTML, n.link); readerNote = ''; paintReader(n, readerBody); return; }
+  if (feedText.length > 900) { readerBody = cleanHTML(feedHTML, n.link); readerNote = ''; svKeepBody(n); paintReader(n, readerBody); return; }
   readerBody = feedHTML ? cleanHTML(feedHTML, n.link) : ''; readerNote = '';
   paintReader(n, readerBody + I.spin);
   try {
@@ -4848,7 +4899,7 @@ async function openReader(n) {
     const art = new window.Readability(doc, { charThreshold: 300 }).parse();
     if (!art || !art.content || (art.textContent || '').trim().length < 300) throw new Error('vazio');
     n.byline = (art.byline || '').trim().slice(0, 80);
-    readerBody = cleanHTML(art.content, n.link); readerNote = '';
+    readerBody = cleanHTML(art.content, n.link); readerNote = ''; svKeepBody(n);
   } catch (e) {
     if (token !== readerToken) return;
     readerNote = 'Não consegui trazer a matéria completa para o modo de leitura. Você pode lê-la no site.';
@@ -4877,7 +4928,104 @@ reader.addEventListener('click', e => {
   else if (b.dataset.r === 'wide') { rWide = !rWide; try { localStorage.setItem('avido.readerWide', rWide ? '1' : '0'); } catch (e) {} applyReaderWide(); }
   else if (b.dataset.r === 'aa') { rPanelOpen = !rPanelOpen; paintReaderPanel(); }
   else if (b.dataset.r === 'share') shareArticle(readerItem);
+  else if (b.dataset.r === 'save') { if (savedOf(readerItem.link)) openSaveSheet(readerItem.link); else saveArticle(readerItem); }
 });
+/* ---------- Artigos salvos e listas ----------
+   O artigo é guardado com o texto já limpo do modo de leitura: continua disponível mesmo quando sai do feed. */
+// Cópia dos salvos para levar a outro lugar: os mais recentes vão com o texto até o limite; budget 0 = sem texto (backup)
+function savedForTransfer(budget) {
+  let used = 0;
+  return S.saved.map(a => {
+    const c = Object.assign({}, a), len = (c.html || '').length;
+    if (!len || len > SV_SYNC_ITEM || used + len > budget) delete c.html; else used += len;
+    return c;
+  });
+}
+// A matéria completa chegou no leitor: se o artigo está salvo, guarda esse texto
+function svKeepBody(n) {
+  const a = savedOf(n && n.link); if (!a || !readerBody) return;
+  const html = readerBody.length <= SV_HTML_MAX ? readerBody : '';
+  if (a.html === html && (a.byline || '') === (n.byline || '')) return;
+  if (html) a.html = html;
+  if (n.byline) a.byline = n.byline;
+  save();
+}
+function saveArticle(n, silent) {
+  if (!n || !n.link || savedOf(n.link)) return;
+  const html = n === readerItem && readerBody && readerBody.length <= SV_HTML_MAX ? readerBody : '';
+  S.saved.unshift({ link: n.link, title: n.title || n.link, source: n.source || '', t: n.t || 0, byline: n.byline || '', html,
+    text: (n.text || plainOf(html)).slice(0, 300), lists: svList ? [svList] : [], at: Date.now() });
+  save(); svChanged();
+  if (!silent) toast('Artigo salvo', { label: 'Listas', fn: () => openSaveSheet(n.link) });
+}
+function unsaveArticle(link) {
+  const i = S.saved.findIndex(x => x.link === link); if (i < 0) return;
+  const [old] = S.saved.splice(i, 1); save(); svChanged();
+  toast('Removido dos salvos', { label: 'Desfazer', fn: () => { if (!savedOf(old.link)) { S.saved.splice(Math.min(i, S.saved.length), 0, old); save(); svChanged(); } } });
+}
+// Atualiza o que estiver na tela: o botão do leitor e o Perfil
+function svChanged() {
+  const b = reader.querySelector('[data-r="save"]');
+  if (b && readerItem) { const on = !!savedOf(readerItem.link); b.classList.toggle('saved', on); b.innerHTML = I.bookmark(on); b.setAttribute('aria-label', on ? 'Artigo salvo: escolher listas' : 'Salvar artigo'); b.title = on ? 'Salvo' : 'Salvar'; }
+  if (tab === 'perfil' && !perfilSub) render();
+}
+function newListId() { let id; do id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); while (S.lists.some(l => l.id === id)); return id; }
+function createList(name) {
+  name = String(name || '').trim().slice(0, 40); if (!name) return null;
+  const has = S.lists.find(l => l.name.toLowerCase() === name.toLowerCase()); if (has) return has;
+  const l = { id: newListId(), name }; S.lists.push(l); save(); return l;
+}
+// Folha do artigo salvo: marcar as listas, criar lista nova ou tirar dos salvos
+function openSaveSheet(link) {
+  const a = savedOf(link); if (!a) return;
+  const lists = S.lists;
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="Listas do artigo"><strong>Salvar em listas</strong><p>${esc(a.title)}</p>
+    ${lists.length ? `<div class="sv-lists">${lists.map(l => { const on = (a.lists || []).includes(l.id); return `<button class="btn sv-choice ${on ? 'primary' : ''}" data-sv="toggle" data-id="${esc(l.id)}" aria-pressed="${on}"><span>${esc(l.name)}</span><span class="ck">${on ? '✓' : ''}</span></button>`; }).join('')}</div>` : '<p>Você ainda não tem listas. Crie uma abaixo, como "Ler depois" ou "Comércio exterior".</p>'}
+    <div class="sv-new"><input id="svNewList" placeholder="Nova lista" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="btn" data-sv="new">Criar</button></div>
+    <button class="btn danger-outline" data-sv="remove" style="width:100%;justify-self:stretch">Remover dos salvos</button>
+    <button class="btn" data-sheet="cancel">Pronto</button></div>`;
+  sheet.hidden = false; sheet.svLink = link; sheet.queueOpen = false; sheet.onAction = null;
+  requestAnimationFrame(() => sheet.classList.add('open'));
+}
+function svSheetAction(act, id) {
+  const a = savedOf(sheet.svLink); if (!a) { closeSheet(); return; }
+  if (act === 'toggle') { a.lists = (a.lists || []).includes(id) ? a.lists.filter(x => x !== id) : [...(a.lists || []), id]; save(); svChanged(); openSaveSheet(a.link); }
+  else if (act === 'new') { const i = $('#svNewList'); const l = createList(i && i.value); if (!l) { i && i.focus(); return; } if (!(a.lists || []).includes(l.id)) a.lists = [...(a.lists || []), l.id]; save(); svChanged(); openSaveSheet(a.link); }
+  else if (act === 'remove') { closeSheet(); unsaveArticle(a.link); }
+}
+// Folha com um campo de texto (nome de lista)
+function openTextSheet(title, value, okLabel, fn) {
+  sheet.innerHTML = `<div class="sheet glass" role="dialog" aria-modal="true" aria-label="${esc(title)}"><strong>${esc(title)}</strong>
+    <div class="sv-new"><input id="svText" value="${esc(value || '')}" placeholder="Nome da lista" maxlength="40" autocomplete="off" enterkeyhint="done"></div>
+    <button class="btn primary" data-sv="text-ok">${esc(okLabel)}</button><button class="btn" data-sheet="cancel">Cancelar</button></div>`;
+  sheet.hidden = false; sheet.svText = fn; sheet.queueOpen = false; sheet.onAction = null;
+  requestAnimationFrame(() => { sheet.classList.add('open'); const i = $('#svText'); if (i) { i.focus(); i.select(); } });
+}
+function svTextOk() { const i = $('#svText'), v = (i && i.value || '').trim(); if (!v) { i && i.focus(); return; } const fn = sheet.svText; closeSheet(); fn && fn(v); }
+function renameList(id) {
+  const l = S.lists.find(x => x.id === id); if (!l) return;
+  openTextSheet('Renomear lista', l.name, 'Salvar', v => { l.name = v.slice(0, 40); save(); render(); toast('Lista renomeada'); });
+}
+function deleteList(id) {
+  const l = S.lists.find(x => x.id === id); if (!l) return;
+  openSheet(`Apagar a lista ${l.name}?`, 'Os artigos continuam salvos; só saem desta lista.', 'Apagar lista', () => {
+    S.lists = S.lists.filter(x => x.id !== id); S.saved.forEach(a => { if ((a.lists || []).includes(id)) a.lists = a.lists.filter(x => x !== id); });
+    if (svList === id) svList = null; save(); render(); toast('Lista apagada');
+  });
+}
+// Seção do Perfil
+function savedSectionHTML(q) {
+  const names = new Map(S.lists.map(l => [l.id, l.name]));
+  const items = S.saved.filter(a => (!svList || (a.lists || []).includes(svList)) && (!q || (a.title + ' ' + a.source).toLowerCase().includes(q)));
+  if (!S.saved.length) return `<section><h2 class="sec">Artigos salvos</h2><p class="hint">Abra um artigo no Feed e toque no marcador ${I.bookmark(false).replace('width="20" height="20"', 'width="14" height="14" style="vertical-align:-2px"')} para guardá-lo aqui, com o texto, mesmo depois que ele sair do feed.</p></section>`;
+  if (q && !items.length) return '';
+  const chips = q ? '' : `<div class="chips">${[['', 'Todos'], ...S.lists.map(l => [l.id, l.name])].map(([id, name]) => `<button class="chip ${(svList || '') === id ? 'on' : ''}" data-act="sv-list" data-id="${esc(id)}">${esc(name)}</button>`).join('')}<button class="chip add" data-act="sv-list-new">+ Lista</button></div>`;
+  const tools = svList && !q ? `<div class="sv-tools"><button class="btn link" data-act="sv-list-ren" data-id="${esc(svList)}">Renomear lista</button><button class="btn link" data-act="sv-list-del" data-id="${esc(svList)}" style="color:var(--danger)">Apagar lista</button></div>` : '';
+  const rows = items.map(a => { registry.set('sv:' + a.link, a); const tags = (a.lists || []).map(id => names.get(id)).filter(Boolean);
+    return `<div class="sv-row"><div class="news" role="button" tabindex="0" data-act="read" data-key="sv:${esc(a.link)}"><strong>${esc(a.title)}</strong><small>${esc([a.source, 'salvo ' + ago(a.at)].filter(Boolean).join(' · '))}</small>${tags.length && !svList ? `<div class="sv-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div><button class="icon-btn" data-act="sv-menu" data-key="sv:${esc(a.link)}" aria-label="Listas de ${esc(a.title)}" title="Listas">${I.bookmark(true)}</button></div>`; });
+  const count = svList ? items.length : S.saved.length;
+  return `<section><h2 class="sec">Artigos salvos <span style="text-transform:none;letter-spacing:0">${count}</span></h2>${chips}${tools}${listPanel(rows, svList ? 'Nenhum artigo nesta lista ainda. Toque no marcador de um artigo salvo para colocá-lo aqui.' : 'Nada encontrado.')}</section>`;
+}
 // Compartilhar o artigo aberto no modo de leitura: título, site e o link original da matéria
 async function shareArticle(n) {
   if (!n || !n.link) return;
