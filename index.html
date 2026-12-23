@@ -862,7 +862,7 @@ nav.tabs .home-btn.on .nav-logo { transform: scale(1.08); }
 .recent-ep .bar-wrap i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .empty-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; }
 .empty-cta p { margin: 0; color: var(--muted); font-size: 14px; }
-.tile.round .art { border-radius: 50%; }
+.tile.round .art { border-radius: 50%; box-shadow: none; }
 .row-wrap { position: relative; min-width: 0; }
 .row-nav { display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 56px; padding: 0;
   border: 0; background: transparent; color: var(--muted); place-items: center; cursor: pointer; opacity: 0; pointer-events: none;
@@ -2438,7 +2438,7 @@ async function viewInicio(token) {
   const H = S.hist;
   H.radios.forEach(r => registry.set('r:' + r.id, r));
   const radios = H.radios.length
-    ? `<div class="shelf">${H.radios.map(r => `<button class="tile round" data-act="play-radio" data-key="r:${esc(r.id)}" data-long="hist" data-hk="hr:${esc(r.id)}"><div class="art">${artHTML(r.img, r.name)}</div><span>${esc(r.name)}</span></button>`).join('')}</div>`
+    ? `<div class="shelf">${H.radios.map(r => `<button class="tile round" data-act="play-radio" data-key="r:${esc(r.id)}" data-long="hist" data-hk="hr:${esc(r.id)}" aria-label="${esc(r.name)}" title="${esc(r.name)}"><div class="art">${artHTML(r.img, r.name)}</div></button>`).join('')}</div>`
     : `<div class="panel glass empty-cta"><p>As rádios que você ouvir aparecem aqui.</p>${goBtn('Explorar', 'radio')}</div>`;
   const eps = H.episodes.length
     ? listPanel(H.episodes.slice(0, 8).map(e => {
