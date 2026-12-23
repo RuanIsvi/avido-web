@@ -37,22 +37,22 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --sky-1: #0b1630; --sky-2: #101c3d;
-  --orb-a: #14224a; --orb-b: #1d3a8a; --orb-c: #123c52;
-  --glass: rgba(255,255,255,.06); --glass-strong: rgba(20,34,74,.86);
-  --glass-line: rgba(255,255,255,.12); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
-  --text: #eef3ff; --muted: #a9b8d6; --accent: #5b86f0; --accent-2: #9cc3ff;
-  --accent-ink: #ffffff; --danger: #ff8a80; --chip: rgba(91,134,240,.18); --tile: #1a2a57;
+  --sky-1: #141518; --sky-2: #1c1d21;
+  --orb-a: #2b2d33; --orb-b: #1f2a3d; --orb-c: #2b2d33;
+  --glass: rgba(255,255,255,.045); --glass-strong: rgba(38,40,45,.82);
+  --glass-line: rgba(255,255,255,.09); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+  --text: #ececee; --muted: #9a9ea7; --accent: #5b86f0; --accent-2: #9cc3ff;
+  --accent-ink: #ffffff; --danger: #ff8a80; --chip: rgba(91,134,240,.18); --tile: #2a2c31;
   --love: #e0a574;
   color-scheme: dark;
 } }
 :root[data-theme="dark"] {
-  --sky-1: #0b1630; --sky-2: #101c3d;
-  --orb-a: #14224a; --orb-b: #1d3a8a; --orb-c: #123c52;
-  --glass: rgba(255,255,255,.06); --glass-strong: rgba(20,34,74,.86);
-  --glass-line: rgba(255,255,255,.12); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
-  --text: #eef3ff; --muted: #a9b8d6; --accent: #5b86f0; --accent-2: #9cc3ff;
-  --accent-ink: #ffffff; --danger: #ff8a80; --chip: rgba(91,134,240,.18); --tile: #1a2a57;
+  --sky-1: #141518; --sky-2: #1c1d21;
+  --orb-a: #2b2d33; --orb-b: #1f2a3d; --orb-c: #2b2d33;
+  --glass: rgba(255,255,255,.045); --glass-strong: rgba(38,40,45,.82);
+  --glass-line: rgba(255,255,255,.09); --glass-shadow: 0 10px 30px rgba(0,0,0,.45);
+  --text: #ececee; --muted: #9a9ea7; --accent: #5b86f0; --accent-2: #9cc3ff;
+  --accent-ink: #ffffff; --danger: #ff8a80; --chip: rgba(91,134,240,.18); --tile: #2a2c31;
   --love: #e0a574;
   color-scheme: dark;
 }
@@ -3413,7 +3413,7 @@ function applyTheme() {
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
   root.toggleAttribute('data-dark', !!dark);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0b1630' : '#f4f6fb');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141518' : '#f4f6fb');
   try { if (NATIVE && CAP.Plugins && CAP.Plugins.StatusBar) CAP.Plugins.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
 }
 function setTheme(v) {
