@@ -1221,6 +1221,7 @@ const CAP = window.Capacitor;
 const NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const NHTTP = NATIVE ? (CAP.Plugins && CAP.Plugins.CapacitorHttp) || (CAP.registerPlugin && CAP.registerPlugin('CapacitorHttp')) : null;
 const MS = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('MediaSession') : CAP.Plugins.MediaSession) : null;
+let appUp = null, upCfg = null, upHidden = ''; // versão nova do APK (veja checkUpdate); no site ficam sempre vazios
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const SKIP = /^(r[aá]dio|radio|web|fm|am|tv|the|a|o|de|da|do)$/i;
 const initials = s => { const all = String(s || '?').split(/[\s\-–|·.()\[\]/:,]+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); const w = all.filter(x => !SKIP.test(x)); const src = w.length ? w : all.length ? all : ['?']; return (src.length > 1 ? src[0][0] + src[1][0] : src[0].slice(0, 2)).toUpperCase(); };
@@ -1991,6 +1992,10 @@ app.addEventListener('click', e => {
     case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
     case 'ep-notify': setEpNotify(!S.epNotify); break;
     case 'ep-check': checkEpisodes(true); break;
+    case 'up-toggle': setUpNotify(!(upCfg && upCfg.enabled && upCfg.granted)); break;
+    case 'up-check': checkUpdate(true); break;
+    case 'up-get': if (appUp && NX) { NX.updateOpen({ url: appUp.url }).then(() => toast('Baixando. Depois, toque no arquivo para instalar.')).catch(() => toast('Não consegui abrir o download')); } break;
+    case 'up-hide': if (appUp) { upHidden = appUp.url; try { localStorage.setItem('avido.upHidden', upHidden); } catch (e) {} render(); } break;
     case 'gh-connect': ghConnect(); break;
     case 'gh-push': ghPush(false); break;
     case 'gh-restore': ghRestore(); break;
@@ -2463,6 +2468,7 @@ async function viewInicio(token) {
       `<div class="item"><div class="art">${artHTML(e.img, e.name)}</div><div class="meta" data-act="q-play" data-id="${esc(e.id)}"><strong>${esc(e.name)}</strong><small>${esc(e.podName || '')}</small></div>
        <div class="acts"><button class="icon-btn play" data-act="q-play" data-id="${esc(e.id)}" aria-label="Tocar agora">${I.play}</button></div></div>`), '')}</section>` : '';
   paint(`${hello}
+    ${updateCard()}
     ${upNext}
     <section><h2 class="sec">Rádios recentes</h2>${radios}</section>
     <section><h2 class="sec">Episódios recentes</h2>${eps}</section>
@@ -3950,7 +3956,61 @@ function notifPanel() {
     <label class="check"><input type="checkbox" data-act="ep-notify" ${S.epNotify ? 'checked' : ''}> Avisar sobre episódios novos dos podcasts favoritos</label>
     <p class="hint">${hint}${S.epNotify && S.epLastCheck ? ` Última conferência: ${esc(ago(S.epLastCheck))}.` : ''}</p>
     ${S.epNotify ? `<button class="btn" data-act="ep-check" style="justify-self:start">${I.bell} Conferir agora</button>` : ''}
+    ${updatePanel()}
   </div></div>`;
+}
+/* Versão nova do APK: o Android compara o app instalado com os Releases públicos do avido-web.
+   Com o app fechado, quem avisa é a notificação do Android; aqui ficam o cartão do Início e o ajuste. */
+const upReady = () => !!(NX && upCfg);
+function updateCard() {
+  if (!appUp || appUp.url === upHidden) return '';
+  return `<div class="panel glass apk-card" style="margin-bottom:22px">
+    <div class="apk-top"><svg class="apk-logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#avMark"/></svg><div><strong>Nova versão do Ávido</strong><small>${esc(appUp.title || appUp.version)}</small></div></div>
+    <p class="hint">Baixe, toque no arquivo e confirme a instalação. Seus favoritos e ajustes continuam aqui.</p>
+    <div class="row"><button class="btn primary" data-act="up-get">Baixar</button><button class="btn" data-act="up-hide">Agora não</button></div></div>`;
+}
+function updatePanel() {
+  if (!upReady()) return '';
+  const on = upCfg.enabled && upCfg.granted;
+  const hint = appUp ? 'Tem versão nova para baixar.' : on ? 'O celular confere algumas vezes por dia, mesmo com o app fechado.' : 'O aviso continua aparecendo no Início quando você abre o app.';
+  return `<div class="divider"></div>
+    <label class="check"><input type="checkbox" data-act="up-toggle" ${on ? 'checked' : ''}> Avisar sobre versões novas do Ávido</label>
+    <p class="hint">${hint}${upCfg.build ? ` Versão instalada: ${esc(upCfg.build)}.` : ''}</p>
+    <button class="btn" data-act="${appUp ? 'up-get' : 'up-check'}" style="justify-self:start">${appUp ? 'Baixar versão nova' : 'Procurar versão nova'}</button>`;
+}
+async function setUpNotify(on) {
+  if (!upReady()) return;
+  try {
+    if (on && !(await NX.requestPermission()).granted) toast('O celular não deixou o Ávido mostrar notificações');
+    else { upCfg = await NX.updateConfig({ enabled: on }); if (on) toast('Pronto: você vai ser avisado das versões novas'); }
+  } catch (e) {}
+  render();
+}
+let upLast = 0;
+async function checkUpdate(manual) {
+  if (!upReady()) return;
+  upLast = Date.now();
+  let r = null;
+  try { r = await NX.updateCheck(); } catch (e) {}
+  if (!r || !r.ok) { if (manual) toast('Não consegui conferir agora. Tente mais tarde.'); return; }
+  const before = appUp && appUp.url;
+  appUp = r.available ? r : null;
+  if (manual) toast(appUp ? 'Tem versão nova do Ávido' : 'Você já está na versão mais recente');
+  if (((appUp && appUp.url) !== before && tab === 'inicio' && !query.trim() && !editingName) || (tab === 'perfil' && manual)) render();
+}
+async function updateBoot() {
+  if (!NX) return;
+  try { upHidden = localStorage.getItem('avido.upHidden') || ''; } catch (e) {}
+  try { upCfg = await NX.updateConfig({}); } catch (e) { return; } // APK antigo, sem esse recurso
+  // Pede a permissão de notificação uma única vez; depois, só pelo ajuste
+  try {
+    if (!upCfg.granted && !localStorage.getItem('avido.upAsked')) {
+      localStorage.setItem('avido.upAsked', '1');
+      await NX.requestPermission(); upCfg = await NX.updateConfig({});
+    }
+  } catch (e) {}
+  checkUpdate(false);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - upLast > 6 * 3600e3) checkUpdate(false); });
 }
 async function notifSync() {
   if (!NX) return;
@@ -6109,6 +6169,7 @@ render();
 try { const pod = new URLSearchParams(location.search).get('pod'); if (pod) { history.replaceState(history.state, '', location.pathname); openPodById(pod); } } catch (e) {}
 notifSync().then(takeOpened);
 setTimeout(maybeCheck, 5000);
+setTimeout(updateBoot, 4000);
 syncBoot();
 })();
 </script>
