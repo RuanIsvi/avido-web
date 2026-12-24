@@ -882,6 +882,8 @@ nav.tabs .search-tab, .me-btn { display: none; }
     right: calc(max(12px, var(--sar, env(safe-area-inset-right, 0px))) + var(--cap-h) + 8px);
     max-width: calc(736px - 2 * (var(--cap-h) + 8px));
   }
+  .player .p-line { transition: opacity .2s; }
+  body.nav-min .player .p-line { opacity: 0; } /* minimizado fica limpo: a linha de progresso volta quando a barra abre */
   body.nav-min .player :is(#pFav, #castWrap) { display: none; } /* player estreito entre as esferas: fica só o tocar/pausar, como no iOS */
 }
 nav.tabs.dragging button.on:not(.hover) { color: var(--muted); }
