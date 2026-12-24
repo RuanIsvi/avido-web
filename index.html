@@ -1991,6 +1991,7 @@ app.addEventListener('click', e => {
     case 'settings-back': perfilSub = null; render(); window.scrollTo({ top: 0 }); break;
     case 'quick-lock': quickLock(); break;
     case 'season-toggle': setSeasonOff(!seasonOff); break;
+    case 'dlfiles-toggle': setDlFiles(!dlFiles); break;
     case 'orbs-toggle': setOrbs(!orbsOn()); render(); toast(orbsOn() ? 'Luzes animadas ligadas' : 'Luzes animadas desligadas'); break;
     case 'lk-bio': bioToggle(b); break;
     case 'lk-set': case 'lk-change': case 'lk-remove': case 'lk-now': case 'lk-wipe': lockAction(b.dataset.act, b); break;
@@ -2858,6 +2859,11 @@ function viewAjustes() {
       <div class="divider"></div>
       <label class="check"><input type="checkbox" data-act="season-toggle" ${seasonOff ? '' : 'checked'}> Temas de época</label>
       <p class="hint">${seasonOff ? 'Desligados: o Ávido fica com as cores de sempre o ano todo.' : seasonNow ? `Agora: ${esc(seasonNow.nome)}, até ${esc(new Date(seasonNow.fim + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))}.` : 'Natal, Réveillon, Carnaval e Páscoa enfeitam o app nas datas certas.'}</p>
+    </div></div></section>
+    <section><h2 class="sec">Downloads</h2><div class="panel glass" style="padding:14px"><div class="form">
+      <label class="check"><input type="checkbox" data-act="dlfiles-toggle" ${dlFiles ? 'checked' : ''}> Mostrar downloads nos arquivos do ${NATIVE || touch ? 'celular' : 'computador'}</label>
+      <p class="hint">${NATIVE ? 'Cada episódio baixado ganha uma cópia na pasta <b>Podcasts/Ávido</b>, separada por podcast, pronta para passar para um MP3 player. Ao apagar o download no Ávido, a cópia também sai.' : 'Cada episódio baixado também é salvo na pasta Downloads. Ao apagar o download no Ávido, a cópia continua lá.'}</p>
+      <p class="hint">A cópia ocupa espaço em dobro. Alguns podcasts usam M4A em vez de MP3, e aparelhos mais simples podem não tocar.</p>
     </div></div></section>
     <section><h2 class="sec">Notificações</h2>${notifPanel()}</section>
     ${securityPanel()}
@@ -4117,6 +4123,70 @@ function refreshDlButtons() {
   });
   document.querySelectorAll('[data-offline]').forEach(t => t.hidden = dl.get(t.dataset.offline)?.status !== 'done');
 }
+/* Cópia dos downloads nos arquivos do aparelho (Ajustes > Downloads; desligada por padrão, vale só para este aparelho).
+   APK: pasta Podcasts/Ávido/<podcast>, pela mídia do Android. Web: pasta Downloads do navegador. */
+const DLF_KEY = 'avido.dlFiles';
+let dlFiles = false; try { dlFiles = localStorage.getItem(DLF_KEY) === '1'; } catch (e) {}
+let dlCopying = false;
+const fileSafe = (t, max) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).replace(/[. ]+$/, '').replace(/^\.+/, '');
+function audioExt(type, url) {
+  const t = String(type || '').split(';')[0].trim().toLowerCase();
+  const by = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/wav': 'wav', 'audio/x-wav': 'wav' }[t];
+  if (by) return by;
+  const m = /\.(mp3|m4a|aac|ogg|opus|wav)(?:$|[?#])/i.exec(String(url || ''));
+  return m ? m[1].toLowerCase() : 'mp3';
+}
+async function saveToFiles(meta, blob) { // devolve true se a cópia foi salva
+  const ext = audioExt(blob.type, meta.url), name = (fileSafe(meta.name, 100) || 'Episódio') + '.' + ext;
+  if (NATIVE) {
+    if (!NX || !NX.mediaBegin) return false;
+    let id = null;
+    try {
+      id = (await NX.mediaBegin({ name, folder: fileSafe(meta.podName || (meta.pod && meta.pod.name), 60) || 'Outros', ext })).id;
+      const step = 768 * 1024; // múltiplo de 3: cada pedaço vira base64 sem sobra
+      for (let i = 0; i < blob.size; i += step) {
+        const d = await readAsDataURL(blob.slice(i, i + step));
+        await NX.mediaChunk({ id, data: d.slice(d.indexOf(',') + 1) });
+      }
+      meta.file = (await NX.mediaEnd({ id })).uri;
+      await tx('meta', 'readwrite', s => s.put(meta));
+      return true;
+    } catch (e) { if (id) { try { await NX.mediaAbort({ id }); } catch (er) {} } return false; }
+  }
+  try {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    meta.file = 'web'; await tx('meta', 'readwrite', s => s.put(meta));
+    return true;
+  } catch (e) { return false; }
+}
+async function setDlFiles(on) {
+  if (on && NATIVE) {
+    let ok = false; try { ok = !!(await NX.mediaInfo()).available; } catch (e) {}
+    if (!ok) { toast('Essa opção precisa do Android 10 ou mais novo.'); render(); return; }
+  }
+  dlFiles = on; try { if (on) localStorage.setItem(DLF_KEY, '1'); else localStorage.removeItem(DLF_KEY); } catch (e) {}
+  render();
+  if (!on) { toast('Os próximos downloads ficam só no Ávido'); return; }
+  toast('Os próximos downloads também vão para os arquivos');
+  const old = [...dl.values()].filter(x => x.status === 'done' && x.meta && !x.meta.file).map(x => x.meta);
+  if (old.length && !dlCopying) openSheet('Copiar os que já estão baixados?', `Você tem ${plural(old.length, 'episódio baixado', 'episódios baixados')} (${fmtSize(old.reduce((a, x) => a + (x.size || 0), 0))}). Deixe o Ávido aberto até terminar.`, 'Copiar', () => copyOldDownloads(old), 'primary');
+}
+async function copyOldDownloads(list) {
+  if (dlCopying) return; dlCopying = true;
+  let ok = 0; toast('Copiando para os arquivos…');
+  try {
+    for (const m of list) {
+      if (dl.get(m.id)?.status !== 'done') continue; // apagado enquanto copiava
+      let blob = null; try { blob = await tx('audio', 'readonly', s => s.get(m.id)); } catch (e) {}
+      if (blob && await saveToFiles(m, blob)) ok++;
+      if (!NATIVE) await new Promise(r => setTimeout(r, 600)); // o navegador pode ignorar downloads colados um no outro
+    }
+  } finally { dlCopying = false; }
+  toast(ok === list.length ? `Pronto: ${plural(ok, 'episódio copiado', 'episódios copiados')}` : `${ok} de ${list.length} copiados. Confira o espaço livre no aparelho.`);
+}
 async function downloadEpisode(e, opt = {}) {
   if (dl.has(e.id)) return 'skip';
   dl.set(e.id, { status: 'loading', pct: 0 }); refreshDlButtons();
@@ -4139,7 +4209,9 @@ async function downloadEpisode(e, opt = {}) {
     const meta = { id: e.id, name: e.name, podName: e.podName, url: e.url, img: e.img, len: e.len, date: e.date, pod: e.pod, size: blob.size, savedAt: Date.now() };
     await tx('audio', 'readwrite', s => s.put(blob, e.id));
     await tx('meta', 'readwrite', s => s.put(meta));
-    dl.set(e.id, { status: 'done', meta }); refreshDlButtons(); if (!opt.quiet) toast('Episódio baixado. Ele toca mesmo sem internet.');
+    dl.set(e.id, { status: 'done', meta }); refreshDlButtons();
+    const copied = dlFiles ? await saveToFiles(meta, blob) : null;
+    if (!opt.quiet || copied === false) toast(copied ? (NATIVE ? 'Episódio baixado e salvo em Podcasts/Ávido' : 'Episódio baixado e salvo na pasta Downloads') : copied === false ? 'Baixado no Ávido, mas não consegui salvar a cópia nos arquivos.' : 'Episódio baixado. Ele toca mesmo sem internet.');
     if (tab === 'inicio') render();
     return 'ok';
   } catch (err) {
@@ -4195,6 +4267,8 @@ async function downloadAll(p, list) {
 }
 async function deleteDownload(id, quiet) {
   try {
+    const file = dl.get(id)?.meta?.file;
+    if (NATIVE && NX && file) { try { await NX.mediaDelete({ uri: file }); } catch (e) {} }
     await tx('audio', 'readwrite', s => s.delete(id)); await tx('meta', 'readwrite', s => s.delete(id));
     if (objUrls[id]) { URL.revokeObjectURL(objUrls[id]); delete objUrls[id]; }
     dl.delete(id); if (!quiet) { toast('Download apagado'); render(); }
