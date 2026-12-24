@@ -595,6 +595,37 @@ details.move[open] summary::before { content: '− '; }
 .reader .r-note { font: 500 14px/1.5 var(--font-body); color: var(--r-muted); background: var(--r-line); border-radius: 12px; padding: 12px 14px; margin: 1.4em 0 0; }
 .reader .r-open { display: inline-block; margin-top: 16px; font: 700 14px var(--font-body); color: var(--r-bg); background: var(--r-fg); padding: 10px 18px; border-radius: 999px; text-decoration: none; }
 .reader .spinner { border-color: var(--r-line); border-top-color: var(--r-link); margin: 40px auto; }
+/* Baixar para ler sem internet (seta) e PDF (quadradinho): discretos, no tom apagado da barra */
+.reader .r-dl, .reader .r-pdf { color: var(--r-muted); }
+.reader .r-dl svg { width: 18px; height: 18px; }
+.reader .r-dl.on { color: var(--r-link); }
+.reader .r-dl .spinner { width: 16px; height: 16px; border-width: 2px; margin: 0; }
+.reader .r-pdf span { font: 700 9.5px/1 var(--font-body); letter-spacing: .03em; border: 1.6px solid currentColor; border-radius: 5px; padding: 4px 3px; }
+.r-print-src { display: none; }
+@media (max-width: 560px) { .reader .bar { gap: 2px; } .reader .bar .src-name { visibility: hidden; } } /* no celular os botões precisam do espaço; o site aparece embaixo do título */
+/* PDF: na impressão sai só a matéria, em fundo branco, com os grifos e o link original */
+@media print {
+  @page { margin: 16mm 15mm; }
+  html, body { background: #fff !important; }
+  body.reading { overflow: visible !important; padding: 0 !important; }
+  body.reading::before, body.reading::after { display: none !important; }
+  body.reading > *:not(.reader) { display: none !important; }
+  body.reading > .reader:not([hidden]) {
+    --r-bg: #fff !important; --r-fg: #16181d !important; --r-muted: #5b616b !important; --r-line: #dcdee2 !important; --r-link: #1d4fbf !important; --r-size: 11.5pt !important; --r-lh: 1.6 !important;
+    position: static !important; display: block !important; overflow: visible !important; padding: 0 !important; background: #fff !important; color: var(--r-fg) !important; animation: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  body.reading .reader .r-sheet { display: block !important; width: auto !important; height: auto !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; animation: none !important; }
+  body.reading .reader :is(.bar, .r-note, .r-open, .spinner) { display: none !important; }
+  body.reading .reader .r-article { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .reader h1 { font-size: 22pt !important; }
+  .reader .content :is(img, figure, blockquote) { break-inside: avoid; }
+  .reader .content img { max-height: 200mm; object-fit: contain; }
+  .reader .content :is(h2, h3) { break-after: avoid; }
+  .reader .content img.r-broken { display: none !important; }
+  .reader mark.hl { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .r-print-src { display: block; margin-top: 22pt; padding-top: 8pt; border-top: 1px solid var(--r-line); font: 500 9pt/1.5 var(--font-body); color: var(--r-muted); overflow-wrap: anywhere; }
+}
 body.reading { overflow: hidden; }
 /* Computador: a matéria abre num painel no centro, com o app visível (escurecido) em volta.
    O botão de expandir leva para a leitura em tela inteira, e a escolha fica salva. */
@@ -1294,6 +1325,11 @@ S.notes = Array.isArray(S.notes) ? S.notes : [];   // grifos: { id, link, title,
 const SV_HTML_MAX = 120000;      // texto guardado no aparelho por artigo
 const SV_SYNC_ITEM = 40000;      // na sincronização, artigo com texto maior vai só com título e resumo
 const SV_SYNC_BUDGET = 600000;   // total de texto dos salvos que vai na sincronização (o servidor aceita 1,5 MB no todo)
+// Artigos baixados para ler sem internet (texto e imagens ficam no banco do aparelho)
+const ART = 'art:';
+const offArts = new Set();    // links dos artigos baixados
+const artBusy = new Set();    // baixando agora
+const artImgs = new Map();    // imagens do artigo aberto: endereço original → endereço local
 let svList = null;               // lista escolhida no Perfil (null = todos os salvos)
 const savedOf = link => link ? S.saved.find(x => x.link === link) : null;
 const plainOf = html => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -4280,6 +4316,12 @@ async function deleteDownload(id, quiet) {
     (metas || []).forEach(m => dl.set(m.id, { status: 'done', meta: m }));
     refreshDlButtons(); if (tab === 'inicio' && metas && metas.length) render();
   } catch (e) {}
+  try { // artigos baixados; se algum saiu dos Salvos, a cópia dele também sai
+    const keys = await tx('audio', 'readonly', s => s.getAllKeys());
+    (keys || []).filter(k => String(k).startsWith(ART)).forEach(k => offArts.add(String(k).slice(ART.length)));
+    [...offArts].forEach(l => { if (!savedOf(l)) dropOffline(l); });
+    if (offArts.size) svChanged();
+  } catch (e) {}
 })();
 
 /* App abre mesmo sem internet */
@@ -5030,6 +5072,8 @@ function paintReader(n, bodyHTML, note) {
       <span class="src-name">${esc(n.source || '')}</span>
       <button class="r-btn r-aa ${rPanelOpen ? 'on' : ''}" data-r="aa" aria-expanded="${rPanelOpen}" aria-label="Aparência da leitura: fundo e fonte">A<small>a</small></button>
       ${n.link ? `<button class="r-btn ${savedOf(n.link) ? 'saved' : ''}" data-r="save" aria-label="${savedOf(n.link) ? 'Artigo salvo: escolher listas' : 'Salvar artigo'}" title="${savedOf(n.link) ? 'Salvo' : 'Salvar'}">${I.bookmark(!!savedOf(n.link))}</button>` : ''}
+      ${n.link ? dlArtBtn(n.link) : ''}
+      <button class="r-btn r-pdf" data-r="pdf" aria-label="Salvar em PDF ou imprimir" title="Salvar em PDF ou imprimir"><span aria-hidden="true">PDF</span></button>
       ${n.link ? `<button class="r-btn" data-r="share" aria-label="Compartilhar artigo" title="Compartilhar">${I.share}</button>` : ''}
       ${n.link ? `<a class="r-btn" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir no site" title="Abrir no site">${I.ext}</a>` : ''}
       <button class="r-btn r-wide" data-r="wide" aria-label="${rWide ? 'Voltar ao painel' : 'Expandir para tela inteira'}" title="${rWide ? 'Voltar ao painel' : 'Expandir'}">${rWide ? I.shrink : I.expand}</button>
@@ -5038,7 +5082,8 @@ function paintReader(n, bodyHTML, note) {
     <article class="r-article">
       <h1>${esc(n.title)}</h1>
       <div class="byline">${esc([n.byline, n.source, date].filter(Boolean).join(' · '))}</div>
-      <div class="content">${bodyHTML}</div>
+      <div class="content">${withLocalImgs(bodyHTML)}</div>
+      ${n.link ? `<p class="r-print-src">Original: ${esc(n.link)}<br>Salvo com o Ávido</p>` : ''}
       ${note ? `<p class="r-note">${esc(note)}</p>${n.link ? `<a class="r-open" href="${esc(n.link)}" target="_blank" rel="noopener">Abrir no site</a>` : ''}` : ''}
     </article></div>`;
   reader.classList.toggle('wide', rWide);
@@ -5054,6 +5099,18 @@ async function openReader(n) {
   const token = ++readerToken; readerItem = n; { const os = reader.querySelector('.r-sheet'); if (os) os.scrollTop = 0; }
   reader.hidden = false; document.body.classList.add('reading'); reader.scrollTop = 0; reader.classList.toggle('wide', rWide);
   if (!history.state || !history.state.reader) history.pushState({ reader: 1, n: navN() }, '');
+  // Artigo baixado: texto e imagens vêm do aparelho
+  dropArtImgs();
+  if (offArts.has(n.link)) {
+    const c = await artGet(n.link);
+    if (token !== readerToken) return;
+    if (c && c.html) {
+      if (c.byline) n.byline = c.byline;
+      Object.entries(c.imgs || {}).forEach(([u, b]) => artImgs.set(u, URL.createObjectURL(b)));
+      readerBody = c.html; readerNote = ''; paintReader(n, readerBody); return;
+    }
+    offArts.delete(n.link);
+  }
   // Artigo salvo com o texto guardado: abre na hora, mesmo sem internet
   const sv = savedOf(n.link);
   if (sv && sv.html) { if (sv.byline) n.byline = sv.byline; readerBody = sv.html; readerNote = ''; paintReader(n, readerBody); return; }
@@ -5081,7 +5138,7 @@ async function openReader(n) {
 }
 function closeReader(fromHistory) {
   if (reader.hidden) return;
-  readerToken++; rPanelOpen = false; hlBarHide(true); reader.hidden = true; reader.innerHTML = ''; document.body.classList.remove('reading');
+  readerToken++; dropArtImgs(); rPanelOpen = false; hlBarHide(true); reader.hidden = true; reader.innerHTML = ''; document.body.classList.remove('reading');
   if (!fromHistory && history.state && history.state.reader) navBack();
 }
 reader.addEventListener('click', e => {
@@ -5101,9 +5158,99 @@ reader.addEventListener('click', e => {
   if (b.dataset.r === 'close') closeReader(false);
   else if (b.dataset.r === 'wide') { rWide = !rWide; try { localStorage.setItem('avido.readerWide', rWide ? '1' : '0'); } catch (e) {} applyReaderWide(); }
   else if (b.dataset.r === 'aa') { rPanelOpen = !rPanelOpen; paintReaderPanel(); }
+  else if (b.dataset.r === 'dl') toggleArtDl(readerItem);
+  else if (b.dataset.r === 'pdf') printArticle(readerItem);
   else if (b.dataset.r === 'share') shareArticle(readerItem);
   else if (b.dataset.r === 'save') { if (savedOf(readerItem.link)) openSaveSheet(readerItem.link); else saveArticle(readerItem); }
 });
+/* ---------- Baixar artigo (texto e imagens) e PDF ----------
+   A cópia fica no banco do aparelho, junto dos áudios, com a chave "art:<link>". Baixar também põe o artigo nos Salvos. */
+const artGet = async link => { try { return await tx('audio', 'readonly', s => s.get(ART + link)); } catch (e) { return null; } };
+function dropArtImgs() { artImgs.forEach(u => URL.revokeObjectURL(u)); artImgs.clear(); }
+function withLocalImgs(html) {
+  if (!artImgs.size) return html;
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  d.querySelectorAll('img').forEach(im => { const u = artImgs.get(im.getAttribute('src')); if (u) im.setAttribute('src', u); });
+  return d.body.innerHTML;
+}
+function dlArtBtn(link) {
+  const on = offArts.has(link), busy = artBusy.has(link), l = busy ? 'Baixando artigo' : on ? 'Artigo baixado: toque para remover do aparelho' : 'Baixar para ler sem internet';
+  return `<button class="r-btn r-dl ${on ? 'on' : ''}" data-r="dl" aria-label="${l}" title="${l}">${busy ? I.spin : on ? I.check : I.down}</button>`;
+}
+function paintDlArt() { const b = reader.querySelector('[data-r="dl"]'); if (b && readerItem) b.outerHTML = dlArtBtn(readerItem.link); }
+async function fetchImage(u) {
+  const okImg = b => { if (!b || !b.size || b.size > 8e6 || !/^image\//.test(b.type)) throw new Error('imagem'); return b; };
+  if (NHTTP) { // no APK a conexão é nativa: sem bloqueio entre sites
+    try {
+      const x = await NHTTP.get({ url: u, responseType: 'blob', connectTimeout: 12000, readTimeout: 20000, headers: { Accept: 'image/*,*/*;q=0.8' } });
+      const h = x.headers || {}, type = String(h['Content-Type'] || h['content-type'] || '').split(';')[0];
+      if (x.status >= 200 && x.status < 300 && typeof x.data === 'string') {
+        const bin = atob(x.data.replace(/\s/g, '')), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+        return okImg(new Blob([a], { type }));
+      }
+    } catch (e) {}
+  }
+  for (const f of [BASE_PROXIES[0], ...PROXIES.filter(p => p !== BASE_PROXIES[0])]) {
+    if (f === BASE_PROXIES[0] && u.startsWith('http://')) continue;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+    try { const x = await fetch(f(u), { signal: ctl.signal, referrerPolicy: 'no-referrer' }); if (x.ok) return okImg(await x.blob()); } catch (e) {} finally { clearTimeout(t); }
+  }
+  throw new Error('imagem');
+}
+async function downloadArticle(n) {
+  const link = n.link, html = readerBody;
+  artBusy.add(link); paintDlArt();
+  try {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    const urls = [...new Set([...d.querySelectorAll('img')].map(i => i.getAttribute('src') || '').filter(u => /^https?:/.test(u)))].slice(0, 40);
+    const imgs = {}, queue = urls.slice();
+    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const u = queue.shift(); try { imgs[u] = await fetchImage(u); } catch (e) {} } }));
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    await tx('audio', 'readwrite', s => s.put({ html, byline: n.byline || '', imgs, at: Date.now() }, ART + link));
+    offArts.add(link);
+    if (!savedOf(link)) saveArticle(n, true); else svChanged();
+    const miss = urls.length - Object.keys(imgs).length;
+    toast(miss ? `Artigo baixado, mas ${miss === 1 ? '1 imagem não veio' : miss + ' imagens não vieram'}. O texto está completo.` : 'Artigo baixado. Está no Perfil, em Artigos salvos.');
+  } catch (e) {
+    toast(e && e.name === 'QuotaExceededError' ? 'Sem espaço no aparelho para baixar este artigo.' : 'Não consegui baixar este artigo.');
+  }
+  artBusy.delete(link); paintDlArt();
+}
+async function dropOffline(link) {
+  if (!offArts.delete(link)) return;
+  try { await tx('audio', 'readwrite', s => s.delete(ART + link)); } catch (e) {}
+}
+function toggleArtDl(n) {
+  if (!n || !n.link || artBusy.has(n.link)) return;
+  if (offArts.has(n.link)) {
+    openSheet('Remover do aparelho?', 'O texto e as imagens baixados saem deste aparelho. O artigo continua nos Salvos.', 'Remover', async () => { await dropOffline(n.link); paintDlArt(); svChanged(); toast('Download removido'); });
+    return;
+  }
+  if (reader.querySelector('.content .spinner')) { toast('Espere o texto terminar de carregar'); return; }
+  if (readerNote || !readerBody) { toast('Este site não liberou o texto completo, então não dá para baixar.'); return; }
+  downloadArticle(n);
+}
+// PDF: abre a tela de impressão do aparelho, que tem a opção "Salvar como PDF"
+let printing = false;
+async function printArticle(n) {
+  if (!n || printing) return;
+  if (reader.querySelector('.content .spinner')) { toast('Espere o texto terminar de carregar'); return; }
+  printing = true;
+  try {
+    if (rPanelOpen) { rPanelOpen = false; paintReaderPanel(); }
+    // As imagens só carregam ao rolar; para imprimir, precisam estar todas prontas (espera no máximo 8 s)
+    const wait = [...reader.querySelectorAll('.content img')].map(im => { im.loading = 'eager'; return im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; }); });
+    if (wait.some(Boolean)) toast('Preparando o PDF…');
+    await Promise.race([Promise.all(wait), new Promise(ok => setTimeout(ok, 8000))]);
+    reader.querySelectorAll('.content img').forEach(im => im.classList.toggle('r-broken', !im.naturalWidth)); // a que não veio fica fora do PDF
+    const name = fileSafe(n.title, 100) || 'Artigo';
+    if (NATIVE) { try { await NX.printPage({ title: name }); } catch (e) { toast('Não consegui abrir a impressão neste aparelho.'); } return; }
+    const old = document.title; document.title = name; // vira o nome do arquivo
+    const back = () => { document.title = old; window.removeEventListener('afterprint', back); };
+    window.addEventListener('afterprint', back); setTimeout(back, 60000);
+    window.print();
+  } finally { printing = false; }
+}
 /* ---------- Artigos salvos e listas ----------
    O artigo é guardado com o texto já limpo do modo de leitura: continua disponível mesmo quando sai do feed. */
 // Cópia dos salvos para levar a outro lugar: os mais recentes vão com o texto até o limite; budget 0 = sem texto (backup)
@@ -5135,6 +5282,7 @@ function saveArticle(n, silent) {
 function unsaveArticle(link) {
   const i = S.saved.findIndex(x => x.link === link); if (i < 0) return;
   const [old] = S.saved.splice(i, 1); save(); svChanged();
+  setTimeout(() => { if (!savedOf(link)) dropOffline(link).then(paintDlArt); }, 9000); // dá tempo de desfazer antes de apagar a cópia baixada
   toast('Removido dos salvos', { label: 'Desfazer', fn: () => { if (!savedOf(old.link)) { S.saved.splice(Math.min(i, S.saved.length), 0, old); save(); svChanged(); } } });
 }
 // Atualiza o que estiver na tela: o botão do leitor e o Perfil
@@ -5196,7 +5344,7 @@ function savedSectionHTML(q) {
   const chips = q ? '' : `<div class="chips">${[['', 'Todos'], ...S.lists.map(l => [l.id, l.name])].map(([id, name]) => `<button class="chip ${(svList || '') === id ? 'on' : ''}" data-act="sv-list" data-id="${esc(id)}">${esc(name)}</button>`).join('')}<button class="chip add" data-act="sv-list-new">+ Lista</button></div>`;
   const tools = svList && !q ? `<div class="sv-tools"><button class="btn link" data-act="sv-list-ren" data-id="${esc(svList)}">Renomear lista</button><button class="btn link" data-act="sv-list-del" data-id="${esc(svList)}" style="color:var(--danger)">Apagar lista</button></div>` : '';
   const rows = items.map(a => { registry.set('sv:' + a.link, a); const tags = (a.lists || []).map(id => names.get(id)).filter(Boolean);
-    return `<div class="sv-row"><div class="news" role="button" tabindex="0" data-act="read" data-key="sv:${esc(a.link)}"><strong>${esc(a.title)}</strong><small>${esc([a.source, 'salvo ' + ago(a.at)].filter(Boolean).join(' · '))}</small>${tags.length && !svList ? `<div class="sv-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div><button class="icon-btn" data-act="sv-menu" data-key="sv:${esc(a.link)}" aria-label="Listas de ${esc(a.title)}" title="Listas">${I.bookmark(true)}</button></div>`; });
+    return `<div class="sv-row"><div class="news" role="button" tabindex="0" data-act="read" data-key="sv:${esc(a.link)}"><strong>${esc(a.title)}</strong><small>${esc([a.source, 'salvo ' + ago(a.at), offArts.has(a.link) ? 'baixado' : ''].filter(Boolean).join(' · '))}</small>${tags.length && !svList ? `<div class="sv-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div><button class="icon-btn" data-act="sv-menu" data-key="sv:${esc(a.link)}" aria-label="Listas de ${esc(a.title)}" title="Listas">${I.bookmark(true)}</button></div>`; });
   const count = svList ? items.length : S.saved.length;
   return `<section><h2 class="sec">Artigos salvos <span style="text-transform:none;letter-spacing:0">${count}</span></h2>${chips}${tools}${listPanel(rows, svList ? 'Nenhum artigo nesta lista ainda. Toque no marcador de um artigo salvo para colocá-lo aqui.' : 'Nada encontrado.')}</section>`;
 }
