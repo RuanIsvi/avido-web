@@ -817,8 +817,15 @@ nav.tabs .search-tab, .me-btn { display: none; }
 @media (max-width: 999.98px) {
   nav.tabs { transition: background .3s, border-color .3s, box-shadow .3s; }
   .player { transition: bottom .42s cubic-bezier(.3,.8,.3,1), left .42s cubic-bezier(.3,.8,.3,1), right .42s cubic-bezier(.3,.8,.3,1), height .42s cubic-bezier(.3,.8,.3,1), padding .42s; }
+  /* A cápsula do player é mais baixa que a barra de abas; ao rolar, as esferas e o player ficam todos nesse tamanho menor */
+  :root { --cap-h: 52px; }
+  .player { height: var(--cap-h); padding: 0 10px 0 8px; align-content: center; }
+  .player .art { width: 36px; height: 36px; border-radius: 12px; }
+  .player .meta strong { font-size: 14px; line-height: 1.25; }
+  .player .meta small { font-size: 11.5px; line-height: 1.3; }
+  .player .icon-btn:not(.p-share), .player .big-play { width: 40px; height: 40px; }
   body.nav-min nav.tabs {
-    display: flex; justify-content: space-between; align-items: center; padding: 0; height: var(--nav-h, 62px);
+    display: flex; justify-content: space-between; align-items: center; padding: 0; height: var(--cap-h);
     background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
   }
   body.nav-min nav.tabs > button:not(.on):not(.search-tab), body.nav-min nav.tabs .pill { display: none; }
@@ -832,23 +839,22 @@ nav.tabs .search-tab, .me-btn { display: none; }
   }
   :root[data-pride] body.nav-min .player::before { opacity: .9; clip-path: inset(-2px round 999px); }
   body.nav-min nav.tabs > button.on, body.nav-min nav.tabs > .search-tab {
-    width: var(--nav-h, 62px); height: var(--nav-h, 62px); flex: 0 0 auto; padding: 0; font-size: 0; gap: 0; place-items: center; align-content: center;
+    width: var(--cap-h); height: var(--cap-h); flex: 0 0 auto; padding: 0; font-size: 0; gap: 0; place-items: center; align-content: center;
     border-radius: 50%; pointer-events: auto; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow);
     -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
     animation: navPop .42s cubic-bezier(.3,.8,.3,1);
   }
+  body.nav-min nav.tabs > .home-btn .nav-logo { width: 32px !important; height: 32px !important; margin: 0 !important; } /* o cervo cabe inteiro na esfera menor */
   body.nav-min nav.tabs > .search-tab { margin-left: auto; color: var(--text); }
   body.nav-min nav.tabs > .search-tab.on { color: var(--accent); }
   @keyframes navPop { from { opacity: 0; scale: .7; } }
   body.nav-min:has(#player[hidden]) nav.tabs > button.on:not(.search-tab) { display: none; }
   body.nav-min .player {
     bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px)));
-    left: calc(max(12px, var(--sal, env(safe-area-inset-left, 0px))) + var(--nav-h, 62px) + 8px);
-    right: calc(max(12px, var(--sar, env(safe-area-inset-right, 0px))) + var(--nav-h, 62px) + 8px);
-    max-width: calc(736px - 2 * (var(--nav-h, 62px) + 8px));
-    height: var(--nav-h, 62px); padding-block: 0; align-content: center;
+    left: calc(max(12px, var(--sal, env(safe-area-inset-left, 0px))) + var(--cap-h) + 8px);
+    right: calc(max(12px, var(--sar, env(safe-area-inset-right, 0px))) + var(--cap-h) + 8px);
+    max-width: calc(736px - 2 * (var(--cap-h) + 8px));
   }
-  body.nav-min .player .art { width: 42px; height: 42px; }
   body.nav-min .player :is(#pShare, #pFav, #castWrap) { display: none; } /* player estreito entre as esferas: fica só o tocar/pausar, como no iOS */
 }
 nav.tabs.dragging button.on:not(.hover) { color: var(--muted); }
@@ -6143,7 +6149,7 @@ document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = 
   const nav = $('nav.tabs'), B = document.body; let lastY = window.scrollY, acc = 0;
   const setMin = on => {
     if (on === B.classList.contains('nav-min')) return;
-    if (on) { if (matchMedia('(min-width: 1000px)').matches) return; B.style.setProperty('--nav-h', nav.offsetHeight + 'px'); }
+    if (on) { if (matchMedia('(min-width: 1000px)').matches) return; }
     B.classList.toggle('nav-min', on);
   };
   window.addEventListener('scroll', () => {
