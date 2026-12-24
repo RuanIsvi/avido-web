@@ -6,7 +6,9 @@
 <title>Ávido</title>
 <meta name="description" content="Rádio, podcasts e leitor RSS">
 <meta name="theme-color" content="#f4f6fb">
-<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','');var r=document.documentElement,d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)r.setAttribute('data-dark','');var z=JSON.parse(localStorage.getItem('avido.season')||'null');if(z&&z.tema&&z.fim>=new Date().toISOString().slice(0,10)&&localStorage.getItem('avido.seasonOff')!=='1')r.setAttribute('data-season',z.tema);if(localStorage.getItem('avido.lock'))r.setAttribute('data-locked','')}catch(e){}</script>
+<script>try{var t=localStorage.getItem('avido.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('avido.pride')==='1')document.documentElement.setAttribute('data-pride','');var r=document.documentElement,d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)r.setAttribute('data-dark','');var z=JSON.parse(localStorage.getItem('avido.season')||'null');if(z&&z.tema&&z.fim>=new Date().toISOString().slice(0,10)&&localStorage.getItem('avido.seasonOff')!=='1')r.setAttribute('data-season',z.tema);if(localStorage.getItem('avido.lock'))r.setAttribute('data-locked','')}catch(e){}
+/* Abertura animada: só no app instalado e só ao abrir de verdade (não ao recarregar) */
+try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&!sessionStorage.getItem('avido.splash')){sessionStorage.setItem('avido.splash','1');document.documentElement.setAttribute('data-splash','');document.querySelector('meta[name="theme-color"]').setAttribute('content','#14224a')}}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -172,7 +174,7 @@ body.tab-musica #mstage.has + main { padding-top: 18px; }
 nav.tabs .mus-btn.playing::before { content: ""; position: absolute; top: 9px; right: 20px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--glass-strong); }
 
 /* ---------- Senha do app (web no computador) ---------- */
-:root[data-locked] body > *:not(#lock):not(script) { visibility: hidden !important; }
+:root[data-locked] body > *:not(#lock):not(#splash):not(script) { visibility: hidden !important; }
 :root[data-locked] body { overflow: hidden; }
 #lock { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 24px; background: var(--sky-1); }
 #lock[hidden] { display: none; }
@@ -1191,10 +1193,52 @@ body { overscroll-behavior-y: none; }
 .kbd-hint { color: var(--muted); font-size: 12.5px; line-height: 1.7; }
 .kbd-hint kbd { font: 600 11.5px ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--glass-line); border-bottom-width: 2px; border-radius: 6px; background: var(--glass-strong); color: var(--text); }
 
+/* ---------- Abertura: o cervo surge e respira ---------- */
+#splash { display: none; }
+:root[data-splash] { background: #14224a; }
+:root[data-splash] #splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #14224a; }
+#splash .sp-logo { position: relative; width: min(46vw, 210px); animation: sp-in .65s cubic-bezier(.2,.8,.3,1) both; }
+#splash svg { position: relative; display: block; width: 100%; height: auto; fill: #f4f6fb; animation: sp-breathe 1.9s ease-in-out .55s infinite; will-change: transform; }
+#splash .sp-logo::before { content: ""; position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(circle, rgba(107,143,230,.42), rgba(107,143,230,0) 66%); opacity: .3; animation: sp-halo 1.9s ease-in-out .55s infinite; will-change: transform, opacity; }
+#splash.out { opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+@keyframes sp-in { from { opacity: 0; transform: scale(.84); } to { opacity: 1; transform: none; } }
+@keyframes sp-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes sp-halo { 0%, 100% { transform: scale(.9); opacity: .3; } 50% { transform: scale(1.12); opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-logo"><svg viewBox="60 40 959 986">
+<path d="M514.843 437.623L514.544 437.672C516.041 436.698 517.522 435.701 518.986 434.681C518.059 435.594 517.125 436.499 516.184 437.397L515.828 437.458L515.504 437.513L515.227 437.559L514.995 437.598L514.843 437.623Z" fill-rule="evenodd" clip-rule="evenodd"/>
+<path d="M515.828 437.458L515.504 437.513L515.227 437.559L514.843 437.623L514.544 437.672C516.041 436.698 517.522 435.701 518.986 434.681C518.059 435.594 517.125 436.499 516.184 437.397L515.828 437.458Z" fill-rule="evenodd" clip-rule="evenodd"/>
+<path d="M167.919 195.324C167.919 144.419 183.472 97.1474 210.084 58C145.357 102.001 102.842 176.236 102.842 260.402C102.842 395.472 128.5 358.474 347.408 504.968C424.5 556.558 472.293 479.262 516.184 437.397C516.065 437.417 515.947 437.438 515.828 437.458C515.72 437.476 515.612 437.495 515.504 437.513L515.227 437.559L514.843 437.623L514.544 437.672C505.581 439.131 496.384 439.89 487.01 439.89C475.421 439.89 464.104 438.731 453.166 436.522C425.877 431.011 400.955 418.965 380.105 402.088C341.591 370.914 316.968 323.257 316.968 269.848C316.968 210.096 347.788 157.542 394.398 127.216C313.58 140.374 251.89 210.503 251.89 295.04C251.89 317.463 256.231 338.872 264.117 358.474C272.083 378.274 283.668 396.23 298.052 411.522C220.644 370.464 167.919 289.051 167.919 195.324Z"/>
+<path d="M564.142 437.623L564.442 437.672C562.945 436.698 561.464 435.701 560 434.681C560.927 435.594 561.861 436.499 562.802 437.397L563.158 437.458L563.481 437.513L563.759 437.559L563.99 437.598L564.142 437.623Z" fill-rule="evenodd" clip-rule="evenodd"/>
+<path d="M563.158 437.458L563.481 437.513L563.759 437.559L564.142 437.623L564.442 437.672C562.945 436.698 561.464 435.701 560 434.681C560.927 435.594 561.861 436.499 562.802 437.397L563.158 437.458Z" fill-rule="evenodd" clip-rule="evenodd"/>
+<path d="M911.066 195.324C911.066 144.419 895.514 97.1474 868.902 58C933.628 102.001 976.144 176.236 976.144 260.402C976.144 395.472 950.486 358.474 731.578 504.968C654.486 556.558 606.693 479.262 562.802 437.397C562.92 437.417 563.039 437.438 563.158 437.458C563.266 437.476 563.373 437.495 563.481 437.513L563.759 437.559L564.142 437.623L564.442 437.672C573.404 439.131 582.602 439.89 591.976 439.89C603.564 439.89 614.882 438.731 625.819 436.522C653.109 431.011 678.031 418.965 698.881 402.088C737.395 370.914 762.018 323.257 762.018 269.848C762.018 210.096 731.198 157.542 684.588 127.216C765.405 140.374 827.095 210.503 827.095 295.04C827.095 317.463 822.755 338.872 814.869 358.474C806.903 378.274 795.318 396.23 780.934 411.522C858.342 370.464 911.066 289.051 911.066 195.324Z"/>
+<path d="M414.092 955.729L391 750L455.028 801.432L486.517 972.524L455.028 1008.21L414.092 955.729Z"/>
+<path d="M663.425 955.729L686.517 750L622.489 801.432L591 972.524L622.489 1008.21L663.425 955.729Z"/>
+<path d="M292.531 533.308C226.194 503.918 130.536 502.868 91 506.017C126.688 607.832 212.758 662.413 256.843 681.307C292.111 696.422 345.013 695.302 367.055 692.853V607.832C369.854 595.237 358.868 562.698 292.531 533.308Z"/>
+<path d="M391.492 607.832L424.031 562.698H535.293V928.682C535.293 954.509 501.218 963.841 488.059 941.617L450.272 698.101L391.492 607.832Z"/>
+<path d="M687.491 607.832L654.952 562.698H543.69V928.682C543.69 954.509 577.765 963.841 590.924 941.617L628.711 698.101L687.491 607.832Z"/>
+<path d="M786.469 533.308C852.806 503.918 948.464 502.868 988 506.017C952.312 607.832 866.242 662.413 822.157 681.307C786.889 696.422 733.987 695.302 711.945 692.853V607.832C709.146 595.237 720.132 562.698 786.469 533.308Z"/>
+</svg></div></div>
+<script>
+/* Tira a abertura depois de uma respiração; um toque pula */
+(() => {
+  const r = document.documentElement, el = document.getElementById('splash');
+  if (!r.hasAttribute('data-splash')) { el.remove(); return; }
+  let done = false;
+  const end = () => {
+    if (done) return; done = true;
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', r.hasAttribute('data-dark') ? '#141518' : '#f4f6fb');
+    el.classList.add('out');
+    setTimeout(() => { r.removeAttribute('data-splash'); el.remove(); }, 380);
+  };
+  el.addEventListener('click', end);
+  setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 2400);
+})();
+</script>
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="top">
@@ -3465,7 +3509,7 @@ function applyTheme() {
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   const dark = theme === 'dark' || (theme === 'auto' && darkQuery && darkQuery.matches);
   root.toggleAttribute('data-dark', !!dark);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141518' : '#f4f6fb');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', root.hasAttribute('data-splash') ? '#14224a' : dark ? '#141518' : '#f4f6fb');
   try { if (NATIVE && CAP.Plugins && CAP.Plugins.StatusBar) CAP.Plugins.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); } catch (e) {}
 }
 function setTheme(v) {
