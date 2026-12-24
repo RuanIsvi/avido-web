@@ -729,12 +729,6 @@ body.reading { overflow: hidden; }
 @media (hover: hover) { .player .big-play:hover { background: var(--chip); } }
 .player .line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .player .icon-btn, .player .big-play { flex: 0 0 auto; }
-/* Compartilhar: discreto, menor e mais apagado que os outros botões */
-.player .p-share { width: 32px; height: 32px; opacity: .6; transition: opacity .15s; }
-.player .p-share svg { width: 17px; height: 17px; }
-@media (hover: hover) { .player .p-share:hover { opacity: 1; } }
-.player .p-share:focus-visible { opacity: 1; }
-@media (max-width: 380px) { .player .p-share { width: 28px; margin: 0 -4px; } }
 .cast-wrap { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; }
 google-cast-launcher { width: 22px; height: 22px; display: block; cursor: pointer; --disconnected-color: var(--muted); --connected-color: var(--accent); }
 /* Chromecast no topo (celular): ao lado da busca, só quando há aparelho na rede */
@@ -823,7 +817,7 @@ nav.tabs .search-tab, .me-btn { display: none; }
   .player .art { width: 36px; height: 36px; border-radius: 12px; }
   .player .meta strong { font-size: 14px; line-height: 1.25; }
   .player .meta small { font-size: 11.5px; line-height: 1.3; }
-  .player .icon-btn:not(.p-share), .player .big-play { width: 40px; height: 40px; }
+  .player .icon-btn, .player .big-play { width: 40px; height: 40px; }
   body.nav-min nav.tabs {
     display: flex; justify-content: space-between; align-items: center; padding: 0; height: var(--cap-h);
     background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
@@ -855,7 +849,7 @@ nav.tabs .search-tab, .me-btn { display: none; }
     right: calc(max(12px, var(--sar, env(safe-area-inset-right, 0px))) + var(--cap-h) + 8px);
     max-width: calc(736px - 2 * (var(--cap-h) + 8px));
   }
-  body.nav-min .player :is(#pShare, #pFav, #castWrap) { display: none; } /* player estreito entre as esferas: fica só o tocar/pausar, como no iOS */
+  body.nav-min .player :is(#pFav, #castWrap) { display: none; } /* player estreito entre as esferas: fica só o tocar/pausar, como no iOS */
 }
 nav.tabs.dragging button.on:not(.hover) { color: var(--muted); }
 nav.tabs.dragging button.hover { color: var(--accent); }
@@ -1190,7 +1184,6 @@ body { overscroll-behavior-y: none; }
     <div class="art" id="pArt"></div>
     <div class="meta"><strong id="pTitle"></strong><small id="pSub"></small></div>
     <span class="cast-wrap" id="castWrap" hidden><google-cast-launcher id="castBtn" aria-label="Transmitir para um aparelho"></google-cast-launcher></span>
-    <button class="icon-btn p-share" id="pShare" aria-label="Compartilhar episódio" title="Compartilhar" hidden></button>
     <button class="icon-btn" id="pFav" aria-label="Favoritar"></button>
     <button class="big-play" id="pToggle" aria-label="Tocar ou pausar"></button>
   </div>
@@ -1426,9 +1419,6 @@ function renderPlayer() {
   const on = favId && isFav(live ? 'radio' : 'podcast', favId);
   $('#pFav').innerHTML = I.heart(on); $('#pFav').classList.toggle('fav-on', !!on);
   $('#pFav').hidden = !favId;
-  const shareOn = !live && now.pod && now.pod.id;
-  $('#pShare').hidden = !shareOn;
-  if (shareOn && !$('#pShare').innerHTML) $('#pShare').innerHTML = I.share;
 }
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
@@ -1507,7 +1497,7 @@ if (!S.statsSeeded) {
 }
 audio.addEventListener('error', () => { if (audio.getAttribute('src')) { toast('Esta transmissão está fora do ar ou bloqueada.'); renderPlayer(); refreshPlayButtons(); } });
 $('#pToggle').onclick = togglePlay;
-// Compartilhar o episódio que está tocando: link do Apple Podcasts (abre em qualquer aparelho)
+// Compartilhar o episódio que está tocando (botão só no player em tela cheia): link do Apple Podcasts (abre em qualquer aparelho)
 async function shareEpisode() {
   if (!now || now.kind !== 'episode' || !now.pod || !now.pod.id) return;
   const pod = now.pod, url = `https://podcasts.apple.com/br/podcast/id${encodeURIComponent(pod.id)}` + (/^\d+$/.test(now.id) ? `?i=${now.id}` : '');
@@ -1523,7 +1513,6 @@ async function shareEpisode() {
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link do episódio copiado'); }
   catch (e) { prompt('Copie o link do episódio:', url); }
 }
-$('#pShare').onclick = shareEpisode;
 $('#pFav').onclick = () => {
   if (!now) return;
   if (now.kind === 'radio') toggleFavRadio({ id: now.id, name: now.name, url: now.url, img: now.img, sub: now.sub });
