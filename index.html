@@ -870,6 +870,15 @@ nav.tabs .home-btn.on .nav-logo { transform: scale(1.08); }
 .row-nav.prev { left: -6px; } .row-nav.next { right: -6px; }
 .row-wrap.is-shelf .row-nav { top: 52px; }
 .row-wrap.is-sources .row-nav { top: 30px; }
+/* Celular e tablet: a faixa de capas vai de borda a borda da tela; a primeira capa continua alinhada ao título */
+@media (max-width: 999.98px) {
+  .row-wrap.is-shelf {
+    --gut-l: max(16px, var(--sal, env(safe-area-inset-left, 0px)), calc(50vw - 364px));
+    --gut-r: max(16px, var(--sar, env(safe-area-inset-right, 0px)), calc(50vw - 364px));
+    margin-left: calc(var(--gut-l) * -1); margin-right: calc(var(--gut-r) * -1);
+  }
+  .row-wrap.is-shelf .shelf { padding-left: var(--gut-l); padding-right: var(--gut-r); }
+}
 @media (hover: hover) and (pointer: fine) {
   .row-nav { display: grid; }
   .row-nav.show { opacity: .55; pointer-events: auto; }
